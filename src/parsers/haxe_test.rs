@@ -105,6 +105,7 @@ mod tests {
             .find(|d| d.is_pinned == Some(false))
             .expect("Should have unpinned dependency");
         assert_eq!(unpinned.extracted_requirement, None);
+        assert_eq!(unpinned.scope.as_deref(), Some("dependencies"));
         assert!(unpinned.purl.as_ref().unwrap().contains("tink_core"));
 
         // Check for pinned dependency
@@ -113,7 +114,8 @@ mod tests {
             .iter()
             .find(|d| d.is_pinned == Some(true))
             .expect("Should have pinned dependency");
-        assert_eq!(pinned.extracted_requirement, None);
+        assert_eq!(pinned.extracted_requirement.as_deref(), Some("3.23"));
+        assert_eq!(pinned.scope.as_deref(), Some("dependencies"));
         assert!(pinned.purl.as_ref().unwrap().contains("tink_macro@3.23"));
     }
 
@@ -267,5 +269,122 @@ mod tests {
             })
             .collect();
         assert_eq!(names, vec!["alpha", "beta", "mu", "zeta"]);
+    }
+
+    #[test]
+    fn test_null_collections_keep_manifest_metadata() {
+        let content = r#"{
+            "name": "nulls",
+            "version": "1.0.0",
+            "tags": null,
+            "contributors": null,
+            "dependencies": null
+        }"#;
+
+        let (_temp_dir, haxelib_path) = create_temp_haxelib_json(content);
+        let package_data = HaxeParser::extract_first_package(&haxelib_path);
+
+        assert_eq!(package_data.purl.as_deref(), Some("pkg:haxe/nulls@1.0.0"));
+        assert!(package_data.keywords.is_empty());
+        assert!(package_data.parties.is_empty());
+        assert!(package_data.dependencies.is_empty());
+    }
+
+    #[test]
+    fn test_single_string_contributors_and_tags() {
+        let content = r#"{
+            "name": "strings",
+            "contributors": "ncannasse",
+            "tags": "cross, utility,,macro "
+        }"#;
+
+        let (_temp_dir, haxelib_path) = create_temp_haxelib_json(content);
+        let package_data = HaxeParser::extract_first_package(&haxelib_path);
+
+        assert_eq!(package_data.parties.len(), 1);
+        assert_eq!(package_data.parties[0].name.as_deref(), Some("ncannasse"));
+        assert_eq!(
+            package_data.parties[0].url.as_deref(),
+            Some("https://lib.haxe.org/u/ncannasse")
+        );
+        assert_eq!(package_data.keywords, vec!["cross", "utility", "macro"]);
+    }
+
+    #[test]
+    fn test_off_spec_entries_are_skipped() {
+        let content = r#"{
+            "name": "offspec",
+            "contributors": ["simn", null, 7, ""],
+            "tags": 42,
+            "dependencies": ["tink_macro", null, " ", "tink_core"]
+        }"#;
+
+        let (_temp_dir, haxelib_path) = create_temp_haxelib_json(content);
+        let package_data = HaxeParser::extract_first_package(&haxelib_path);
+
+        assert_eq!(package_data.name.as_deref(), Some("offspec"));
+        assert_eq!(package_data.parties.len(), 1);
+        assert!(package_data.keywords.is_empty());
+
+        let purls: Vec<_> = package_data
+            .dependencies
+            .iter()
+            .map(|dep| dep.purl.as_deref())
+            .collect();
+        assert_eq!(
+            purls,
+            vec![Some("pkg:haxe/tink_core"), Some("pkg:haxe/tink_macro")]
+        );
+        for dep in &package_data.dependencies {
+            assert_eq!(dep.extracted_requirement, None);
+            assert_eq!(dep.is_pinned, Some(false));
+            assert_eq!(dep.scope.as_deref(), Some("dependencies"));
+        }
+    }
+
+    #[test]
+    fn test_only_exact_versions_pin_dependencies() {
+        let content = r#"{
+            "name": "versions",
+            "dependencies": {
+                "a_exact": "1.0.0-beta.2",
+                "b_range": ">= 2.0.0",
+                "c_git": "git:https://github.com/haxetink/tink_core.git#master",
+                "d_wildcard": "1.x",
+                "e_null": null
+            }
+        }"#;
+
+        let (_temp_dir, haxelib_path) = create_temp_haxelib_json(content);
+        let dependencies = HaxeParser::extract_first_package(&haxelib_path).dependencies;
+
+        let actual: Vec<_> = dependencies
+            .iter()
+            .map(|dep| {
+                (
+                    dep.purl.as_deref().unwrap_or_default(),
+                    dep.extracted_requirement.as_deref(),
+                    dep.is_pinned,
+                )
+            })
+            .collect();
+        assert_eq!(
+            actual,
+            vec![
+                (
+                    "pkg:haxe/a_exact@1.0.0-beta.2",
+                    Some("1.0.0-beta.2"),
+                    Some(true)
+                ),
+                ("pkg:haxe/b_range", Some(">= 2.0.0"), Some(false)),
+                (
+                    "pkg:haxe/c_git",
+                    Some("git:https://github.com/haxetink/tink_core.git#master"),
+                    Some(false)
+                ),
+                ("pkg:haxe/d_wildcard", Some("1.x"), Some(false)),
+                ("pkg:haxe/e_null", None, Some(false)),
+            ]
+        );
     }
 }

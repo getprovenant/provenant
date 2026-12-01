@@ -18,7 +18,9 @@
 //! - Package URL (purl) generation
 //!
 //! # Implementation Notes
-//! - Dependencies with empty string value mean unpinned (latest version)
+//! - Only an exact dependency version pins it; empty, `git:`/`hg:` and range values do not
+//! - `null` or off-spec `tags`, `contributors` and `dependencies` shapes keep the rest of
+//!   the manifest
 //! - License must be one of: GPL, LGPL, BSD, Public, MIT, Apache
 //! - All fields are extracted with graceful error handling
 
@@ -26,7 +28,7 @@ use crate::models::{DatasourceId, Dependency, PackageData, PackageType, Party, P
 use crate::parser_warn as warn;
 use packageurl::PackageUrl;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use serde_json::Value;
 use std::path::Path;
 
 use super::PackageParser;
@@ -35,7 +37,9 @@ use super::license_normalization::{
     empty_declared_license_data,
 };
 use super::metadata::ParserMetadata;
-use super::utils::{CappedIterExt, capped_iteration_limit, read_file_to_string, truncate_field};
+use super::utils::{
+    CappedIterExt, capped_iteration_limit, read_file_to_string, simple_purl, truncate_field,
+};
 
 /// Haxe package manifest (haxelib.json) parser.
 ///
@@ -94,25 +98,24 @@ impl PackageParser for HaxeParser {
                 (None, None, None)
             };
 
-        // Extract dependencies (maintain insertion order by sorting).
-        // `dependencies` is a std HashMap; sort before capping so truncation
-        // drops a deterministic set of entries when the cap is exceeded.
+        // Sort before capping so output order, and which entries survive
+        // truncation, never depend on JSON map iteration order.
         let mut dependencies = Vec::new();
-        let mut deps_list: Vec<_> = json_content.dependencies.into_iter().collect();
+        let mut deps_list = dependency_entries(json_content.dependencies);
         deps_list.sort_by(|a, b| a.0.cmp(&b.0));
         let deps_limit = capped_iteration_limit(deps_list.len(), "haxelib.json dependencies");
 
         for (dep_name, dep_version) in deps_list.into_iter().take(deps_limit) {
-            let is_pinned = !dep_version.is_empty();
-            let dep_purl = create_dep_package_url(&dep_name, &dep_version, is_pinned);
+            let requirement = Some(truncate_field(dep_version)).filter(|v| !v.is_empty());
+            let exact_version = requirement.as_deref().filter(|v| is_exact_version(v));
 
             dependencies.push(Dependency {
-                purl: dep_purl,
-                extracted_requirement: None,
-                scope: None,
+                purl: simple_purl("haxe", &dep_name, exact_version),
+                is_pinned: Some(exact_version.is_some()),
+                extracted_requirement: requirement,
+                scope: Some("dependencies".to_string()),
                 is_runtime: Some(true),
                 is_optional: Some(false),
-                is_pinned: Some(is_pinned),
                 is_direct: Some(true),
                 resolved_package: None,
                 extra_data: None,
@@ -121,17 +124,14 @@ impl PackageParser for HaxeParser {
 
         // Extract contributors as parties
         let mut parties = Vec::new();
-        for contrib in json_content
-            .contributors
-            .into_iter()
-            .capped("haxelib.json contributors")
-        {
+        for contrib in string_entries(json_content.contributors, "haxelib.json contributors") {
+            let contrib = truncate_field(contrib);
             parties.push(Party {
                 r#type: Some(PartyType::Person),
                 role: Some("contributor".to_string()),
-                name: Some(truncate_field(contrib.clone())),
-                email: None,
                 url: Some(format!("https://lib.haxe.org/u/{}", contrib)),
+                name: Some(contrib),
+                email: None,
                 organization: None,
                 organization_url: None,
                 timezone: None,
@@ -149,10 +149,8 @@ impl PackageParser for HaxeParser {
             description: json_content.description.map(truncate_field),
             release_date: None,
             parties,
-            keywords: json_content
-                .tags
+            keywords: tag_entries(json_content.tags)
                 .into_iter()
-                .capped("haxelib.json tags")
                 .map(truncate_field)
                 .collect(),
             homepage_url: json_content.url.map(truncate_field),
@@ -204,11 +202,76 @@ struct HaxelibJson {
     #[serde(default)]
     description: Option<String>,
     #[serde(default)]
-    tags: Vec<String>,
+    tags: Value,
     #[serde(default)]
-    contributors: Vec<String>,
+    contributors: Value,
     #[serde(default)]
-    dependencies: HashMap<String, String>,
+    dependencies: Value,
+}
+
+/// The non-blank strings of a field holding a string array, a single string, or `null`.
+fn string_entries(value: Value, context: &'static str) -> Vec<String> {
+    let items = match value {
+        Value::Null => Vec::new(),
+        Value::Array(items) => items,
+        text @ Value::String(_) => vec![text],
+        _ => {
+            warn!("Ignoring {} with an unsupported JSON type", context);
+            Vec::new()
+        }
+    };
+
+    items
+        .into_iter()
+        .capped(context)
+        .filter_map(|item| item.as_str().map(|text| text.trim().to_string()))
+        .filter(|text| !text.is_empty())
+        .collect()
+}
+
+/// Tags from the documented array form or a comma-separated string.
+fn tag_entries(value: Value) -> Vec<String> {
+    match value {
+        // No haxelib tag may contain a comma.
+        Value::String(list) => list
+            .split(',')
+            .map(str::trim)
+            .filter(|tag| !tag.is_empty())
+            .capped("haxelib.json tags")
+            .map(str::to_string)
+            .collect(),
+        other => string_entries(other, "haxelib.json tags"),
+    }
+}
+
+/// `(name, version)` pairs from the documented object form or a bare list of names.
+fn dependency_entries(value: Value) -> Vec<(String, String)> {
+    match value {
+        // Haxelib reads a non-string version as "latest", the same as an empty one.
+        Value::Object(map) => map
+            .into_iter()
+            .map(|(name, version)| {
+                let version = version.as_str().unwrap_or_default().trim().to_string();
+                (name, version)
+            })
+            .collect(),
+        other => string_entries(other, "haxelib.json dependencies")
+            .into_iter()
+            .map(|name| (name, String::new()))
+            .collect(),
+    }
+}
+
+/// Whether a dependency value names one release, as opposed to a range or VCS source.
+fn is_exact_version(version: &str) -> bool {
+    let release = version
+        .split_once(['-', '+'])
+        .map_or(version, |(release, _)| release);
+
+    !version.contains(char::is_whitespace)
+        && release
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// Read and parse a haxelib.json file.
@@ -245,30 +308,6 @@ fn create_package_url(name: &Option<String>, version: &Option<String>) -> Option
 
         Some(package_url.to_string())
     })
-}
-
-/// Create a package URL for a Haxe dependency.
-fn create_dep_package_url(name: &str, version: &str, is_pinned: bool) -> Option<String> {
-    let mut package_url = match PackageUrl::new("haxe", name) {
-        Ok(p) => p,
-        Err(e) => {
-            warn!(
-                "Failed to create PackageUrl for haxe dependency '{}': {}",
-                name, e
-            );
-            return None;
-        }
-    };
-
-    if is_pinned && let Err(e) = package_url.with_version(version) {
-        warn!(
-            "Failed to set version '{}' for haxe dependency '{}': {}",
-            version, name, e
-        );
-        return None;
-    }
-
-    Some(package_url.to_string())
 }
 
 fn default_package_data() -> PackageData {
