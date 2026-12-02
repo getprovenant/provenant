@@ -27,6 +27,8 @@ mod tests {
         assert!(result.dependencies.iter().any(|dep| {
             dep.purl.as_deref() == Some("pkg:haxe/tink_macro@3.23")
                 && dep.for_package_uid.as_deref() == Some(package.package_uid.as_str())
+                && dep.extracted_requirement.as_deref() == Some("3.23")
+                && dep.scope.as_deref() == Some("dependencies")
         }));
         let haxelib = files
             .iter()
