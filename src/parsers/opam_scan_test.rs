@@ -42,6 +42,40 @@ mod tests {
     }
 
     #[test]
+    fn test_opam_scan_hoists_only_declared_dependencies_from_inline_lists() {
+        let (_files, result) = scan_and_assemble(Path::new("testdata/opam/inline-lists"));
+
+        let package = result
+            .packages
+            .iter()
+            .find(|package| package.name.as_deref() == Some("inline-lists"))
+            .expect("inline-lists package should be assembled");
+        assert_eq!(package.homepage_url.as_deref(), Some("https://example.org"));
+        assert_eq!(package.declared_license_expression.as_deref(), Some("mit"));
+        assert!(package.md5.is_some());
+
+        let dependencies: Vec<_> = result
+            .dependencies
+            .iter()
+            .map(|dep| {
+                (
+                    dep.purl.as_deref(),
+                    dep.extracted_requirement.as_deref(),
+                    dep.for_package_uid.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            dependencies,
+            [(
+                Some("pkg:opam/dune"),
+                Some(">= 2.0.0"),
+                Some(package.package_uid.as_str())
+            )]
+        );
+    }
+
+    #[test]
     fn test_opam_scan_assembles_named_dot_opam_manifest() {
         let temp_dir = tempfile::TempDir::new().expect("create temp dir");
         let manifest_path = temp_dir.path().join("samplepkg.opam");
