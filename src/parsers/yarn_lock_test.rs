@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::models::PackageType;
+    use crate::models::{Dependency, PackageType};
     use crate::parsers::yarn_lock::{
         detect_yarn_version, extract_namespace_and_name, parse_yarn_v1_requirement,
         parse_yarn_v2_resolution,
@@ -619,10 +619,8 @@ __metadata:
             })
             .expect("expected lodash dependency");
 
-        assert_eq!(
-            dep.extracted_requirement.as_deref(),
-            Some("patch:lodash@npm%3A4.17.21#~builtin<compat/lodash>")
-        );
+        assert_eq!(dep.purl.as_deref(), Some("pkg:npm/lodash@4.17.21"));
+        assert_eq!(dep.extracted_requirement.as_deref(), Some("4.17.21"));
 
         let dep_extra = dep
             .extra_data
@@ -708,14 +706,16 @@ __metadata:
             dep.extracted_requirement.as_deref(),
             Some("workspace:packages/workspace-tools")
         );
+        assert_eq!(dep.purl.as_deref(), Some("pkg:npm/workspace-tools"));
         assert_eq!(dep.scope, Some("dependencies".to_string()));
         assert_eq!(dep.is_direct, Some(true));
+        assert_eq!(dep.is_pinned, Some(false));
 
         let resolved = dep
             .resolved_package
             .as_ref()
             .expect("expected resolved package");
-        assert_eq!(resolved.version, "workspace:packages/workspace-tools");
+        assert_eq!(resolved.version, "");
         let resolved_extra = resolved
             .extra_data
             .as_ref()
@@ -723,6 +723,273 @@ __metadata:
         assert_eq!(
             resolved_extra.get("linkType"),
             Some(&serde_json::Value::String("soft".to_string()))
+        );
+    }
+
+    // ===== Dependency Graph Tests =====
+
+    fn find_dependency<'a>(dependencies: &'a [Dependency], purl: &str) -> &'a Dependency {
+        dependencies
+            .iter()
+            .find(|dep| dep.purl.as_deref() == Some(purl))
+            .unwrap_or_else(|| panic!("expected dependency {purl}"))
+    }
+
+    fn nested_edges(dependency: &Dependency) -> Vec<(&str, &str, &str, Option<bool>)> {
+        dependency
+            .resolved_package
+            .as_ref()
+            .expect("expected resolved package")
+            .dependencies
+            .iter()
+            .map(|edge| {
+                (
+                    edge.purl.as_deref().unwrap_or_default(),
+                    edge.extracted_requirement.as_deref().unwrap_or_default(),
+                    edge.scope.as_deref().unwrap_or_default(),
+                    edge.is_optional,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn test_parse_v1_nested_dependency_blocks() {
+        let content = r#"# yarn lockfile v1
+
+
+"@babel/core@^7.0.0", "@babel/core@^7.1.0":
+  version "7.1.0"
+  resolved "https://registry.yarnpkg.com/@babel/core/-/core-7.1.0.tgz"
+  dependencies:
+    "@babel/types" "^7.24.0"
+    debug "^4.1.0"
+    resolved latest
+    version-range "1.2.3"
+    strip-ansi-cjs "npm:strip-ansi@^6.0.1"
+  optionalDependencies:
+    fsevents "~2.3.2"
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let dep = find_dependency(&package_data.dependencies, "pkg:npm/%40babel/core@7.1.0");
+        assert_eq!(dep.extracted_requirement.as_deref(), Some("^7.0.0"));
+        assert_eq!(
+            dep.resolved_package
+                .as_ref()
+                .and_then(|pkg| pkg.download_url.as_deref()),
+            Some("https://registry.yarnpkg.com/@babel/core/-/core-7.1.0.tgz")
+        );
+        assert_eq!(
+            nested_edges(dep),
+            vec![
+                ("pkg:npm/%40babel/types", "^7.24.0", "dependencies", None),
+                ("pkg:npm/debug", "^4.1.0", "dependencies", None),
+                ("pkg:npm/resolved", "latest", "dependencies", None),
+                ("pkg:npm/version-range", "1.2.3", "dependencies", None),
+                (
+                    "pkg:npm/strip-ansi",
+                    "npm:strip-ansi@^6.0.1",
+                    "dependencies",
+                    None
+                ),
+                (
+                    "pkg:npm/fsevents",
+                    "~2.3.2",
+                    "optionalDependencies",
+                    Some(true)
+                ),
+            ]
+        );
+
+        let edge = &dep.resolved_package.as_ref().unwrap().dependencies[0];
+        assert_eq!(edge.is_runtime, None);
+        assert_eq!(edge.is_pinned, Some(false));
+        assert_eq!(edge.is_direct, Some(false));
+    }
+
+    #[test]
+    fn test_parse_v1_nested_dependency_blocks_with_crlf() {
+        let content = "# yarn lockfile v1\r\n\r\n\r\nfoo@^1.0.0:\r\n  version \"1.0.0\"\r\n  dependencies:\r\n    bar \"^2.0.0\"\r\n\r\nbar@^2.0.0:\r\n  version \"2.0.0\"\r\n";
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        assert_eq!(package_data.dependencies.len(), 2);
+        let foo = find_dependency(&package_data.dependencies, "pkg:npm/foo@1.0.0");
+        assert_eq!(
+            nested_edges(foo),
+            vec![("pkg:npm/bar", "^2.0.0", "dependencies", None)]
+        );
+    }
+
+    #[test]
+    fn test_parse_v1_url_requirement_containing_at_sign() {
+        let (namespace, name, requirement) =
+            parse_yarn_v1_requirement("\"demo@git+ssh://git@example.com/acme/demo.git#abc123\"");
+
+        assert_eq!(namespace, "");
+        assert_eq!(name, "demo");
+        assert_eq!(
+            requirement,
+            "git+ssh://git@example.com/acme/demo.git#abc123"
+        );
+    }
+
+    #[test]
+    fn test_parse_v1_alias_scope_comes_from_declared_alias_name() {
+        let lock_content = r#"# yarn lockfile v1
+
+
+"react-is-18@npm:react-is@^18.3.1":
+  version "18.3.1"
+
+react-is@^19.0.0:
+  version "19.0.0"
+"#;
+        let manifest_content = r#"{
+  "devDependencies": { "react-is-18": "npm:react-is@^18.3.1" }
+}"#;
+
+        let (_temp_dir, path) = create_temp_yarn_project(lock_content, manifest_content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let aliased = find_dependency(&package_data.dependencies, "pkg:npm/react-is@18.3.1");
+        assert_eq!(aliased.scope.as_deref(), Some("devDependencies"));
+        assert_eq!(aliased.is_direct, Some(true));
+
+        let transitive = find_dependency(&package_data.dependencies, "pkg:npm/react-is@19.0.0");
+        assert_eq!(transitive.scope, None);
+        assert_eq!(transitive.is_direct, None);
+    }
+
+    #[test]
+    fn test_parse_v2_versions_come_from_entry_not_locator() {
+        let content = r#"__metadata:
+  version: 8
+
+"root@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "root@workspace:."
+  dependencies:
+    lib: "workspace:^"
+  linkType: soft
+
+"lib@workspace:^, lib@workspace:packages/lib":
+  version: 0.0.0-use.local
+  resolution: "lib@workspace:packages/lib"
+  linkType: soft
+
+"@acme/patched@patch:@acme/patched@npm%3A29.0.2#~/.yarn/patches/@acme-patched.patch":
+  version: 29.0.2
+  resolution: "@acme/patched@patch:@acme/patched@npm%3A29.0.2#~/.yarn/patches/@acme-patched.patch::version=29.0.2&hash=abcdef"
+  linkType: hard
+
+"priv@npm:1.0.0":
+  version: 1.0.0
+  resolution: "priv@npm:1.0.0::__archiveUrl=https%3A%2F%2Fexample.com%2Fpriv.tgz"
+  linkType: hard
+
+"gitdep@https://example.com/acme/gitdep.git#commit=f43f6a1":
+  version: 2.0.0
+  resolution: "gitdep@https://example.com/acme/gitdep.git#commit=f43f6a1"
+  linkType: hard
+
+"@acme/local@file:./vendor/local::locator=root%40workspace%3A.":
+  version: 1.0.1
+  resolution: "@acme/local@file:./vendor/local#./vendor/local::hash=abc123&locator=root%40workspace%3A."
+  linkType: hard
+
+"linked@portal:../linked::locator=root%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "linked@portal:../linked::locator=root%40workspace%3A."
+  linkType: soft
+
+"string-width-cjs@npm:string-width@^4.2.0":
+  version: 4.2.3
+  resolution: "string-width@npm:4.2.3"
+  dependencies:
+    emoji-regex: "npm:^8.0.0"
+    strip-ansi-cjs: "npm:strip-ansi@^6.0.1"
+  linkType: hard
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let summary: Vec<_> = package_data
+            .dependencies
+            .iter()
+            .map(|dep| {
+                (
+                    dep.purl.as_deref().unwrap_or_default(),
+                    dep.extracted_requirement.as_deref().unwrap_or_default(),
+                    dep.is_pinned,
+                )
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            vec![
+                ("pkg:npm/lib", "workspace:packages/lib", Some(false)),
+                ("pkg:npm/%40acme/patched@29.0.2", "29.0.2", Some(true)),
+                ("pkg:npm/priv@1.0.0", "1.0.0", Some(true)),
+                (
+                    "pkg:npm/gitdep@2.0.0",
+                    "https://example.com/acme/gitdep.git#commit=f43f6a1",
+                    Some(true)
+                ),
+                (
+                    "pkg:npm/%40acme/local@1.0.1",
+                    "file:./vendor/local#./vendor/local",
+                    Some(true)
+                ),
+                ("pkg:npm/linked", "portal:../linked", Some(false)),
+                ("pkg:npm/string-width@4.2.3", "4.2.3", Some(true)),
+            ]
+        );
+
+        let aliased = find_dependency(&package_data.dependencies, "pkg:npm/string-width@4.2.3");
+        assert_eq!(
+            nested_edges(aliased),
+            vec![
+                ("pkg:npm/emoji-regex", "npm:^8.0.0", "dependencies", None),
+                (
+                    "pkg:npm/strip-ansi",
+                    "npm:strip-ansi@^6.0.1",
+                    "dependencies",
+                    None
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_v2_missing_version_stays_unknown() {
+        let content = r#"__metadata:
+  version: 8
+
+"gitdep@https://example.com/acme/gitdep.git":
+  resolution: "gitdep@https://example.com/acme/gitdep.git#commit=f43f6a1"
+
+"lodash@npm:^4.17.21":
+  languageName: node
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let git = find_dependency(&package_data.dependencies, "pkg:npm/gitdep");
+        assert_eq!(
+            git.extracted_requirement.as_deref(),
+            Some("https://example.com/acme/gitdep.git#commit=f43f6a1")
+        );
+        let unresolved = find_dependency(&package_data.dependencies, "pkg:npm/lodash");
+        assert_eq!(
+            unresolved.extracted_requirement.as_deref(),
+            Some("^4.17.21")
         );
     }
 

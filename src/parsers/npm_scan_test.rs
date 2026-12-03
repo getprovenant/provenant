@@ -640,6 +640,82 @@ snapshots:
     }
 
     #[test]
+    fn test_yarn_berry_workspace_scan_omits_root_and_links_members() {
+        let (_files, result) =
+            scan_and_assemble(Path::new("testdata/npm/yarn-berry-workspace-scan"));
+
+        let locked: Vec<_> = result
+            .dependencies
+            .iter()
+            .filter(|dep| dep.datasource_id == DatasourceId::YarnLockV2)
+            .collect();
+        let find = |purl: &str| {
+            locked
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl))
+                .unwrap_or_else(|| panic!("expected lockfile dependency {purl}"))
+        };
+
+        assert_eq!(locked.len(), 4);
+        assert!(!locked.iter().any(|dep| {
+            dep.purl
+                .as_deref()
+                .is_some_and(|purl| purl.starts_with("pkg:npm/berry-root"))
+        }));
+
+        let member = find("pkg:npm/%40berry/lib");
+        assert_eq!(
+            member.extracted_requirement.as_deref(),
+            Some("workspace:packages/lib")
+        );
+        assert_eq!(member.is_pinned, Some(false));
+
+        let patched = find("pkg:npm/left-pad@1.3.0");
+        assert_eq!(patched.extracted_requirement.as_deref(), Some("1.3.0"));
+
+        let aliased = find("pkg:npm/string-width@4.2.3");
+        assert_eq!(aliased.scope.as_deref(), Some("dependencies"));
+        assert_eq!(aliased.is_direct, Some(true));
+        let edges: Vec<_> = aliased
+            .resolved_package
+            .as_ref()
+            .expect("resolved package")
+            .dependencies
+            .iter()
+            .filter_map(|edge| edge.purl.as_deref())
+            .collect();
+        assert_eq!(edges, vec!["pkg:npm/emoji-regex"]);
+    }
+
+    #[test]
+    fn test_yarn_v1_scan_keeps_dependency_graph_on_hoisted_dependencies() {
+        let (_files, result) = scan_and_assemble(Path::new("testdata/npm/yarn-v1-graph-scan"));
+
+        let express = result
+            .dependencies
+            .iter()
+            .find(|dep| dep.purl.as_deref() == Some("pkg:npm/express@4.18.2"))
+            .expect("expected express from yarn.lock");
+        assert_eq!(express.datasource_id, DatasourceId::YarnLockV1);
+        assert!(express.for_package_uid.is_some());
+        let edges: Vec<_> = express
+            .resolved_package
+            .as_ref()
+            .expect("resolved package")
+            .dependencies
+            .iter()
+            .map(|edge| (edge.purl.as_deref(), edge.scope.as_deref()))
+            .collect();
+        assert_eq!(
+            edges,
+            vec![
+                (Some("pkg:npm/debug"), Some("dependencies")),
+                (Some("pkg:npm/fsevents"), Some("optionalDependencies")),
+            ]
+        );
+    }
+
+    #[test]
     fn test_npm_resolutions_overrides_hoist_as_pinned_dependencies() {
         let (_files, result) =
             scan_and_assemble(Path::new("testdata/npm/resolutions-overrides-scan"));

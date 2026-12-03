@@ -20,18 +20,22 @@
 //! - Workspace and monorepo dependency resolution
 //!
 //! # Implementation Notes
-//! - v1 format: `"@scope/name@version"` keys with nested `version` and `integrity` fields
-//! - v2+ format: Similar structure but different key generation with workspace awareness
-//! - All lockfile versions are pinned (`is_pinned: Some(true)`)
+//! - v1 format: `"@scope/name@range"` keys with `version`, `integrity` and dependency blocks
+//! - v2+ format: YAML entries identified by `resolution`, versioned by their `version` field
+//! - `npm:` aliases resolve to the target package; the Berry root workspace is not a dependency
+//! - Resolved entries are pinned, except local soft links (`workspace:`, `portal:`, `link:`)
+//! - Nested dependency edges keep their declared requirement and carry versionless purls
 //! - Graceful error handling with `warn!()` logs
 
 use crate::models::{
     DatasourceId, Dependency, PackageData, PackageType, ResolvedPackage, Sha512Digest,
 };
 use crate::parser_warn as warn;
-use crate::parsers::utils::{capped_iteration_limit, npm_purl, parse_sri, truncate_field};
+use crate::parsers::utils::{
+    MAX_ITERATION_COUNT, capped_iteration_limit, npm_purl, parse_sri, truncate_field,
+};
 use serde_json::Value as JsonValue;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::Path;
 use yaml_serde::Value;
 
@@ -41,6 +45,10 @@ use super::PackageParser;
 ///
 /// Extracts pinned dependency versions with integrity hashes from yarn.lock files.
 pub struct YarnLockParser;
+
+const BERRY_LOCAL_VERSION: &str = "0.0.0-use.local";
+const BERRY_ROOT_WORKSPACE: &str = "workspace:.";
+const BERRY_SOFT_LINK_PROTOCOLS: [&str; 3] = ["workspace:", "portal:", "link:"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ManifestDependencyInfo {
@@ -124,9 +132,8 @@ fn parse_yarn_v2(
             continue;
         }
 
-        let _spec_str = match spec.as_str() {
-            Some(s) => s,
-            None => continue,
+        let Some(descriptors) = spec.as_str() else {
+            continue;
         };
 
         let details_map = match details.as_mapping() {
@@ -135,14 +142,40 @@ fn parse_yarn_v2(
         };
 
         let resolution = extract_yaml_string(details_map, "resolution").unwrap_or_default();
+        let locator = if resolution.is_empty() {
+            descriptors.split(", ").next().unwrap_or(descriptors)
+        } else {
+            resolution.as_str()
+        };
 
-        let (namespace_opt, name, resolved_version) = parse_yarn_v2_resolution(&resolution);
+        let (namespace_opt, name, reference) = parse_yarn_v2_resolution(locator);
+        // The root workspace is the scanned project itself, not one of its dependencies.
+        if name.is_empty() || reference == BERRY_ROOT_WORKSPACE {
+            continue;
+        }
+        let is_soft_link = BERRY_SOFT_LINK_PROTOCOLS
+            .iter()
+            .any(|protocol| reference.starts_with(protocol));
+        // A resolution reference without a protocol is an exact `npm:` registry version.
+        let is_registry = !reference.contains(':');
+        let version = extract_yaml_string(details_map, "version")
+            .filter(|version| version != BERRY_LOCAL_VERSION)
+            .or_else(|| (is_registry && !resolution.is_empty()).then(|| reference.clone()))
+            .unwrap_or_default();
+        let requirement = if !version.is_empty() && (is_registry || reference.starts_with("patch:"))
+        {
+            version.clone()
+        } else {
+            reference
+        };
+
         let namespace = namespace_opt.map(truncate_field).unwrap_or_default();
         let name = truncate_field(name);
-        let resolved_version = truncate_field(resolved_version);
+        let version = truncate_field(version);
         let full_name = full_package_name(&namespace, &name);
-        let manifest_info = manifest_dependencies.get(&full_name);
-        let purl = create_purl(&namespace, &name, &resolved_version).map(truncate_field);
+        let manifest_info =
+            find_manifest_info(manifest_dependencies, &full_name, descriptors.split(", "));
+        let purl = create_purl(&namespace, &name, &version).map(truncate_field);
         let checksum = extract_yaml_string(details_map, "checksum").map(truncate_field);
 
         let deps_yaml = details_map.get("dependencies");
@@ -187,7 +220,7 @@ fn parse_yarn_v2(
                 YarnLockParser::PACKAGE_TYPE,
                 namespace.clone(),
                 name.clone(),
-                resolved_version.clone(),
+                version,
             )
         };
 
@@ -204,11 +237,11 @@ fn parse_yarn_v2(
 
         let dependency = Dependency {
             purl,
-            extracted_requirement: Some(truncate_field(resolved_version.clone())),
+            extracted_requirement: Some(truncate_field(requirement)),
             scope,
             is_runtime,
             is_optional,
-            is_pinned: Some(true),
+            is_pinned: Some(!is_soft_link),
             is_direct,
             resolved_package: Some(Box::new(resolved_package)),
             extra_data: Some(HashMap::from([(
@@ -271,8 +304,9 @@ fn parse_yarn_v1(
     content: &str,
     manifest_dependencies: &HashMap<String, ManifestDependencyInfo>,
 ) -> PackageData {
-    let mut dependencies = Vec::new();
-    let mut seen_purls = HashSet::new();
+    let mut dependencies: Vec<Dependency> = Vec::new();
+    let mut seen_purls: HashMap<String, usize> = HashMap::new();
+    let content = content.replace("\r\n", "\n");
 
     let block_count = content.split("\n\n").count();
     let limit = capped_iteration_limit(block_count, "yarn.lock v1 blocks");
@@ -282,12 +316,21 @@ fn parse_yarn_v1(
         }
 
         if let Some(dep) = parse_yarn_v1_block(block, manifest_dependencies) {
-            if let Some(ref purl) = dep.purl {
-                if seen_purls.insert(purl.clone()) {
+            let Some(purl) = dep.purl.clone() else {
+                dependencies.push(dep);
+                continue;
+            };
+            match seen_purls.get(&purl) {
+                // Prefer the block that the sibling manifest identifies as a direct dependency.
+                Some(&index) => {
+                    if dependencies[index].is_direct.is_none() && dep.is_direct.is_some() {
+                        dependencies[index] = dep;
+                    }
+                }
+                None => {
+                    seen_purls.insert(purl, dependencies.len());
                     dependencies.push(dep);
                 }
-            } else {
-                dependencies.push(dep);
             }
         }
     }
@@ -406,11 +449,10 @@ fn parse_yarn_v1_block(
         !trimmed.is_empty() && !trimmed.starts_with('#')
     })?;
 
-    let requirement_line = lines[requirement_index]
-        .trim()
+    let requirement_line = lines[requirement_index].trim();
+    let requirement_line = requirement_line
         .strip_suffix(':')
-        .unwrap_or_else(|| lines[requirement_index].trim())
-        .trim_matches('"');
+        .unwrap_or(requirement_line);
     if requirement_line.is_empty() {
         return None;
     }
@@ -428,12 +470,32 @@ fn parse_yarn_v1_block(
     let mut resolved_url = String::new();
     let mut integrity = String::new();
     let mut nested_deps = Vec::new();
+    let mut field_indent = None;
+    let mut dependency_scope = None;
 
-    for line in &lines[requirement_index + 1..] {
+    let body = &lines[requirement_index + 1..];
+    let limit = capped_iteration_limit(body.len(), "yarn.lock v1 block lines");
+    for line in body.iter().take(limit) {
         let trimmed = line.trim();
-        if trimmed.is_empty() {
+        if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
+
+        let indent = line.len() - line.trim_start().len();
+        if indent > *field_indent.get_or_insert(indent) {
+            if let Some(scope) = dependency_scope
+                && let Some(dep) = parse_yarn_v1_dependency_line(trimmed, scope)
+            {
+                nested_deps.push(dep);
+            }
+            continue;
+        }
+
+        dependency_scope = match trimmed {
+            "dependencies:" => Some("dependencies"),
+            "optionalDependencies:" => Some("optionalDependencies"),
+            _ => None,
+        };
 
         if trimmed.starts_with("version") {
             version = truncate_field(extract_quoted_value(trimmed).unwrap_or_default());
@@ -446,16 +508,6 @@ fn parse_yarn_v1_block(
                     .map(|s| s.trim().to_string())
                     .unwrap_or_default(),
             );
-        } else if trimmed.starts_with("dependencies") {
-            // Dependencies block - parse indented lines
-            continue;
-        } else if trimmed.starts_with("  ") && !trimmed.starts_with("    ") {
-            // Dependency line (2-space indent)
-            let dep_line = trimmed.trim();
-            if let Some(dep) = parse_yarn_v1_dependency_line(dep_line, &namespace, &name, &version)
-            {
-                nested_deps.push(dep);
-            }
         }
     }
 
@@ -466,7 +518,11 @@ fn parse_yarn_v1_block(
     };
 
     let full_name = full_package_name(&namespace, &name);
-    let manifest_info = manifest_dependencies.get(&full_name);
+    let manifest_info = find_manifest_info(
+        manifest_dependencies,
+        &full_name,
+        requirement_line.split(", "),
+    );
     let purl = create_purl(&namespace, &name, &version).map(truncate_field);
     let (scope, is_runtime, is_optional, is_direct) = manifest_info
         .map(|info| {
@@ -525,6 +581,26 @@ fn full_package_name(namespace: &str, name: &str) -> String {
     } else {
         format!("{namespace}/{name}")
     }
+}
+
+/// Manifest entries are keyed by the declared name, which for an alias differs from the package.
+fn find_manifest_info<'a, 'd>(
+    manifest_dependencies: &'a HashMap<String, ManifestDependencyInfo>,
+    full_name: &str,
+    descriptors: impl Iterator<Item = &'d str>,
+) -> Option<&'a ManifestDependencyInfo> {
+    let mut alias_info = None;
+    for descriptor in descriptors.take(MAX_ITERATION_COUNT) {
+        let Some((ident, _)) = split_yarn_locator(descriptor.trim_matches('"')) else {
+            continue;
+        };
+        let info = manifest_dependencies.get(ident);
+        if ident == full_name && info.is_some() {
+            return info;
+        }
+        alias_info = alias_info.or(info);
+    }
+    alias_info
 }
 
 fn load_manifest_dependency_info(path: &Path) -> HashMap<String, ManifestDependencyInfo> {
@@ -627,81 +703,56 @@ fn insert_manifest_dependency_info(
 
 /// Parse yarn v1 requirement line: "express@^4.0.0" or "@babel/core@^7.1.0"
 pub fn parse_yarn_v1_requirement(line: &str) -> (String, String, String) {
-    // Handle multiple aliases: "rimraf@2, rimraf@~2.5.1"
-    if line.contains(", ") {
-        // Use the first part for parsing
-        let first_part = line.split(", ").next().unwrap_or(line);
-        return parse_single_yarn_v1_requirement(first_part);
-    }
-    parse_single_yarn_v1_requirement(line)
+    // A key may list several descriptors ("rimraf@2, rimraf@~2.5.1"); the first one is reported.
+    let first = line.split(", ").next().unwrap_or(line).trim_matches('"');
+    let Some((ident, range)) = split_yarn_locator(first) else {
+        return (String::new(), String::new(), String::new());
+    };
+    let (package_name, range) = resolve_npm_alias(ident, range);
+    let (namespace, name) = extract_namespace_and_name(package_name);
+    (namespace, name, range.to_string())
 }
 
-/// Parse a single yarn v1 requirement
-fn parse_single_yarn_v1_requirement(line: &str) -> (String, String, String) {
-    if let Some(at_pos) = line.rfind('@') {
-        let name_part = &line[..at_pos];
-        let constraint = &line[at_pos + 1..];
-
-        // Yarn classic "npm:" alias keys map an alias name to a different
-        // resolved package, e.g. `react-loadable@npm:@docusaurus/react-loadable@6.0.0`
-        // resolves to `@docusaurus/react-loadable@6.0.0`. Report the aliased
-        // target so the emitted purl matches the package actually installed.
-        let (namespace, name) = resolve_npm_alias_name(name_part);
-
-        if !name.is_empty() {
-            return (namespace, name, constraint.to_string());
-        }
+/// Unwrap an `npm:` alias (`alias@npm:target@range`) to the package that is actually installed.
+fn resolve_npm_alias<'a>(ident: &'a str, range: &'a str) -> (&'a str, &'a str) {
+    let Some(target) = range.strip_prefix("npm:") else {
+        return (ident, range);
+    };
+    match split_yarn_locator(target) {
+        Some(aliased) => aliased,
+        None if target.starts_with('@') && target.contains('/') => (target, ""),
+        None => (ident, range),
     }
-
-    (String::new(), String::new(), String::new())
 }
 
-/// Resolve the namespace/name from the pre-version portion of a yarn v1
-/// requirement key, unwrapping a `@npm:` alias when present.
-///
-/// For a plain key part such as `@types/node` this behaves exactly like
-/// [`extract_namespace_and_name`]. For an alias key part such as
-/// `react-loadable@npm:@docusaurus/react-loadable` it returns the aliased
-/// target (`@docusaurus`, `react-loadable`).
-fn resolve_npm_alias_name(name_part: &str) -> (String, String) {
-    if let Some(npm_idx) = name_part.find("@npm:") {
-        let aliased_target = &name_part[npm_idx + "@npm:".len()..];
-        if !aliased_target.is_empty() {
-            return extract_namespace_and_name(aliased_target);
-        }
-    }
-
-    extract_namespace_and_name(name_part)
+/// Parse a nested v1 dependency line: `debug "^4.1.0"` or `"@babel/types" "^7.24.0"`.
+fn parse_yarn_v1_dependency_line(line: &str, scope: &str) -> Option<Dependency> {
+    let (name, requirement) = line.split_once(char::is_whitespace)?;
+    nested_dependency(
+        name.trim_matches('"'),
+        requirement.trim().trim_matches('"'),
+        scope,
+    )
 }
 
-/// Parse a dependency line from yarn v1 block: "\"dep@^1.0.0\""
-fn parse_yarn_v1_dependency_line(
-    line: &str,
-    _parent_namespace: &str,
-    _parent_name: &str,
-    parent_version: &str,
-) -> Option<Dependency> {
-    let trimmed = line.trim_matches('"');
-    if !trimmed.contains('@') {
+/// Build a graph edge from a lock entry to one of the requirements it declares.
+fn nested_dependency(declared_name: &str, requirement: &str, scope: &str) -> Option<Dependency> {
+    let (package_name, _) = resolve_npm_alias(declared_name, requirement);
+    if package_name.is_empty() {
         return None;
     }
-
-    let (namespace, name, constraint) = parse_yarn_v1_requirement(trimmed);
+    let (namespace, name) = extract_namespace_and_name(package_name);
     let namespace = truncate_field(namespace);
     let name = truncate_field(name);
-    let constraint = truncate_field(constraint);
+    let purl = create_purl(&namespace, &name, "").map(truncate_field);
 
-    let purl = create_purl(&namespace, &name, parent_version).map(truncate_field);
-
-    // This is an edge in the resolved dependency graph (the parent package's own
-    // declared dependency), not the scanned project's manifest, so yarn.lock alone does
-    // not prove whether it is a runtime or optional dependency of the project.
+    // An edge of the resolved graph does not prove the scanned project's runtime or dev intent.
     Some(Dependency {
         purl,
-        extracted_requirement: Some(constraint),
-        scope: Some("dependencies".to_string()),
+        extracted_requirement: Some(truncate_field(requirement.to_string())),
+        scope: Some(scope.to_string()),
         is_runtime: None,
-        is_optional: None,
+        is_optional: (scope == "optionalDependencies").then_some(true),
         is_pinned: Some(false),
         is_direct: Some(false),
         resolved_package: None,
@@ -717,64 +768,35 @@ fn extract_quoted_value(line: &str) -> Option<String> {
     })
 }
 
-/// Parse yarn v2 resolution: "@actions/core@npm:1.2.6" -> ("@actions", "core", "1.2.6")
+/// Split a v2 resolution into namespace, name and reference, dropping `npm:` and `::` parameters.
 pub fn parse_yarn_v2_resolution(resolution: &str) -> (Option<String>, String, String) {
-    if resolution.contains("@npm:") {
-        let parts: Vec<&str> = resolution.split("@npm:").collect();
-        if parts.len() == 2 {
-            let package_name = parts[0];
-            let version = parts[1];
-            let (namespace, name) = extract_namespace_and_name(package_name);
-            let namespace_opt = if namespace.is_empty() {
-                None
-            } else {
-                Some(namespace)
-            };
-            return (namespace_opt, name, version.to_string());
-        }
-    }
+    let (ident, reference) = split_yarn_locator(resolution).unwrap_or((resolution, ""));
+    let (ident, reference) = resolve_npm_alias(ident, strip_locator_params(reference));
+    let reference = reference.strip_prefix("npm:").unwrap_or(reference);
 
-    if let Some((ident, reference)) = split_yarn_locator(resolution) {
-        let (namespace, name) = extract_namespace_and_name(ident);
-        let namespace_opt = if namespace.is_empty() {
-            None
-        } else {
-            Some(namespace)
-        };
-        return (namespace_opt, name, reference.to_string());
-    }
-
-    let (namespace, name) = extract_namespace_and_name(resolution);
-    let namespace_opt = if namespace.is_empty() {
-        None
-    } else {
-        Some(namespace)
-    };
-    (namespace_opt, name, "*".to_string())
+    let (namespace, name) = extract_namespace_and_name(ident);
+    let namespace_opt = (!namespace.is_empty()).then_some(namespace);
+    (namespace_opt, name, reference.to_string())
 }
 
-fn split_yarn_locator(resolution: &str) -> Option<(&str, &str)> {
-    if resolution.is_empty() {
-        return None;
+fn strip_locator_params(reference: &str) -> &str {
+    match reference.rsplit_once("::") {
+        Some((base, params)) if params.contains('=') => base,
+        _ => reference,
     }
+}
 
-    let separator_index = if resolution.starts_with('@') {
-        let slash_index = resolution.find('/')?;
-        let rest = &resolution[slash_index + 1..];
-        let at_index = rest.find('@')?;
-        slash_index + 1 + at_index
+/// Split a locator or descriptor at the first `@` that is not the scope marker.
+fn split_yarn_locator(locator: &str) -> Option<(&str, &str)> {
+    let name_start = if locator.starts_with('@') {
+        locator.find('/')? + 1
     } else {
-        resolution.find('@')?
+        0
     };
+    let separator = name_start + locator[name_start..].find('@')?;
+    let ident = &locator[..separator];
 
-    let ident = &resolution[..separator_index];
-    let reference = &resolution[separator_index + 1..];
-
-    if ident.is_empty() || reference.is_empty() {
-        None
-    } else {
-        Some((ident, reference))
-    }
+    (!ident.is_empty()).then(|| (ident, &locator[separator + 1..]))
 }
 
 fn extract_yarn_v2_package_extra_data(
@@ -839,26 +861,7 @@ fn parse_yaml_dependencies(yaml_value: Option<&Value>) -> Vec<Dependency> {
                 None => "*".to_string(),
             };
 
-            let (namespace, dep_name) = extract_namespace_and_name(&name);
-            let namespace = truncate_field(namespace);
-            let dep_name = truncate_field(dep_name);
-            let constraint = truncate_field(constraint);
-            let purl = create_purl(&namespace, &dep_name, &constraint).map(truncate_field);
-
-            // Same reasoning as the v1 nested case: this is a graph edge from an
-            // already-resolved package, not a claim about the scanned project's own
-            // runtime/dev split.
-            dependencies.push(Dependency {
-                purl,
-                extracted_requirement: Some(constraint),
-                scope: Some("dependencies".to_string()),
-                is_runtime: None,
-                is_optional: None,
-                is_pinned: Some(false),
-                is_direct: Some(false),
-                resolved_package: None,
-                extra_data: None,
-            });
+            dependencies.extend(nested_dependency(&name, &constraint, "dependencies"));
         }
     }
     dependencies
