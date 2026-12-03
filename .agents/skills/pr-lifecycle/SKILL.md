@@ -84,7 +84,7 @@ gh api repos/getprovenant/provenant/pulls/<num>/comments \
 - To resolve manually, use GraphQL. List threads:
 
 ```bash
-gh api graphql -f query='query($num:Int!){repository(owner:"mstykow",name:"provenant"){pullRequest(number:$num){reviewThreads(first:100){nodes{id isResolved isOutdated comments(first:1){nodes{author{login} path}}} pageInfo{hasNextPage}}}}}' -F num=<num>
+gh api graphql -f query='query($num:Int!){repository(owner:"getprovenant",name:"provenant"){pullRequest(number:$num){reviewThreads(first:100){nodes{id isResolved isOutdated comments(first:1){nodes{author{login} path}}} pageInfo{hasNextPage}}}}}' -F num=<num>
 ```
 
 `first:100` covers virtually every PR; if `pageInfo.hasNextPage` is `true`, paginate with `after:<endCursor>` (add `endCursor` to the selection) rather than trusting a single page — otherwise the unresolved-thread count below can read falsely clean.
