@@ -7,8 +7,8 @@
       {
         "purl": "pkg:npm/%40babel/helper-string-parser@7.24.8",
         "extracted_requirement": "7.24.8",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -23,15 +23,13 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/%40babel/helper-validator-identifier@7.24.7",
         "extracted_requirement": "7.24.7",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -46,15 +44,13 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/%40babel/parser@7.25.6",
         "extracted_requirement": "7.25.6",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -70,15 +66,14 @@
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {
-          "hasBin": true,
-          "dev": true
+          "hasBin": true
         }
       },
       {
         "purl": "pkg:npm/%40babel/types@7.25.6",
         "extracted_requirement": "7.25.6",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -93,15 +88,13 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/%40vue/compiler-sfc@2.7.16",
         "extracted_requirement": "2.7.16",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -116,9 +109,7 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/ansi-regex@2.1.1",
@@ -294,8 +285,8 @@
       {
         "purl": "pkg:npm/csstype@3.1.3",
         "extracted_requirement": "3.1.3",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -309,9 +300,7 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/delayed-stream@1.0.0",
@@ -516,8 +505,8 @@
       {
         "purl": "pkg:npm/nanoid@3.3.7",
         "extracted_requirement": "3.3.7",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -532,8 +521,7 @@
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {
-          "hasBin": true,
-          "dev": true
+          "hasBin": true
         }
       },
       {
@@ -558,8 +546,8 @@
       {
         "purl": "pkg:npm/picocolors@1.1.0",
         "extracted_requirement": "1.1.0",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -573,15 +561,13 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/postcss@8.4.47",
         "extracted_requirement": "8.4.47",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -595,15 +581,13 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/prettier@2.8.8",
         "extracted_requirement": "2.8.8",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -618,8 +602,7 @@
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {
-          "hasBin": true,
-          "dev": true
+          "hasBin": true
         }
       },
       {
@@ -644,8 +627,8 @@
       {
         "purl": "pkg:npm/source-map-js@1.2.1",
         "extracted_requirement": "1.2.1",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -659,15 +642,13 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/source-map@0.6.1",
         "extracted_requirement": "0.6.1",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -681,9 +662,7 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/string-width@1.0.2",
@@ -726,8 +705,8 @@
       {
         "purl": "pkg:npm/to-fast-properties@2.0.0",
         "extracted_requirement": "2.0.0",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -741,9 +720,7 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       },
       {
         "purl": "pkg:npm/upyun@3.4.6",
@@ -796,8 +773,8 @@
       {
         "purl": "pkg:npm/vue@2.7.16",
         "extracted_requirement": "2.7.16",
-        "scope": "dev",
-        "is_runtime": false,
+        "scope": null,
+        "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
         "is_direct": false,
@@ -811,9 +788,7 @@
           "dependencies": [],
           "datasource_id": "pnpm_lock_yaml"
         },
-        "extra_data": {
-          "dev": true
-        }
+        "extra_data": {}
       }
     ],
     "datasource_id": "pnpm_lock_yaml"

@@ -61,7 +61,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react-dom@18.2.0_react%4018.2.0",
+              "purl": "pkg:npm/react-dom@18.2.0",
               "extracted_requirement": "18.2.0_react@18.2.0",
               "scope": null,
               "is_runtime": true,
@@ -498,7 +498,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/rehype-pretty-code@0.1.0_shiki%400.10.1",
+              "purl": "pkg:npm/rehype-pretty-code@0.1.0",
               "extracted_requirement": "0.1.0_shiki@0.10.1",
               "scope": null,
               "is_runtime": true,
@@ -582,7 +582,7 @@
           "is_virtual": true,
           "dependencies": [
             {
-              "purl": "pkg:npm/%40react-spring/core@9.5.5_react%4018.2.0",
+              "purl": "pkg:npm/%40react-spring/core@9.5.5",
               "extracted_requirement": "9.5.5_react@18.2.0",
               "scope": null,
               "is_runtime": true,
@@ -591,7 +591,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40react-spring/konva@9.5.5_react%4018.2.0",
+              "purl": "pkg:npm/%40react-spring/konva@9.5.5",
               "extracted_requirement": "9.5.5_react@18.2.0",
               "scope": null,
               "is_runtime": true,
@@ -600,7 +600,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40react-spring/native@9.5.5_react%4018.2.0",
+              "purl": "pkg:npm/%40react-spring/native@9.5.5",
               "extracted_requirement": "9.5.5_react@18.2.0",
               "scope": null,
               "is_runtime": true,
@@ -609,7 +609,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40react-spring/three@9.5.5_react%4018.2.0",
+              "purl": "pkg:npm/%40react-spring/three@9.5.5",
               "extracted_requirement": "9.5.5_react@18.2.0",
               "scope": null,
               "is_runtime": true,
@@ -618,7 +618,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40react-spring/web@9.5.5_biqbaboplfbrettd7655fr4n2y",
+              "purl": "pkg:npm/%40react-spring/web@9.5.5",
               "extracted_requirement": "9.5.5_biqbaboplfbrettd7655fr4n2y",
               "scope": null,
               "is_runtime": true,
@@ -627,7 +627,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40react-spring/zdog@9.5.5_biqbaboplfbrettd7655fr4n2y",
+              "purl": "pkg:npm/%40react-spring/zdog@9.5.5",
               "extracted_requirement": "9.5.5_biqbaboplfbrettd7655fr4n2y",
               "scope": null,
               "is_runtime": true,
@@ -645,7 +645,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react-dom@18.2.0_react%4018.2.0",
+              "purl": "pkg:npm/react-dom@18.2.0",
               "extracted_requirement": "18.2.0_react@18.2.0",
               "scope": null,
               "is_runtime": true,

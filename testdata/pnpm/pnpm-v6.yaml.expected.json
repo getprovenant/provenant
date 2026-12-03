@@ -263,7 +263,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/helper-module-transforms@7.24.5(%40babel/core%407.24.5)",
+              "purl": "pkg:npm/%40babel/helper-module-transforms@7.24.5",
               "extracted_requirement": "7.24.5(@babel/core@7.24.5)",
               "scope": null,
               "is_runtime": true,
@@ -506,7 +506,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/plugin-syntax-numeric-separator@7.10.4(%40babel/core%407.24.5)",
+              "purl": "pkg:npm/%40babel/plugin-syntax-numeric-separator@7.10.4",
               "extracted_requirement": "7.10.4(@babel/core@7.24.5)",
               "scope": null,
               "is_runtime": true,
@@ -575,7 +575,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/plugin-syntax-object-rest-spread@7.8.3(%40babel/core%407.24.5)",
+              "purl": "pkg:npm/%40babel/plugin-syntax-object-rest-spread@7.8.3",
               "extracted_requirement": "7.8.3(@babel/core@7.24.5)",
               "scope": null,
               "is_runtime": true,
@@ -584,7 +584,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/plugin-transform-parameters@7.24.5(%40babel/core%407.24.5)",
+              "purl": "pkg:npm/%40babel/plugin-transform-parameters@7.24.5",
               "extracted_requirement": "7.24.5(@babel/core@7.24.5)",
               "scope": null,
               "is_runtime": true,
@@ -644,7 +644,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/helper-replace-supers@7.24.1(%40babel/core%407.24.5)",
+              "purl": "pkg:npm/%40babel/helper-replace-supers@7.24.1",
               "extracted_requirement": "7.24.1(@babel/core@7.24.5)",
               "scope": null,
               "is_runtime": true,
@@ -790,7 +790,7 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/helper-define-polyfill-provider@0.6.2(%40babel/core%407.24.5)",
+              "purl": "pkg:npm/%40babel/helper-define-polyfill-provider@0.6.2",
               "extracted_requirement": "0.6.2(@babel/core@7.24.5)",
               "scope": null,
               "is_runtime": true,
