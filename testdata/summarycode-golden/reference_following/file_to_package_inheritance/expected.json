@@ -196,7 +196,7 @@
           "matches": [
             {
               "from_file": "codebase/venv/lib/python3.11/site-packages/demo-1.0.dist-info/METADATA",
-              "matched_text": "license: BSD-3-Clause",
+              "matched_text": "License: BSD-3-Clause",
               "license_expression": "bsd-new",
               "license_expression_spdx": "BSD-3-Clause",
               "rule_identifier": "bsd-new_195.RULE",
@@ -253,7 +253,7 @@
               "matches": [
                 {
                   "from_file": "codebase/venv/lib/python3.11/site-packages/demo-1.0.dist-info/METADATA",
-                  "matched_text": "license: BSD-3-Clause",
+                  "matched_text": "License: BSD-3-Clause",
                   "license_expression": "bsd-new",
                   "license_expression_spdx": "BSD-3-Clause",
                   "rule_identifier": "bsd-new_195.RULE",
@@ -291,7 +291,7 @@
             },
             {
               "from_file": "codebase/venv/lib/python3.11/site-packages/demo-1.0.dist-info/METADATA",
-              "matched_text": "license: BSD-3-Clause",
+              "matched_text": "License: BSD-3-Clause",
               "license_expression": "bsd-new",
               "license_expression_spdx": "BSD-3-Clause",
               "rule_identifier": "bsd-new_195.RULE",

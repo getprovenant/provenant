@@ -71,7 +71,7 @@
       ]
     },
     {
-      "identifier": "mit-baa8883e-2a3e-91b8-cdd5-5b082d60e708",
+      "identifier": "mit-7fc12404-9187-5c5d-4722-07109b126d3c",
       "license_expression": "mit",
       "license_expression_spdx": "MIT",
       "detection_count": 1,
@@ -176,11 +176,11 @@
           "license_expression": "mit",
           "license_expression_spdx": "MIT",
           "detection_log": [],
-          "identifier": "mit-baa8883e-2a3e-91b8-cdd5-5b082d60e708",
+          "identifier": "mit-7fc12404-9187-5c5d-4722-07109b126d3c",
           "matches": [
             {
               "from_file": "codebase/demo-1.0.dist-info/METADATA",
-              "matched_text": "MIT",
+              "matched_text": "License-Expression: MIT",
               "license_expression": "mit",
               "license_expression_spdx": "MIT",
               "rule_identifier": "parser-declared-license",
@@ -206,11 +206,11 @@
           "license_expression": "mit",
           "license_expression_spdx": "MIT",
           "detection_log": [],
-          "identifier": "mit-baa8883e-2a3e-91b8-cdd5-5b082d60e708",
+          "identifier": "mit-7fc12404-9187-5c5d-4722-07109b126d3c",
           "matches": [
             {
               "from_file": "codebase/demo-1.0.dist-info/METADATA",
-              "matched_text": "MIT",
+              "matched_text": "License-Expression: MIT",
               "license_expression": "mit",
               "license_expression_spdx": "MIT",
               "rule_identifier": "parser-declared-license",
@@ -233,11 +233,11 @@
               "license_expression": "mit",
               "license_expression_spdx": "MIT",
               "detection_log": [],
-              "identifier": "mit-baa8883e-2a3e-91b8-cdd5-5b082d60e708",
+              "identifier": "mit-7fc12404-9187-5c5d-4722-07109b126d3c",
               "matches": [
                 {
                   "from_file": "codebase/demo-1.0.dist-info/METADATA",
-                  "matched_text": "MIT",
+                  "matched_text": "License-Expression: MIT",
                   "license_expression": "mit",
                   "license_expression_spdx": "MIT",
                   "rule_identifier": "parser-declared-license",
