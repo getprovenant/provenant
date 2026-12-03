@@ -179,7 +179,7 @@ package:
 
     #[test]
     fn test_parse_conda_requirement_pinned_space_separated() {
-        // Format: "package ==version" (note: expected as-per reference shows version in PURL but is_pinned=false)
+        // Format: "package ==version"
         let dep = parse_conda_requirement("mccortex ==1.0", "run");
 
         assert!(dep.is_some());
@@ -189,7 +189,7 @@ package:
         assert_eq!(dep.scope, Some("run".to_string()));
         assert_eq!(dep.is_runtime, Some(true));
         assert_eq!(dep.is_optional, Some(false));
-        assert_eq!(dep.is_pinned, Some(false));
+        assert_eq!(dep.is_pinned, Some(true));
     }
 
     #[test]
@@ -488,7 +488,7 @@ data:
         assert_eq!(mccortex.is_runtime, Some(true));
         assert_eq!(mccortex.scope, Some("run".to_string()));
 
-        // Check nextflow ==19.01.0 (space-separated, so is_pinned=false but version in PURL)
+        // Check nextflow ==19.01.0
         let nextflow = deps
             .iter()
             .find(|d| d.purl.as_deref().is_some_and(|p| p.contains("nextflow")));
@@ -498,7 +498,7 @@ data:
             nextflow.purl,
             Some("pkg:conda/nextflow@19.01.0".to_string())
         );
-        assert_eq!(nextflow.is_pinned, Some(false));
+        assert_eq!(nextflow.is_pinned, Some(true));
 
         // Check bwa (no version)
         let bwa = deps
@@ -847,7 +847,9 @@ package:
 
         assert!(dep.is_some());
         let dep = dep.unwrap();
-        assert!(dep.purl.as_deref().is_some_and(|p| p.contains("package")));
+        assert_eq!(dep.purl.as_deref(), Some("pkg:conda/package"));
+        assert_eq!(dep.extracted_requirement.as_deref(), Some("="));
+        assert_eq!(dep.is_pinned, Some(false));
     }
 
     #[test]
@@ -864,7 +866,7 @@ package:
         assert!(dep.is_some());
         let dep = dep.unwrap();
         assert_eq!(dep.extracted_requirement, Some("==1.2.3".to_string()));
-        assert_eq!(dep.is_pinned, Some(false));
+        assert_eq!(dep.is_pinned, Some(true));
     }
 
     #[test]
@@ -1092,6 +1094,247 @@ requirements:
         assert_eq!(
             package_data.purl.as_deref(),
             Some("pkg:conda/tardigrade_tools@0.0.0")
+        );
+    }
+
+    // ==================== Match spec forms ====================
+
+    fn assert_requirements(cases: &[(&str, &str, &str, bool)]) {
+        for &(input, purl, requirement, is_pinned) in cases {
+            let dep = parse_conda_requirement(input, "run")
+                .unwrap_or_else(|| panic!("{input} should parse"));
+            assert_eq!(dep.purl.as_deref(), Some(purl), "purl of {input}");
+            assert_eq!(
+                dep.extracted_requirement.as_deref(),
+                Some(requirement),
+                "requirement of {input}"
+            );
+            assert_eq!(dep.is_pinned, Some(is_pinned), "is_pinned of {input}");
+        }
+    }
+
+    #[test]
+    fn test_parse_conda_requirement_exact_pins_with_build_strings() {
+        assert_requirements(&[
+            (
+                "numpy=1.19.2=py38h54f3933_0",
+                "pkg:conda/numpy@1.19.2?build=py38h54f3933_0",
+                "=1.19.2=py38h54f3933_0",
+                true,
+            ),
+            (
+                "libgcc ==16.2.0 ha9f2e26_7",
+                "pkg:conda/libgcc@16.2.0?build=ha9f2e26_7",
+                "==16.2.0 ha9f2e26_7",
+                true,
+            ),
+            (
+                "zlib 1.3.1 hb9d3cd8_2",
+                "pkg:conda/zlib@1.3.1?build=hb9d3cd8_2",
+                "1.3.1 hb9d3cd8_2",
+                true,
+            ),
+            ("six==1.16.0", "pkg:conda/six@1.16.0", "==1.16.0", true),
+            ("six == 1.16.0", "pkg:conda/six@1.16.0", "== 1.16.0", true),
+            ("bzip2 =1.0.8", "pkg:conda/bzip2@1.0.8", "=1.0.8", true),
+            (
+                "x264 1!152.20180806 h14c3975_0",
+                "pkg:conda/x264@1!152.20180806?build=h14c3975_0",
+                "1!152.20180806 h14c3975_0",
+                true,
+            ),
+            (
+                "conda-forge::scipy=1.7.1=py39h292c36d_2",
+                "pkg:conda/scipy@1.7.1?build=py39h292c36d_2&channel=conda-forge",
+                "=1.7.1=py39h292c36d_2",
+                true,
+            ),
+            (
+                "anaconda=custom",
+                "pkg:conda/anaconda@custom",
+                "=custom",
+                true,
+            ),
+            (
+                "anaconda custom py38_1",
+                "pkg:conda/anaconda@custom?build=py38_1",
+                "custom py38_1",
+                true,
+            ),
+        ]);
+    }
+
+    #[test]
+    fn test_parse_conda_requirement_ranges_and_wildcards_are_unpinned() {
+        assert_requirements(&[
+            ("numpy>=1.19", "pkg:conda/numpy", ">=1.19", false),
+            ("zlib>=1.2,<2", "pkg:conda/zlib", ">=1.2,<2", false),
+            ("zlib >=1.2, <2", "pkg:conda/zlib", ">=1.2, <2", false),
+            ("libfoo<3", "pkg:conda/libfoo", "<3", false),
+            ("libbar!=2", "pkg:conda/libbar", "!=2", false),
+            ("libbaz~=2.1", "pkg:conda/libbaz", "~=2.1", false),
+            ("openssl=3.*", "pkg:conda/openssl", "=3.*", false),
+            ("openssl 3.* *_0", "pkg:conda/openssl", "3.* *_0", false),
+            ("numpy 1.19", "pkg:conda/numpy", "1.19", false),
+            ("numpy =1.0|1.2", "pkg:conda/numpy", "=1.0|1.2", false),
+            (
+                "numpy >=1.0 py38_0",
+                "pkg:conda/numpy",
+                ">=1.0 py38_0",
+                false,
+            ),
+            (
+                "numpy[version='>=1.2']",
+                "pkg:conda/numpy",
+                "[version='>=1.2']",
+                false,
+            ),
+        ]);
+    }
+
+    #[test]
+    fn test_parse_conda_requirement_build_glob_stays_out_of_purl() {
+        let dep = parse_conda_requirement("conda-forge::pytorch =2.1.0=*mkl*100", "run").unwrap();
+
+        assert_eq!(
+            dep.purl.as_deref(),
+            Some("pkg:conda/pytorch@2.1.0?channel=conda-forge")
+        );
+        assert_eq!(dep.is_pinned, Some(true));
+        assert_eq!(
+            dep.extra_data
+                .as_ref()
+                .and_then(|m| m.get("build_string"))
+                .and_then(|v| v.as_str()),
+            Some("*mkl*100")
+        );
+    }
+
+    #[test]
+    fn test_parse_conda_requirement_keeps_build_strings_of_unpinned_constraints() {
+        for (input, build_string) in [
+            ("libblas=*=*openblas", Some("*openblas")),
+            ("hdf5=1.14.*=mpi_openmpi*", Some("mpi_openmpi*")),
+            ("h5py=*=nompi_py39h0", Some("nompi_py39h0")),
+            ("libcblas * *mkl", Some("*mkl")),
+            ("numpy >=1.0 py38_0", Some("py38_0")),
+            ("numpy>=1.19", None),
+            ("numpy!=1.19", None),
+            ("numpy~=1.19", None),
+            ("numpy>=1.0,<=2", None),
+        ] {
+            let dep = parse_conda_requirement(input, "run").unwrap();
+            assert_eq!(dep.is_pinned, Some(false), "{input}");
+            assert!(!dep.purl.as_deref().unwrap().contains('?'), "{input}");
+            assert_eq!(
+                dep.extra_data
+                    .as_ref()
+                    .and_then(|m| m.get("build_string"))
+                    .and_then(|v| v.as_str()),
+                build_string,
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_parse_conda_requirement_channel_and_namespace_prefixes() {
+        assert_requirements(&[
+            (
+                "conda-forge::numpy>=1.19",
+                "pkg:conda/numpy?channel=conda-forge",
+                ">=1.19",
+                false,
+            ),
+            (
+                "conda-forge:blas =1.0=mkl",
+                "pkg:conda/blas@1.0?build=mkl",
+                "=1.0=mkl",
+                true,
+            ),
+            (
+                "https://repo.example.com/conda/linux-64::flask>=1.0",
+                "pkg:conda/flask",
+                ">=1.0",
+                false,
+            ),
+        ]);
+        assert!(parse_conda_requirement("https://example.com/pkg.tar.bz2", "run").is_none());
+    }
+
+    #[test]
+    fn test_environment_dependencies_share_exact_pin_rules() {
+        let temp_dir = TempDir::new().unwrap();
+        let env_path = temp_dir.path().join("environment.yml");
+        fs::write(
+            &env_path,
+            r#"
+name: test-env
+dependencies:
+  - requests 2.0 py_0
+  - six=1.16.*
+  - libgcc ==16.2.0 ha9f2e26_7
+  - python 3.12.1 h1234_0
+"#,
+        )
+        .unwrap();
+
+        let package_data = CondaEnvironmentYmlParser::extract_first_package(&env_path);
+        let dependencies: Vec<(Option<&str>, Option<bool>)> = package_data
+            .dependencies
+            .iter()
+            .map(|dep| (dep.purl.as_deref(), dep.is_pinned))
+            .collect();
+
+        assert_eq!(
+            dependencies,
+            vec![
+                (Some("pkg:conda/requests@2.0?build=py_0"), Some(true)),
+                (Some("pkg:conda/six"), Some(false)),
+                (Some("pkg:conda/libgcc@16.2.0?build=ha9f2e26_7"), Some(true)),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_meta_yaml_templated_requirements_resolve_or_drop() {
+        let temp_dir = TempDir::new().unwrap();
+        let meta_path = temp_dir.path().join("meta.yaml");
+        fs::write(
+            &meta_path,
+            r#"{% set name = "demo" %}
+{% set zlib = "1.3.1" %}
+package:
+  name: {{ name }}
+  version: "1.0"
+requirements:
+  build:
+    - {{ compiler('c') }}
+  host:
+    - python {{ python }}
+    - zlib =={{ zlib }}
+    - libpng >={{ zlib }},<2
+  run:
+    - conda-forge:python >=3.9
+    - {{ pin_compatible('numpy') }}
+"#,
+        )
+        .unwrap();
+
+        let package_data = CondaMetaYamlParser::extract_first_package(&meta_path);
+        let dependency_purls: Vec<&str> = package_data
+            .dependencies
+            .iter()
+            .filter_map(|dep| dep.purl.as_deref())
+            .collect();
+
+        assert_eq!(
+            dependency_purls,
+            vec!["pkg:conda/zlib@1.3.1", "pkg:conda/libpng"]
+        );
+        assert_eq!(
+            package_data.extra_data.as_ref().and_then(|m| m.get("run")),
+            Some(&serde_json::json!(["conda-forge:python >=3.9"]))
         );
     }
 }

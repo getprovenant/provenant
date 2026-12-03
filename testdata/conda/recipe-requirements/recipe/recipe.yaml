@@ -1,0 +1,12 @@
+package:
+  name: recipe-demo
+  version: "1.0.0"
+
+requirements:
+  run:
+    - numpy=1.19.2=py38h54f3933_0
+    - libgcc ==16.2.0 ha9f2e26_7
+    - six==1.16.0
+    - attrs>=20
+    - openssl=3.*
+    - conda-forge::zlib>=1.2,<2

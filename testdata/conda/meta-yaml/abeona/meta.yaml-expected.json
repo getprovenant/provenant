@@ -46,7 +46,7 @@
         "scope": "run",
         "is_runtime": true,
         "is_optional": false,
-        "is_pinned": false,
+        "is_pinned": true,
         "is_direct": true
       },
       {
@@ -55,7 +55,7 @@
         "scope": "run",
         "is_runtime": true,
         "is_optional": false,
-        "is_pinned": false,
+        "is_pinned": true,
         "is_direct": true
       },
       {
@@ -64,7 +64,7 @@
         "scope": "run",
         "is_runtime": true,
         "is_optional": false,
-        "is_pinned": false,
+        "is_pinned": true,
         "is_direct": true
       },
       {
@@ -73,7 +73,7 @@
         "scope": "run",
         "is_runtime": true,
         "is_optional": false,
-        "is_pinned": false,
+        "is_pinned": true,
         "is_direct": true
       },
       {
