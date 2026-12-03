@@ -76,6 +76,53 @@ mod tests {
     }
 
     #[test]
+    fn test_opam_scan_carries_filter_flags_and_party_contacts_into_the_package() {
+        let (_files, result) = scan_and_assemble(Path::new("testdata/opam/filtered-dependencies"));
+
+        let package = result
+            .packages
+            .iter()
+            .find(|package| package.name.as_deref() == Some("filtered-dependencies"))
+            .expect("filtered-dependencies package should be assembled");
+        assert_eq!(
+            package.purl.as_deref(),
+            Some("pkg:opam/filtered-dependencies@1.0.0")
+        );
+        assert_eq!(package.homepage_url, None);
+        assert_eq!(
+            package.download_url.as_deref(),
+            Some("https://example.org/filtered.tar.gz")
+        );
+        let parties: Vec<_> = package
+            .parties
+            .iter()
+            .map(|party| (party.name.as_deref(), party.email.as_deref()))
+            .collect();
+        assert_eq!(
+            parties,
+            [
+                (Some("Jane Doe"), Some("jane@example.org")),
+                (None, Some("team@example.org")),
+            ]
+        );
+
+        let flags: Vec<_> = result
+            .dependencies
+            .iter()
+            .map(|dep| (dep.purl.as_deref(), dep.is_runtime, dep.is_optional))
+            .collect();
+        assert_eq!(
+            flags,
+            [
+                (Some("pkg:opam/alcotest"), Some(false), Some(true)),
+                (Some("pkg:opam/autoconf"), None, None),
+                (Some("pkg:opam/dune"), Some(true), Some(false)),
+                (Some("pkg:opam/ocamlfind"), Some(false), Some(false)),
+            ]
+        );
+    }
+
+    #[test]
     fn test_opam_scan_assembles_named_dot_opam_manifest() {
         let temp_dir = tempfile::TempDir::new().expect("create temp dir");
         let manifest_path = temp_dir.path().join("samplepkg.opam");

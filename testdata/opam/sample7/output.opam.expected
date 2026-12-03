@@ -27,8 +27,8 @@
       {
         "type": "person",
         "role": "maintainer",
-        "name": null,
-        "email": "Christophe Troestler <Christophe.Troestler@umons.ac.be>",
+        "name": "Christophe Troestler",
+        "email": "Christophe.Troestler@umons.ac.be",
         "url": null
       }
     ],

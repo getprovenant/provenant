@@ -16,6 +16,7 @@
 //! # Key Features
 //! - Field-based parsing of OPAM's custom format (key: value)
 //! - Author and maintainer extraction with email parsing
+//! - Dependency flags derived from `build`, `with-test` and related filters
 //! - URL extraction for source archives, homepage, repository
 //! - License statement extraction
 //! - Checksum extraction (sha1, md5, sha256, sha512)
@@ -26,6 +27,7 @@
 //! - Lists use bracket notation: [item1 item2], on one line or several
 //! - Multi-line strings use three-quote notation: """..."""
 
+use std::borrow::Cow;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -38,13 +40,16 @@ use crate::models::{
     Sha256Digest, Sha512Digest,
 };
 use crate::parsers::PackageParser;
-use crate::parsers::utils::{MAX_ITERATION_COUNT, read_file_to_string, truncate_field};
+use crate::parsers::utils::{
+    MAX_ITERATION_COUNT, read_file_to_string, split_name_email, truncate_field,
+};
 
 use super::license_normalization::{
     DeclaredLicenseMatchMetadata, build_declared_license_data,
     build_declared_license_data_from_pair, combine_normalized_licenses,
     normalize_declared_name_and_url, normalize_spdx_declared_license, normalize_spdx_expression,
 };
+use super::opam_filter::dependency_flags;
 
 /// Parser for OCaml OPAM package manifest files.
 ///
@@ -107,7 +112,7 @@ struct OpamData {
     md5: Option<Md5Digest>,
     sha256: Option<Sha256Digest>,
     sha512: Option<Sha512Digest>,
-    dependencies: Vec<(String, String)>, // (name, version_constraint)
+    dependencies: Vec<ValueString>, // package names and their `{...}` filters
 }
 
 fn default_package_data() -> PackageData {
@@ -269,10 +274,25 @@ fn build_opam_urls(
     (repository_homepage_url, api_data_url, purl)
 }
 
+/// One manifest line, flagged when it continues a string opened on an earlier line.
+#[derive(Debug, Clone, Copy)]
+struct Line<'a> {
+    text: &'a str,
+    in_string: bool,
+}
+
 /// Parse OPAM file text into structured data
 fn parse_opam_data(text: &str) -> OpamData {
     let mut data = OpamData::default();
-    let lines: Vec<&str> = text.lines().collect();
+    let (text, in_string) = strip_comments(text);
+    let lines: Vec<Line> = text
+        .lines()
+        .enumerate()
+        .map(|(number, text)| Line {
+            text,
+            in_string: in_string.get(number) == Some(&true),
+        })
+        .collect();
     let mut i = 0;
     let mut iteration_count: usize = 0;
 
@@ -282,57 +302,168 @@ fn parse_opam_data(text: &str) -> OpamData {
             warn!("parse_opam_data: exceeded MAX_ITERATION_COUNT, breaking");
             break;
         }
-        let line = lines[i];
+        let Line {
+            text: line,
+            in_string,
+        } = lines[i];
+        // Text inside a string, even of a field that is not read, never starts a field.
+        if in_string {
+            i += 1;
+            continue;
+        }
 
         // `extra-source` sections describe patches and side files, not the package archive.
         if let Some(section) = strip_section_keyword(line, "extra-source") {
             scan_value(&lines, &mut i, section, starts_section);
-        } else if let Some((key, value)) = parse_key_value(line) {
-            match key.as_str() {
-                "name" => data.name = clean_value(&value),
-                "version" => data.version = clean_value(&value),
-                "synopsis" => data.synopsis = clean_value(&value),
-                "description" => {
-                    data.description = parse_description_field(&lines, &mut i, &value);
-                }
-                "homepage" => {
-                    data.homepage = parse_string_list(&lines, &mut i, &value).into_iter().next();
-                }
-                "dev-repo" => data.dev_repo = clean_value(&value),
-                "bug-reports" => {
-                    data.bug_reports = parse_string_list(&lines, &mut i, &value).into_iter().next();
-                }
-                "src" => {
-                    if value.trim().is_empty() && i + 1 < lines.len() {
-                        i += 1;
-                        data.src = clean_value(lines[i]);
-                    } else {
-                        data.src = clean_value(&value);
-                    }
-                }
-                "license" => {
-                    data.licenses = parse_string_list(&lines, &mut i, &value);
-                }
-                "authors" => {
-                    data.authors = parse_string_list(&lines, &mut i, &value);
-                }
-                "maintainer" => {
-                    data.maintainers = parse_string_list(&lines, &mut i, &value);
-                }
-                "depends" => {
-                    data.dependencies = parse_dependencies(&lines, &mut i, &value);
-                }
-                "checksum" => {
-                    parse_checksums(&lines, &mut i, &value, &mut data);
-                }
-                _ => {}
+        } else {
+            let mut fields = split_url_fields(line);
+            let last = fields.pop().unwrap_or(line);
+            // Only the last field on a line can continue onto the following ones.
+            for field in fields {
+                read_field(field, &lines[..=i], &mut { i }, &mut data);
             }
+            read_field(last, &lines, &mut i, &mut data);
         }
 
         i += 1;
     }
 
     data
+}
+
+/// Read the field starting with `line`, advancing `i` past any lines its value continues onto.
+fn read_field(line: &str, lines: &[Line], i: &mut usize, data: &mut OpamData) {
+    let Some((key, value)) = parse_key_value(line) else {
+        return;
+    };
+    match key.as_str() {
+        "name" => data.name = parse_string(lines, i, &value),
+        "version" => data.version = parse_string(lines, i, &value),
+        "synopsis" => data.synopsis = parse_string(lines, i, &value),
+        "description" => data.description = parse_description_field(lines, i, &value),
+        "homepage" => data.homepage = parse_string(lines, i, &value),
+        "dev-repo" => data.dev_repo = parse_string(lines, i, &value),
+        "bug-reports" => data.bug_reports = parse_string(lines, i, &value),
+        // `archive` is the other spelling the manual allows for `src`.
+        "src" | "archive" => data.src = parse_string(lines, i, &value),
+        "license" => data.licenses = parse_string_list(lines, i, &value),
+        "authors" => data.authors = parse_string_list(lines, i, &value),
+        "maintainer" => data.maintainers = parse_string_list(lines, i, &value),
+        "depends" => data.dependencies = parse_dependencies(lines, i, &value),
+        "checksum" => parse_checksums(lines, i, &value, data),
+        _ => {}
+    }
+}
+
+/// Blank comments and flag the lines that start inside a string; malformed text stays unchanged.
+fn strip_comments(text: &str) -> (Cow<'_, str>, Vec<bool>) {
+    let mut stripped = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut delimiter: Option<&str> = None;
+    let mut depth: usize = 0;
+    let mut in_string = vec![false];
+
+    while let Some(ch) = rest.chars().next() {
+        let mut width = ch.len_utf8();
+        if depth > 0 {
+            if rest.starts_with("*)") {
+                depth -= 1;
+                width = 2;
+            } else if rest.starts_with("(*") {
+                depth += 1;
+                width = 2;
+            } else if ch == '\n' {
+                stripped.push(ch);
+            }
+        } else if let Some(open) = delimiter {
+            if rest.starts_with(open) {
+                width = open.len();
+                delimiter = None;
+            } else if ch == '\\' {
+                width += rest[width..].chars().next().map_or(0, char::len_utf8);
+            }
+            stripped.push_str(&rest[..width]);
+        } else if ch == '#' {
+            width = rest.find('\n').unwrap_or(rest.len());
+        } else if rest.starts_with("(*") {
+            depth = 1;
+            width = 2;
+            stripped.push(' ');
+        } else {
+            if ch == '"' {
+                let open = if rest.starts_with(TRIPLE_QUOTE) {
+                    TRIPLE_QUOTE
+                } else {
+                    "\""
+                };
+                width = open.len();
+                delimiter = Some(open);
+            }
+            stripped.push_str(&rest[..width]);
+        }
+        // A comment keeps its newlines, and an escape may consume one.
+        if rest[..width].ends_with('\n') {
+            in_string.push(delimiter.is_some());
+        }
+        rest = &rest[width..];
+    }
+
+    if depth > 0 || delimiter.is_some() {
+        (Cow::Borrowed(text), Vec::new())
+    } else {
+        (Cow::Owned(stripped), in_string)
+    }
+}
+
+const URL_SECTION_KEYS: [&str; 4] = ["src", "archive", "checksum", "mirrors"];
+
+/// Split a line of the `url` section into its fields, which may all share that line.
+fn split_url_fields(line: &str) -> Vec<&str> {
+    let starts_url_key = |text: &str| {
+        URL_SECTION_KEYS.iter().any(|key| {
+            text.strip_prefix(key)
+                .is_some_and(|rest| rest.trim_start().starts_with(':'))
+        })
+    };
+    let trimmed = line.trim_start();
+    let body = strip_section_keyword(trimmed, "url")
+        .unwrap_or(trimmed)
+        .trim_start();
+    let body = body.strip_prefix('{').map_or(body, str::trim_start);
+    if !starts_url_key(body) {
+        return vec![line];
+    }
+
+    let mut fields = Vec::new();
+    let mut start = 0;
+    let mut depth: usize = 0;
+    let mut in_string = false;
+    let mut escaped = false;
+    let mut separated = true;
+    for (at, ch) in body.char_indices() {
+        if in_string {
+            in_string = ch != '"' || escaped;
+            escaped = ch == '\\' && !escaped;
+            separated = !in_string;
+            continue;
+        }
+        if ch == '#' || body[at..].starts_with("(*") {
+            break;
+        }
+        if separated && depth == 0 && at > start && starts_url_key(&body[at..]) {
+            fields.push(&body[start..at]);
+            start = at;
+        }
+        match ch {
+            '"' => in_string = true,
+            '[' | '{' => depth += 1,
+            ']' | '}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        separated = ch.is_whitespace() || ch == ']';
+    }
+    fields.push(&body[start..]);
+    fields
 }
 
 /// Parse a key: value line
@@ -371,11 +502,11 @@ fn clean_value(value: &str) -> Option<String> {
 ///
 /// OPAM descriptions can be encoded as an inline quoted string, a quoted string
 /// on the following line, or a triple-quoted multiline string.
-fn parse_description_field(lines: &[&str], i: &mut usize, first_value: &str) -> Option<String> {
+fn parse_description_field(lines: &[Line], i: &mut usize, first_value: &str) -> Option<String> {
     let trimmed = first_value.trim();
 
     if trimmed.is_empty() {
-        let next_trimmed = lines.get(*i + 1)?.trim();
+        let next_trimmed = lines.get(*i + 1)?.text.trim();
 
         if next_trimmed.starts_with("\"\"\"") {
             *i += 1;
@@ -398,7 +529,7 @@ fn parse_description_field(lines: &[&str], i: &mut usize, first_value: &str) -> 
 }
 
 /// Parse a multiline string enclosed in triple quotes.
-fn parse_triple_quoted_string(lines: &[&str], i: &mut usize, first_value: &str) -> Option<String> {
+fn parse_triple_quoted_string(lines: &[Line], i: &mut usize, first_value: &str) -> Option<String> {
     let mut result = String::new();
     let mut iteration_count: usize = 0;
 
@@ -419,7 +550,7 @@ fn parse_triple_quoted_string(lines: &[&str], i: &mut usize, first_value: &str) 
             warn!("parse_multiline_string: exceeded MAX_ITERATION_COUNT, breaking");
             break;
         }
-        let line = lines[*i].trim();
+        let line = lines[*i].text.trim();
 
         if let Some(end_index) = line.find("\"\"\"") {
             let before_end = line[..end_index].trim();
@@ -463,6 +594,8 @@ struct ValueScanner {
     strings: Vec<ValueString>,
     text: String,
     delimiter: Option<&'static str>,
+    /// The current line ended in a backslash, which joins it to the next.
+    continued: bool,
     comment_depth: usize,
     nesting: usize,
     brace_depth: usize,
@@ -504,14 +637,16 @@ impl ValueScanner {
                 if rest.starts_with(delimiter) {
                     width = delimiter.len();
                     self.end_string();
-                } else if ch == '\\'
-                    && let Some(escaped) = rest[width..].chars().next()
-                {
-                    width += escaped.len_utf8();
-                    if !matches!(escaped, '"' | '\\') {
-                        self.text.push(ch);
+                } else if ch == '\\' {
+                    if let Some(escaped) = rest[width..].chars().next() {
+                        width += escaped.len_utf8();
+                        if !matches!(escaped, '"' | '\\') {
+                            self.text.push(ch);
+                        }
+                        self.text.push(escaped);
+                    } else {
+                        self.continued = true;
                     }
-                    self.text.push(escaped);
                 } else {
                     self.text.push(ch);
                 }
@@ -592,7 +727,7 @@ impl ValueScanner {
     }
 
     fn end_line(&mut self) {
-        if self.delimiter.is_some() {
+        if !std::mem::take(&mut self.continued) && self.delimiter.is_some() {
             self.text.push(' ');
         }
         if self.brace_depth > 0 && !self.filter.ends_with(' ') {
@@ -640,7 +775,7 @@ fn starts_field(line: &str) -> bool {
 
 /// Read a string, formula, or list value from line `*i` on; `None` means that line holds something else.
 fn scan_value(
-    lines: &[&str],
+    lines: &[Line],
     i: &mut usize,
     first_value: &str,
     is_boundary: fn(&str) -> bool,
@@ -657,9 +792,10 @@ fn scan_value(
         let Some(line) = lines.get(end + 1) else {
             break;
         };
-        if scanner.comment_depth == 0
+        if !line.in_string
+            && scanner.comment_depth == 0
             && scanner.delimiter != Some(TRIPLE_QUOTE)
-            && is_boundary(line)
+            && is_boundary(line.text)
         {
             break;
         }
@@ -667,7 +803,7 @@ fn scan_value(
             warn!("scan_value: exceeded MAX_ITERATION_COUNT, breaking");
             break;
         }
-        scanner.scan_line(line.trim());
+        scanner.scan_line(line.text.trim());
         if scanner.refused {
             break;
         }
@@ -687,7 +823,7 @@ fn scan_value(
 }
 
 /// Read a field holding one string or a list of strings.
-fn parse_string_list(lines: &[&str], i: &mut usize, first_value: &str) -> Vec<String> {
+fn parse_string_list(lines: &[Line], i: &mut usize, first_value: &str) -> Vec<String> {
     match scan_value(lines, i, first_value, starts_field) {
         Some(strings) => strings
             .into_iter()
@@ -699,6 +835,11 @@ fn parse_string_list(lines: &[&str], i: &mut usize, first_value: &str) -> Vec<St
             .into_iter()
             .collect(),
     }
+}
+
+/// Read a field holding one string, taking the first entry of a list.
+fn parse_string(lines: &[Line], i: &mut usize, first_value: &str) -> Option<String> {
+    parse_string_list(lines, i, first_value).into_iter().next()
 }
 
 /// Combine `license:` entries, which opam defines as a conjunction.
@@ -719,19 +860,12 @@ fn join_licenses(licenses: &[String]) -> Option<String> {
     Some(truncate_field(operands.join(" AND ")))
 }
 
-/// Read every package named in a `depends:` formula as `(name, version_constraint)`.
-fn parse_dependencies(lines: &[&str], i: &mut usize, first_value: &str) -> Vec<(String, String)> {
+/// Read every package named in a `depends:` formula, with its filter.
+fn parse_dependencies(lines: &[Line], i: &mut usize, first_value: &str) -> Vec<ValueString> {
     scan_value(lines, i, first_value, starts_field)
         .unwrap_or_default()
         .into_iter()
         .filter(|string| !string.text.trim().is_empty())
-        .map(|string| {
-            let constraint = string
-                .filter
-                .map(|filter| truncate_field(extract_version_constraint(filter.trim())))
-                .unwrap_or_default();
-            (truncate_field(string.text), constraint)
-        })
         .collect()
 }
 
@@ -759,7 +893,7 @@ fn extract_version_constraint(version_part: &str) -> String {
 }
 
 /// Parse `checksum:` entries of the form `algo=hash`
-fn parse_checksums(lines: &[&str], i: &mut usize, first_value: &str, data: &mut OpamData) {
+fn parse_checksums(lines: &[Line], i: &mut usize, first_value: &str, data: &mut OpamData) {
     for entry in parse_string_list(lines, i, first_value) {
         let Some((algorithm, digest)) = entry.split_once('=') else {
             continue;
@@ -792,52 +926,82 @@ fn build_description(synopsis: &Option<String>, description: &Option<String>) ->
 
 /// Extract parties from authors and maintainers
 fn extract_parties(authors: &[String], maintainers: &[String]) -> Vec<Party> {
-    let mut parties = Vec::new();
+    let authors = authors.iter().map(|entry| build_party(entry, "author"));
+    let maintainers = maintainers
+        .iter()
+        .map(|entry| build_party(entry, "maintainer"));
+    authors.chain(maintainers).flatten().collect()
+}
 
-    // Add authors
-    for author in authors {
-        parties.push(Party {
-            r#type: Some(PartyType::Person),
-            role: Some("author".to_string()),
-            name: Some(truncate_field(author.clone())),
-            email: None,
-            url: None,
-            organization: None,
-            organization_url: None,
-            timezone: None,
-        });
+/// Split a single `Name <contact>` entry or classify a bare contact; other shapes stay whole.
+fn build_party(entry: &str, role: &str) -> Option<Party> {
+    let entry = entry.trim();
+    let one_contact =
+        entry.ends_with('>') && entry.matches('<').count() == 1 && entry.matches('>').count() == 1;
+    let (name, contact) = if one_contact {
+        split_name_email(entry)
+    } else if is_bare_email(entry) || is_web_url(entry) {
+        (None, Some(entry.to_string()))
+    } else {
+        (Some(entry.to_string()), None)
+    };
+    let non_empty = |value: String| {
+        let value = value.trim();
+        (!value.is_empty()).then(|| truncate_field(value.to_string()))
+    };
+    let name = name.and_then(non_empty);
+    let (url, email) = match contact.and_then(non_empty) {
+        Some(contact) if is_web_url(&contact) => (Some(contact), None),
+        contact => (None, contact),
+    };
+    if name.is_none() && email.is_none() && url.is_none() {
+        return None;
     }
 
-    // Add maintainers (as email)
-    for maintainer in maintainers {
-        parties.push(Party {
-            r#type: Some(PartyType::Person),
-            role: Some("maintainer".to_string()),
-            name: None,
-            email: Some(truncate_field(maintainer.clone())),
-            url: None,
-            organization: None,
-            organization_url: None,
-            timezone: None,
-        });
-    }
+    Some(Party {
+        r#type: Some(PartyType::Person),
+        role: Some(role.to_string()),
+        name,
+        email,
+        url,
+        organization: None,
+        organization_url: None,
+        timezone: None,
+    })
+}
 
-    parties
+fn is_bare_email(value: &str) -> bool {
+    !value.contains(|c: char| c.is_whitespace() || matches!(c, ',' | '<' | '>' | '(' | ':'))
+        && value
+            .split_once('@')
+            .is_some_and(|(local, domain)| !local.is_empty() && !domain.is_empty())
+}
+
+fn is_web_url(value: &str) -> bool {
+    (value.starts_with("https://") || value.starts_with("http://"))
+        && !value.contains(char::is_whitespace)
 }
 
 /// Extract dependencies into Dependency objects
-fn extract_dependencies(deps: &[(String, String)]) -> Vec<Dependency> {
-    deps.iter()
-        .map(|(name, version_constraint)| Dependency {
-            purl: crate::parsers::utils::simple_purl("opam", name, None),
-            extracted_requirement: Some(truncate_field(version_constraint.clone())),
-            scope: Some("dependency".to_string()),
-            is_runtime: Some(true),
-            is_optional: Some(false),
-            is_pinned: Some(false),
-            is_direct: Some(true),
-            resolved_package: None,
-            extra_data: None,
+fn extract_dependencies(dependencies: &[ValueString]) -> Vec<Dependency> {
+    dependencies
+        .iter()
+        .map(|dependency| {
+            let name = truncate_field(dependency.text.clone());
+            let filter = dependency.filter.as_deref().map(str::trim);
+            let requirement = filter.map(extract_version_constraint).unwrap_or_default();
+            let (is_runtime, is_optional) = dependency_flags(filter);
+            Dependency {
+                purl: crate::parsers::utils::simple_purl("opam", &name, None),
+                extracted_requirement: Some(truncate_field(requirement)),
+                scope: Some("dependency".to_string()),
+                is_runtime,
+                is_optional,
+                is_pinned: Some(false),
+                is_direct: Some(true),
+                resolved_package: None,
+                extra_data: None,
+            }
         })
         .collect()
 }
@@ -983,7 +1147,7 @@ license: "MIT"
         );
 
         assert_eq!(dependencies_of(&package), [("pkg:opam/dune", ">= 3.0")]);
-        assert_eq!(author_names(&package), ["Jane Doe <jane@example.com>"]);
+        assert_eq!(author_names(&package), ["Jane Doe"]);
         assert_eq!(package.homepage_url.as_deref(), Some("https://example.org"));
         assert_eq!(package.extracted_license_statement.as_deref(), Some("MIT"));
     }
@@ -1230,6 +1394,207 @@ license: [
 
             assert!(parse_opam(&text, None).dependencies.is_empty());
         }
+    }
+
+    #[test]
+    fn test_parse_opam_splits_party_contacts() {
+        let parties = extract_parties(
+            &[
+                "Jane Doe <jane@example.com>".to_string(),
+                "John Roe <>".to_string(),
+                "A <a@example.com>, B <b@example.com>".to_string(),
+                "C <c@example.com> and others".to_string(),
+                "D <d@example.com".to_string(),
+                "<>".to_string(),
+            ],
+            &[
+                "<team@example.com>".to_string(),
+                "solo@example.com".to_string(),
+                "The Demo Team".to_string(),
+                "https://example.org/issues".to_string(),
+                "Bot <https://example.org/bot>".to_string(),
+            ],
+        );
+        let parties: Vec<_> = parties
+            .iter()
+            .map(|party| {
+                (
+                    party.name.as_deref(),
+                    party.email.as_deref(),
+                    party.url.as_deref(),
+                )
+            })
+            .collect();
+
+        assert_eq!(
+            parties,
+            [
+                (Some("Jane Doe"), Some("jane@example.com"), None),
+                (Some("John Roe"), None, None),
+                (Some("A <a@example.com>, B <b@example.com>"), None, None),
+                (Some("C <c@example.com> and others"), None, None),
+                (Some("D <d@example.com"), None, None),
+                (None, Some("team@example.com"), None),
+                (None, Some("solo@example.com"), None),
+                (Some("The Demo Team"), None, None),
+                (None, None, Some("https://example.org/issues")),
+                (Some("Bot"), None, Some("https://example.org/bot")),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_opam_scalar_fields_ignore_comments_and_may_start_on_the_next_line() {
+        let package = parse_opam(
+            r#"name: "demo" # name
+version: "1.0" (* release *)
+synopsis:
+  # about
+  "Demo # not a comment \
+  (* either *)"
+description: "Longer text" # more
+dev-repo: "git+https://example.org/demo.git#main" # mirror
+url {
+  src: "https://example.org/demo.tgz" (* archive *)
+}
+"#,
+            None,
+        );
+
+        assert_eq!(package.purl.as_deref(), Some("pkg:opam/demo@1.0"));
+        assert_eq!(
+            package.description.as_deref(),
+            Some("Demo # not a comment (* either *)\nLonger text")
+        );
+        assert_eq!(
+            package.vcs_url.as_deref(),
+            Some("git+https://example.org/demo.git#main")
+        );
+        assert_eq!(
+            package.download_url.as_deref(),
+            Some("https://example.org/demo.tgz")
+        );
+    }
+
+    #[test]
+    fn test_parse_opam_skips_fields_inside_block_comments() {
+        let package = parse_opam(
+            r#"homepage: "https://example.org"
+(* outer (* nested *)
+homepage: "https://commented.example.org"
+license: "GPL-3.0-only"
+depends: [ "ghost" ]
+*)
+depends: [ "dune" ] (*
+version: "9.9"
+*)
+description: """
+(* quoted, so kept *)
+"""
+"#,
+            None,
+        );
+
+        assert_eq!(package.homepage_url.as_deref(), Some("https://example.org"));
+        assert_eq!(package.extracted_license_statement, None);
+        assert_eq!(package.version, None);
+        assert_eq!(dependencies_of(&package), [("pkg:opam/dune", "")]);
+        assert_eq!(
+            package.description.as_deref(),
+            Some("(* quoted, so kept *)")
+        );
+    }
+
+    #[test]
+    fn test_parse_opam_never_reads_fields_from_inside_a_multiline_string() {
+        let package = parse_opam(
+            r#"authors: ["Example team
+homepage: https://example.org/team
+"]
+post-messages: """
+bug-reports: "https://example.org/in-a-message"
+url { src: "https://example.org/in-a-message.tgz" }
+"""
+x-note: "joined \
+version: 9"
+license: "MIT"
+"#,
+            None,
+        );
+
+        assert_eq!(
+            author_names(&package),
+            ["Example team homepage: https://example.org/team"]
+        );
+        assert_eq!(package.homepage_url, None);
+        assert_eq!(package.bug_tracking_url, None);
+        assert_eq!(package.download_url, None);
+        assert_eq!(package.version, None);
+        assert_eq!(package.extracted_license_statement.as_deref(), Some("MIT"));
+    }
+
+    #[test]
+    fn test_parse_opam_reads_archive_and_url_sections_sharing_lines() {
+        let md5 = "b".repeat(32);
+        let fields = format!(r#"checksum: ["md5={md5}"]"#);
+
+        for url in [
+            format!(r#"url {{ src: "https://example.org/a.tgz" {fields} }}"#),
+            format!(r#"url{{archive:"https://example.org/a.tgz" {fields}}}"#),
+            format!("url {{ {fields}\n  archive: \"https://example.org/a.tgz\" }}"),
+            format!("url\n{{ src: \"https://example.org/a.tgz\" {fields} }}"),
+            format!("url {{\n  src: \"https://example.org/a.tgz\" {fields}\n}}"),
+        ] {
+            let package = parse_opam(&format!("{url}\nlicense: \"MIT\"\n"), None);
+
+            assert_eq!(
+                package.download_url.as_deref(),
+                Some("https://example.org/a.tgz"),
+                "{url}"
+            );
+            assert_eq!(package.md5, Md5Digest::from_hex(&md5).ok(), "{url}");
+            assert_eq!(package.extracted_license_statement.as_deref(), Some("MIT"));
+        }
+    }
+
+    #[test]
+    fn test_split_url_fields_ignores_keys_inside_strings_and_comments() {
+        assert_eq!(
+            split_url_fields(r#"url { src: "a src: \" checksum: b" } # src: "c""#),
+            [r#"src: "a src: \" checksum: b" } # src: "c""#]
+        );
+        for line in [r#"homepage: "x" src: "y""#, r#"url homepage: "x""#, "url {"] {
+            assert_eq!(split_url_fields(line), [line]);
+        }
+    }
+
+    #[test]
+    fn test_parse_opam_dependency_flags_follow_filters() {
+        let package = parse_opam(
+            r#"depends: [
+  "dune" {>= "3.0"}
+  "ocamlfind" {build}
+  "alcotest" {with-test & >= "1.0"}
+  "autoconf" {dev}
+]
+"#,
+            None,
+        );
+        let flags: Vec<_> = package
+            .dependencies
+            .iter()
+            .map(|dep| (dep.is_runtime, dep.is_optional))
+            .collect();
+
+        assert_eq!(
+            flags,
+            [
+                (Some(true), Some(false)),
+                (Some(false), Some(false)),
+                (Some(false), Some(true)),
+                (None, None),
+            ]
+        );
     }
 
     #[test]

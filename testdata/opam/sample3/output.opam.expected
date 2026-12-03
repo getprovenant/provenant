@@ -115,7 +115,7 @@
         "purl": "pkg:opam/ocamlbuild",
         "extracted_requirement": "build",
         "scope": "dependency",
-        "is_runtime": true,
+        "is_runtime": false,
         "is_optional": false,
         "is_pinned": false,
         "is_direct": true,
