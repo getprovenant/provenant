@@ -682,8 +682,8 @@ provider is configuration rather than code.
   or the `SCANCODE_TRIAGE_MODEL` env var. In CI it comes from the
   `SCANCODE_TRIAGE_MODEL` repository variable (Settings → Variables); the tool
   errors out if it is unset. It must name a model the configured provider serves,
-  and whose free-tier limits cover a weekly run — the job makes only a handful of
-  calls per week, so free tiers have ample headroom.
+  with limits that cover a weekly run: each candidate takes one or more requests,
+  and a busy week brings more than twenty candidates, which can exceed a free tier.
 
 In CI, `TRIAGE_API_KEY` is a repository secret and `TRIAGE_API_BASE` an optional
 repository variable. Switching providers means updating those plus
@@ -712,7 +712,7 @@ CLI arguments:
 - `--days N`: issue-creation window (must be `>= 1`); ignored when `--since` is given.
 - `--since YYYY-MM-DD`: explicit lower bound on issue creation date.
 - `--binary PATH`: the provenant binary used for reproduction scans (default `target/release/provenant`).
-- `--repo-root PATH`: Provenant repo root, used by the `list_parsers` tool.
+- `--repo-root PATH`: Provenant repo root, used by the `search_formats` tool.
 - `--model ID`: model id (env `SCANCODE_TRIAGE_MODEL`).
 - `--max-issues N`: cap candidates triaged (`0` = no cap).
 - `--out PATH`: also write the run summary to a file (it is always printed to stdout).
@@ -721,7 +721,7 @@ CLI arguments:
 ### What It Does
 
 1. Fetches ScanCode issues created in the window and drops the `New license request:` tickets (license-catalog data, not detection bugs); the count is reported.
-2. For each remaining candidate, runs a bounded tool-loop where the model classifies the issue and, via a `run_provenant` tool, reproduces detection bugs with real scans and checks parser coverage via `list_parsers`.
+2. For each remaining candidate, runs a bounded tool-loop where the model classifies the issue and, via a `run_provenant` tool, reproduces detection bugs with real scans and checks parser coverage by searching [`docs/SUPPORTED_FORMATS.md`](../docs/SUPPORTED_FORMATS.md) via `search_formats`.
 3. Emits a verdict per issue (`reproduces - worth fixing`, `already fixed/better in PV`, `not relevant`, `needs manual check`). The full run summary is printed to stdout (and, under Actions, the job step summary) — not filed as an issue.
 4. With `--post-to`, opens one Provenant issue per `reproduces - worth fixing` finding, labeled `scancode-triage` and titled `[ScanCode #N] …`. Findings are deduplicated by that `#N` prefix, so re-runs never open a duplicate for a finding that still reproduces. Stale findings are left untouched — the tool only creates, never edits or closes.
 

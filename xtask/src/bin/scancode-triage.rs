@@ -5,14 +5,13 @@
 //!
 //! The tool is deliberately thin: it fetches recent ScanCode issues, exposes a
 //! `run_provenant` tool (real scans against the built binary) plus a
-//! `list_parsers` tool, and lets the model do all the judgment -- filtering the
+//! `search_formats` tool, and lets the model do all the judgment -- filtering the
 //! "New license request:" noise, classifying, deciding what to reproduce, and
 //! writing the verdict table.
 //!
 //! Inference targets any OpenAI-compatible `/chat/completions` endpoint, so the
 //! provider is configuration rather than code. The default is the Gemini API's
-//! OpenAI-compatibility layer, whose free tier covers this workload (a handful
-//! of calls once a week) with a wide margin.
+//! OpenAI-compatibility layer.
 //!
 //! Two independent credentials are in play, because inference and the GitHub
 //! REST calls are unrelated services:
@@ -89,8 +88,9 @@ feature/bug, or OTHER (website/infra/process).
 2. If it is a DETECTION bug and the issue links a fetchable source file (a github \
 blob/raw URL) or shows inline offending text, CALL run_provenant to reproduce it \
 and compare Provenant's output to the issue's expected result.
-3. If it is a PARSER issue, CALL list_parsers to check whether Provenant already \
-covers that ecosystem/manifest.
+3. If it is a PARSER issue, CALL search_formats with the manifest file name (or \
+the ecosystem) to check whether Provenant already covers it. Try another term \
+before concluding that it does not.
 4. Prefer real tool evidence over guessing. Make at most a few tool calls.
 
 When done, respond with ONLY a single GitHub-flavored markdown TABLE ROW, exactly:
@@ -111,7 +111,7 @@ struct Args {
     /// Path to the provenant binary used for reproduction scans
     #[arg(long, default_value = "target/release/provenant")]
     binary: String,
-    /// Provenant repo root (for list_parsers)
+    /// Provenant repo root (for search_formats)
     #[arg(long = "repo-root", default_value = ".")]
     repo_root: PathBuf,
     /// Model id (env: SCANCODE_TRIAGE_MODEL)
@@ -446,9 +446,10 @@ fn triage_one_issue(
                     );
                     run_provenant_tool(&args.binary, &fargs)
                 }
-                "list_parsers" => {
-                    eprintln!("    #{n}: list_parsers()");
-                    json!({ "parsers": list_parsers(&args.repo_root) })
+                "search_formats" => {
+                    let query = fargs["query"].as_str().unwrap_or("");
+                    eprintln!("    #{n}: search_formats({query})");
+                    search_formats_tool(&args.repo_root, query)
                 }
                 other => json!({ "error": format!("unknown tool {other}") }),
             };
@@ -487,10 +488,16 @@ fn tools() -> Value {
         {
             "type": "function",
             "function": {
-                "name": "list_parsers",
-                "description": "List Provenant's existing package parsers (by module name) to \
-                    check whether an ecosystem/manifest is already supported.",
-                "parameters": {"type": "object", "properties": {}}
+                "name": "search_formats",
+                "description": "Search Provenant's supported package formats to check whether \
+                    an ecosystem or manifest is already covered.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "manifest file name or ecosystem, e.g. 'Godeps.json' or 'haxe'"}
+                    },
+                    "required": ["query"]
+                }
             }
         }
     ])
@@ -532,6 +539,10 @@ fn call_model(
             // (timeouts, resets) are transient; anything else is not.
             Ok(r) if r.status().as_u16() == 429 || r.status().is_server_error() => {
                 last_error = format!("model request returned {}", r.status());
+                // The body names the exhausted quota, which the status alone does not.
+                let reason = r.text().unwrap_or_default();
+                let reason = reason.split_whitespace().collect::<Vec<_>>().join(" ");
+                eprintln!("  [provider: {}]", truncate(&reason, 600));
             }
             Ok(r) => {
                 let status = r.status();
@@ -706,35 +717,44 @@ fn safe_fetch(url: &str) -> Result<Vec<u8>> {
     Ok(buf)
 }
 
-fn list_parsers(repo_root: &Path) -> Vec<String> {
-    let pdir = repo_root.join("src").join("parsers");
-    let Ok(entries) = std::fs::read_dir(&pdir) else {
-        return Vec::new();
-    };
-    let mut names = std::collections::BTreeSet::new();
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) == Some("rs") {
-            let mut stem = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("")
-                .to_string();
-            for suffix in ["_test", "_golden_test", "_scan_test"] {
-                if let Some(base) = stem.strip_suffix(suffix) {
-                    stem = base.to_string();
-                }
-            }
-            if stem != "mod" && !stem.is_empty() {
-                names.insert(stem);
-            }
-        } else if path.is_dir()
-            && let Some(name) = path.file_name().and_then(|n| n.to_str())
-        {
-            names.insert(name.to_string());
-        }
+fn search_formats_tool(repo_root: &Path, query: &str) -> Value {
+    let table = repo_root.join("docs").join("SUPPORTED_FORMATS.md");
+    match std::fs::read_to_string(&table) {
+        Ok(table) => json!({ "result": search_formats(&table, query) }),
+        Err(e) => json!({ "error": format!("cannot read {}: {e}", table.display()) }),
     }
-    names.into_iter().collect()
+}
+
+/// Rows of the generated supported-formats table whose description, file patterns
+/// or package type mention `query`, led by the match count so truncation shows.
+fn search_formats(table: &str, query: &str) -> String {
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return "pass a manifest file name or ecosystem as `query`".to_string();
+    }
+    let matches: Vec<String> = table
+        .lines()
+        .filter(|line| line.starts_with('|'))
+        .skip(2) // header and separator
+        .filter_map(|line| {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            let [_, description, patterns, package_type, ..] = cells.as_slice() else {
+                return None;
+            };
+            [description, patterns, package_type]
+                .iter()
+                .any(|cell| cell.to_lowercase().contains(&needle))
+                .then(|| format!("{description} [{package_type}]: {patterns}"))
+        })
+        .collect();
+    if matches.is_empty() {
+        return format!("no supported format mentions '{}'", query.trim());
+    }
+    format!(
+        "{} supported format(s):\n{}",
+        matches.len(),
+        matches.join("\n")
+    )
 }
 
 // ---- Inference endpoint and credential -------------------------------------
@@ -972,4 +992,28 @@ fn civil_from_days(z: i64) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 }; // [1, 12]
     let y = if m <= 2 { y + 1 } else { y };
     format!("{y:04}-{m:02}-{d:02}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SUPPORTED_FORMATS: &str = include_str!("../../../docs/SUPPORTED_FORMATS.md");
+
+    #[test]
+    fn search_formats_finds_manifests_by_file_name_and_ecosystem() {
+        for query in ["Godeps.json", "haxe", "swift", "vcpkg.json"] {
+            let result = search_formats(SUPPORTED_FORMATS, query);
+            assert!(result.contains("supported format(s)"), "{query}: {result}");
+        }
+    }
+
+    #[test]
+    fn search_formats_reports_misses_and_blank_queries() {
+        assert_eq!(
+            search_formats(SUPPORTED_FORMATS, "no-such-manifest"),
+            "no supported format mentions 'no-such-manifest'"
+        );
+        assert!(search_formats(SUPPORTED_FORMATS, " ").starts_with("pass a manifest"));
+    }
 }
