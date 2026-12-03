@@ -676,15 +676,60 @@ snapshots:
         let aliased = find("pkg:npm/string-width@4.2.3");
         assert_eq!(aliased.scope.as_deref(), Some("dependencies"));
         assert_eq!(aliased.is_direct, Some(true));
-        let edges: Vec<_> = aliased
-            .resolved_package
-            .as_ref()
-            .expect("resolved package")
+        let resolved = aliased.resolved_package.as_ref().expect("resolved package");
+        let edges: Vec<_> = resolved
             .dependencies
             .iter()
-            .filter_map(|edge| edge.purl.as_deref())
+            .map(|edge| (edge.purl.as_deref(), edge.is_optional))
             .collect();
-        assert_eq!(edges, vec!["pkg:npm/emoji-regex"]);
+        assert_eq!(
+            edges,
+            vec![
+                (Some("pkg:npm/emoji-regex"), Some(true)),
+                (Some("pkg:npm/typescript"), Some(true)),
+            ]
+        );
+        assert_eq!(resolved.sha512, None);
+        assert!(
+            resolved
+                .extra_data
+                .as_ref()
+                .is_some_and(|extra| extra.contains_key("checksum"))
+        );
+    }
+
+    #[test]
+    fn test_yarn_berry_lone_lockfile_scan_marks_root_requirements_direct() {
+        let temp_dir = tempfile::TempDir::new().expect("temp dir");
+        std::fs::copy(
+            "testdata/npm/yarn-berry-workspace-scan/yarn.lock",
+            temp_dir.path().join("yarn.lock"),
+        )
+        .expect("copy lockfile");
+
+        let (_files, result) = scan_and_assemble(temp_dir.path());
+
+        let mut direct: Vec<_> = result
+            .dependencies
+            .iter()
+            .filter(|dep| dep.is_direct == Some(true))
+            .filter_map(|dep| dep.purl.as_deref())
+            .collect();
+        direct.sort_unstable();
+        assert_eq!(
+            direct,
+            vec![
+                "pkg:npm/%40berry/lib",
+                "pkg:npm/left-pad@1.3.0",
+                "pkg:npm/string-width@4.2.3",
+            ]
+        );
+        assert!(
+            result
+                .dependencies
+                .iter()
+                .all(|dep| dep.scope.is_none() && dep.is_runtime.is_none())
+        );
     }
 
     #[test]
@@ -713,6 +758,14 @@ snapshots:
                 (Some("pkg:npm/fsevents"), Some("optionalDependencies")),
             ]
         );
+
+        let aliased = result
+            .dependencies
+            .iter()
+            .find(|dep| dep.purl.as_deref() == Some("pkg:npm/is-number@7.0.0"))
+            .expect("expected the bare alias target from yarn.lock");
+        assert_eq!(aliased.scope.as_deref(), Some("dependencies"));
+        assert_eq!(aliased.is_direct, Some(true));
     }
 
     #[test]

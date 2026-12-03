@@ -175,7 +175,11 @@ __metadata:
         assert_eq!(resolved.namespace, "@actions");
         assert_eq!(resolved.name, "core");
         assert_eq!(resolved.version, "1.2.6");
-        assert!(resolved.sha512.is_some());
+        assert_eq!(resolved.sha512, None);
+        assert_eq!(
+            resolved.extra_data.as_ref().unwrap()["checksum"],
+            "034e57fcb5f944d5fb0ef55be1b212dd88e23d1a50aaffda874cb94e8f4bfa633a66f108f26e81a7cce287cd2b349aa88c97d2023135c8879495326db37a7feb"
+        );
     }
 
     #[test]
@@ -964,6 +968,272 @@ react-is@^19.0.0:
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn test_parse_v2_cache_checksum_keeps_prefix_and_is_not_sha512() {
+        let checksum = format!("10c0/{}", "ab".repeat(64));
+        let content = format!(
+            "__metadata:\n  version: 8\n  cacheKey: 10c0\n\n\"foo@npm:1.0.0\":\n  version: 1.0.0\n  resolution: \"foo@npm:1.0.0\"\n  checksum: {checksum}\n"
+        );
+
+        let (_temp_dir, path) = create_temp_lock_file(&content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let foo = find_dependency(&package_data.dependencies, "pkg:npm/foo@1.0.0");
+        let resolved = foo.resolved_package.as_ref().unwrap();
+        assert_eq!(resolved.sha512, None);
+        assert_eq!(resolved.extra_data.as_ref().unwrap()["checksum"], checksum);
+    }
+
+    #[test]
+    fn test_parse_v2_nested_edge_optionality_comes_from_meta_blocks() {
+        let content = r#"__metadata:
+  version: 8
+
+"host@npm:1.0.0":
+  version: 1.0.0
+  resolution: "host@npm:1.0.0"
+  dependencies:
+    fsevents: "npm:~2.3.2"
+    plain: "npm:^1.0.0"
+    required: "npm:^1.0.0"
+    renamed: "npm:real@^1.0.0"
+    tuned: "npm:^1.0.0"
+  peerDependencies:
+    react: ">=16"
+    typescript: "*"
+  dependenciesMeta:
+    fsevents:
+      optional: true
+    required:
+      optional: false
+    renamed:
+      optional: true
+    tuned:
+      built: false
+    tuned@1.0.0:
+      optional: true
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    typescript:
+      optional: true
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let host = find_dependency(&package_data.dependencies, "pkg:npm/host@1.0.0");
+        assert_eq!(
+            nested_edges(host),
+            vec![
+                ("pkg:npm/fsevents", "npm:~2.3.2", "dependencies", Some(true)),
+                ("pkg:npm/plain", "npm:^1.0.0", "dependencies", None),
+                (
+                    "pkg:npm/required",
+                    "npm:^1.0.0",
+                    "dependencies",
+                    Some(false)
+                ),
+                (
+                    "pkg:npm/real",
+                    "npm:real@^1.0.0",
+                    "dependencies",
+                    Some(true)
+                ),
+                ("pkg:npm/tuned", "npm:^1.0.0", "dependencies", None),
+                ("pkg:npm/react", ">=16", "peerDependencies", None),
+                ("pkg:npm/typescript", "*", "peerDependencies", Some(true)),
+            ]
+        );
+        let resolved = host.resolved_package.as_ref().unwrap();
+        assert!(resolved.dependencies.iter().all(|e| e.is_runtime.is_none()));
+        assert!(
+            resolved
+                .extra_data
+                .as_ref()
+                .unwrap()
+                .contains_key("peerDependenciesMeta")
+        );
+    }
+
+    #[test]
+    fn test_parse_v1_bare_npm_alias_resolves_to_target() {
+        let content = r#"# yarn lockfile v1
+
+
+"aliased@npm:is-number":
+  version "7.0.0"
+
+host@^1.0.0:
+  version "1.0.0"
+  dependencies:
+    zip "npm:7zip"
+    exact "1.2.3"
+    newest latest
+    moving "npm:latest"
+    ranged "npm:^1.0.0"
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let aliased = find_dependency(&package_data.dependencies, "pkg:npm/is-number@7.0.0");
+        assert_eq!(aliased.extracted_requirement, None);
+        assert_eq!(aliased.resolved_package.as_ref().unwrap().name, "is-number");
+
+        let host = find_dependency(&package_data.dependencies, "pkg:npm/host@1.0.0");
+        let purls: Vec<_> = nested_edges(host).into_iter().map(|edge| edge.0).collect();
+        assert_eq!(
+            purls,
+            vec![
+                "pkg:npm/7zip",
+                "pkg:npm/exact",
+                "pkg:npm/newest",
+                "pkg:npm/latest",
+                "pkg:npm/ranged",
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_v2_bare_npm_reference_is_a_tag_not_an_alias() {
+        let content = r#"__metadata:
+  version: 8
+
+"node-gyp@npm:latest":
+  version: 11.0.0
+  resolution: "node-gyp@npm:11.0.0"
+  dependencies:
+    typescript: "npm:latest"
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let node_gyp = find_dependency(&package_data.dependencies, "pkg:npm/node-gyp@11.0.0");
+        assert_eq!(
+            nested_edges(node_gyp),
+            vec![("pkg:npm/typescript", "npm:latest", "dependencies", None)]
+        );
+    }
+
+    #[test]
+    fn test_parse_v2_unquoted_numeric_requirements_stay_verbatim() {
+        let content = r#"__metadata:
+  version: 8
+
+"host@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "host@npm:1.0.0"
+  dependencies:
+    "@octokit/core": 5
+    react: 16.10
+  peerDependencies:
+    tslib: 2
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let host = find_dependency(&package_data.dependencies, "pkg:npm/host@1.0.0");
+        assert_eq!(
+            nested_edges(host),
+            vec![
+                ("pkg:npm/%40octokit/core", "5", "dependencies", None),
+                ("pkg:npm/react", "16.10", "dependencies", None),
+                ("pkg:npm/tslib", "2", "peerDependencies", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_v2_root_workspace_descriptors_mark_direct_requirements() {
+        let content = r#"__metadata:
+  version: 8
+
+"@probe/root@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@probe/root@workspace:."
+  dependencies:
+    alias-num: "npm:is-number@^6.0.0"
+    is-odd: ^2.0.0
+    kind-of: "npm:^6.0.0"
+    left-pad: "patch:left-pad@npm%3A1.3.0#./left-pad.patch"
+    lib: "workspace:^"
+    repeat-string: latest
+  peerDependencies:
+    isarray: ^2.0.0
+
+"alias-num@npm:is-number@^6.0.0, is-number@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "is-number@npm:6.0.0"
+
+"is-number@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "is-number@npm:4.0.0"
+
+"is-odd@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "is-odd@npm:2.0.0"
+  dependencies:
+    is-number: "npm:^4.0.0"
+
+"kind-of@npm:5.1.0":
+  version: 5.1.0
+  resolution: "kind-of@npm:5.1.0"
+
+"left-pad@npm:1.3.0":
+  version: 1.3.0
+  resolution: "left-pad@npm:1.3.0"
+
+"left-pad@patch:left-pad@npm%3A1.3.0#./left-pad.patch::locator=%40probe%2Froot%40workspace%3A.":
+  version: 1.3.0
+  resolution: "left-pad@patch:left-pad@npm%3A1.3.0#./left-pad.patch::version=1.3.0&hash=87a88c&locator=%40probe%2Froot%40workspace%3A."
+
+"left-pad@patch:left-pad@npm%3A1.3.0#./left-pad.patch::locator=lib%40workspace%3Apackages%2Flib":
+  version: 1.3.0
+  resolution: "left-pad@patch:left-pad@npm%3A1.3.0#./left-pad.patch::version=1.3.0&hash=87a88c&locator=lib%40workspace%3Apackages%2Flib"
+
+"lib@workspace:^, lib@workspace:packages/lib":
+  version: 0.0.0-use.local
+  resolution: "lib@workspace:packages/lib"
+
+"repeat-string@npm:latest":
+  version: 1.6.1
+  resolution: "repeat-string@npm:1.6.1"
+"#;
+
+        let (_temp_dir, path) = create_temp_lock_file(content);
+        let package_data = YarnLockParser::extract_first_package(&path);
+
+        let direct: Vec<_> = package_data
+            .dependencies
+            .iter()
+            .filter(|dep| dep.is_direct == Some(true))
+            .map(|dep| {
+                let resolution = &dep.extra_data.as_ref().expect("extra data")["resolution"];
+                resolution.as_str().expect("resolution")
+            })
+            .collect();
+        assert_eq!(
+            direct,
+            vec![
+                "is-number@npm:6.0.0",
+                "is-odd@npm:2.0.0",
+                "left-pad@patch:left-pad@npm%3A1.3.0#./left-pad.patch::version=1.3.0&hash=87a88c&locator=%40probe%2Froot%40workspace%3A.",
+                "lib@workspace:packages/lib",
+                "repeat-string@npm:1.6.1",
+            ]
+        );
+        for dep in &package_data.dependencies {
+            assert_ne!(dep.is_direct, Some(false));
+            assert_eq!(
+                (&dep.scope, dep.is_runtime, dep.is_optional),
+                (&None, None, None)
+            );
+        }
     }
 
     #[test]

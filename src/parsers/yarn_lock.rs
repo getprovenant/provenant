@@ -15,7 +15,7 @@
 //!
 //! # Key Features
 //! - Multi-format support for Yarn Classic and Berry versions
-//! - Integrity hash extraction (sha1, sha512, sha256)
+//! - SHA-512 integrity extraction from v1 lockfiles
 //! - Package URL (purl) generation for scoped and unscoped packages
 //! - Workspace and monorepo dependency resolution
 //!
@@ -23,8 +23,11 @@
 //! - v1 format: `"@scope/name@range"` keys with `version`, `integrity` and dependency blocks
 //! - v2+ format: YAML entries identified by `resolution`, versioned by their `version` field
 //! - `npm:` aliases resolve to the target package; the Berry root workspace is not a dependency
+//! - Descriptors the Berry root workspace declares mark the entries they name as direct
 //! - Resolved entries are pinned, except local soft links (`workspace:`, `portal:`, `link:`)
 //! - Nested dependency edges keep their declared requirement and carry versionless purls
+//! - Berry `checksum` hashes Yarn's cache zip, so it stays in `extra_data`, never in `sha512`
+//! - Berry `dependenciesMeta` / `peerDependenciesMeta` supply nested edge optionality
 //! - Graceful error handling with `warn!()` logs
 
 use crate::models::{
@@ -34,8 +37,9 @@ use crate::parser_warn as warn;
 use crate::parsers::utils::{
     MAX_ITERATION_COUNT, capped_iteration_limit, npm_purl, parse_sri, truncate_field,
 };
+use serde::Deserialize;
 use serde_json::Value as JsonValue;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use yaml_serde::Value;
 
@@ -55,6 +59,36 @@ struct ManifestDependencyInfo {
     scope: &'static str,
     is_runtime: bool,
     is_optional: bool,
+}
+
+/// Berry requirement maps read as scalar text, since Yarn leaves values like `tslib: 2` unquoted.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct BerryRequirements {
+    dependencies: HashMap<String, String>,
+    peer_dependencies: HashMap<String, String>,
+}
+
+/// The requirements the Berry root workspace entry declares, keyed as lockfile descriptors.
+struct RootRequirements {
+    locator: String,
+    descriptors: HashSet<String>,
+}
+
+impl RootRequirements {
+    fn names(&self, descriptor: &str) -> bool {
+        // Yarn binds path-based descriptors to the declaring workspace with a `::locator=` suffix.
+        let unbound = match descriptor.rsplit_once("::") {
+            Some((base, params))
+                if url::form_urlencoded::parse(params.as_bytes())
+                    .all(|(key, value)| key == "locator" && value == self.locator) =>
+            {
+                base
+            }
+            _ => descriptor,
+        };
+        self.descriptors.contains(unbound)
+    }
 }
 
 impl PackageParser for YarnLockParser {
@@ -123,6 +157,11 @@ fn parse_yarn_v2(
         None => return default_package_data(Some(DatasourceId::YarnLockV2)),
     };
 
+    let requirements: HashMap<String, BerryRequirements> =
+        yaml_serde::from_str(content).unwrap_or_default();
+
+    let root_requirements = collect_root_requirements(yaml_map, &requirements);
+
     let mut dependencies = Vec::new();
     let package_extra_data = extract_yarn_v2_package_extra_data(yaml_map);
 
@@ -176,37 +215,28 @@ fn parse_yarn_v2(
         let manifest_info =
             find_manifest_info(manifest_dependencies, &full_name, descriptors.split(", "));
         let purl = create_purl(&namespace, &name, &version).map(truncate_field);
-        let checksum = extract_yaml_string(details_map, "checksum").map(truncate_field);
-
-        let deps_yaml = details_map.get("dependencies");
-        let peer_deps_yaml = details_map.get("peerDependencies");
         let resolved_extra_data = extract_yarn_v2_resolved_extra_data(details_map, &resolution);
 
-        let nested_deps = parse_yaml_dependencies(deps_yaml);
-        let peer_deps = parse_yaml_dependencies(peer_deps_yaml);
-
-        let all_deps = if peer_deps.is_empty() {
-            nested_deps
-        } else {
-            let mut combined = nested_deps;
-            for mut dep in peer_deps {
-                dep.scope = Some("peerDependencies".to_string());
-                // yarn.lock does not carry `peerDependenciesMeta`-style optionality for
-                // this edge, so whether the peer dependency is actually optional or used
-                // at runtime is not provable here; leave both unset.
-                dep.is_optional = None;
-                dep.is_runtime = None;
-                combined.push(dep);
-            }
-            combined
-        };
+        let declared = requirements.get(descriptors);
+        let mut all_deps = parse_yaml_dependencies(
+            details_map,
+            "dependencies",
+            "dependenciesMeta",
+            declared.map(|entry| &entry.dependencies),
+        );
+        all_deps.extend(parse_yaml_dependencies(
+            details_map,
+            "peerDependencies",
+            "peerDependenciesMeta",
+            declared.map(|entry| &entry.peer_dependencies),
+        ));
 
         let resolved_package = ResolvedPackage {
             primary_language: Some("JavaScript".to_string()),
             download_url: None,
             sha1: None,
             sha256: None,
-            sha512: checksum.and_then(|h| Sha512Digest::from_hex(&h).ok()),
+            sha512: None,
             md5: None,
             is_virtual: true,
             extra_data: resolved_extra_data,
@@ -234,6 +264,15 @@ fn parse_yarn_v2(
                 )
             })
             .unwrap_or((None, None, None, None));
+        let is_direct = is_direct.or_else(|| {
+            root_requirements.as_ref().and_then(|root| {
+                descriptors
+                    .split(", ")
+                    .take(MAX_ITERATION_COUNT)
+                    .any(|descriptor| root.names(descriptor))
+                    .then_some(true)
+            })
+        });
 
         let dependency = Dependency {
             purl,
@@ -297,6 +336,34 @@ fn parse_yarn_v2(
         datasource_id: Some(DatasourceId::YarnLockV2),
         purl: None,
     }
+}
+
+fn collect_root_requirements(
+    yaml_map: &yaml_serde::Mapping,
+    requirements: &HashMap<String, BerryRequirements>,
+) -> Option<RootRequirements> {
+    let limit = capped_iteration_limit(yaml_map.len(), "yarn.lock v2 root workspace lookup");
+    let (key, locator) = yaml_map.iter().take(limit).find_map(|(spec, details)| {
+        let locator = extract_yaml_string(details.as_mapping()?, "resolution")?;
+        let is_root = parse_yarn_v2_resolution(&locator).2 == BERRY_ROOT_WORKSPACE;
+        is_root.then_some((spec.as_str()?, locator))
+    })?;
+
+    let declared = &requirements.get(key)?.dependencies;
+    let limit = capped_iteration_limit(declared.len(), "yarn.lock v2 root requirements");
+    let mut descriptors = HashSet::new();
+    for (name, range) in declared.iter().take(limit) {
+        descriptors.insert(format!("{name}@{range}"));
+        // Yarn 2 and 3 omit the default `npm:` protocol here but not in entry keys.
+        if !range.contains(':') {
+            descriptors.insert(format!("{name}@npm:{range}"));
+        }
+    }
+
+    Some(RootRequirements {
+        locator,
+        descriptors,
+    })
 }
 
 /// Parse yarn.lock v1 format (custom YAML-like)
@@ -564,7 +631,7 @@ fn parse_yarn_v1_block(
 
     Some(Dependency {
         purl,
-        extracted_requirement: Some(constraint),
+        extracted_requirement: (!constraint.is_empty()).then_some(constraint),
         scope,
         is_runtime,
         is_optional,
@@ -708,7 +775,7 @@ pub fn parse_yarn_v1_requirement(line: &str) -> (String, String, String) {
     let Some((ident, range)) = split_yarn_locator(first) else {
         return (String::new(), String::new(), String::new());
     };
-    let (package_name, range) = resolve_npm_alias(ident, range);
+    let (package_name, range) = resolve_classic_npm_alias(ident, range);
     let (namespace, name) = extract_namespace_and_name(package_name);
     (namespace, name, range.to_string())
 }
@@ -725,19 +792,36 @@ fn resolve_npm_alias<'a>(ident: &'a str, range: &'a str) -> (&'a str, &'a str) {
     }
 }
 
+/// Yarn Classic reads a bare `npm:` target as a package, whereas Berry reads it as a dist-tag.
+fn resolve_classic_npm_alias<'a>(ident: &'a str, range: &'a str) -> (&'a str, &'a str) {
+    match range.strip_prefix("npm:") {
+        Some(target) if is_bare_package_name(target) => (target, ""),
+        _ => resolve_npm_alias(ident, range),
+    }
+}
+
+fn is_bare_package_name(target: &str) -> bool {
+    target.chars().any(|c| c.is_ascii_alphabetic())
+        && target.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && target
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._".contains(c))
+}
+
 /// Parse a nested v1 dependency line: `debug "^4.1.0"` or `"@babel/types" "^7.24.0"`.
 fn parse_yarn_v1_dependency_line(line: &str, scope: &str) -> Option<Dependency> {
     let (name, requirement) = line.split_once(char::is_whitespace)?;
-    nested_dependency(
-        name.trim_matches('"'),
-        requirement.trim().trim_matches('"'),
-        scope,
-    )
+    let requirement = requirement.trim().trim_matches('"');
+    let (package_name, _) = resolve_classic_npm_alias(name.trim_matches('"'), requirement);
+    nested_dependency(package_name, Some(requirement), scope)
 }
 
 /// Build a graph edge from a lock entry to one of the requirements it declares.
-fn nested_dependency(declared_name: &str, requirement: &str, scope: &str) -> Option<Dependency> {
-    let (package_name, _) = resolve_npm_alias(declared_name, requirement);
+fn nested_dependency(
+    package_name: &str,
+    requirement: Option<&str>,
+    scope: &str,
+) -> Option<Dependency> {
     if package_name.is_empty() {
         return None;
     }
@@ -749,7 +833,7 @@ fn nested_dependency(declared_name: &str, requirement: &str, scope: &str) -> Opt
     // An edge of the resolved graph does not prove the scanned project's runtime or dev intent.
     Some(Dependency {
         purl,
-        extracted_requirement: Some(truncate_field(requirement.to_string())),
+        extracted_requirement: requirement.map(|value| truncate_field(value.to_string())),
         scope: Some(scope.to_string()),
         is_runtime: None,
         is_optional: (scope == "optionalDependencies").then_some(true),
@@ -824,10 +908,22 @@ fn extract_yarn_v2_resolved_extra_data(
         JsonValue::String(truncate_field(resolution.to_string())),
     );
 
-    for field in ["languageName", "linkType", "bin", "dependenciesMeta"] {
+    for field in [
+        "languageName",
+        "linkType",
+        "bin",
+        "dependenciesMeta",
+        "peerDependenciesMeta",
+    ] {
         if let Some(value) = details_map.get(field).and_then(yaml_value_to_json) {
             extra_data.insert(field.to_string(), value);
         }
+    }
+    if let Some(checksum) = extract_yaml_string(details_map, "checksum") {
+        extra_data.insert(
+            "checksum".to_string(),
+            JsonValue::String(truncate_field(checksum)),
+        );
     }
 
     Some(extra_data)
@@ -842,26 +938,37 @@ fn extract_yaml_string(map: &yaml_serde::Mapping, key: &str) -> Option<String> {
     map.get(key).and_then(|v| v.as_str()).map(|s| s.to_string())
 }
 
-/// Parse dependencies from YAML Value
-fn parse_yaml_dependencies(yaml_value: Option<&Value>) -> Vec<Dependency> {
+/// Parse a Berry dependency block, taking optionality from its companion `*Meta` block.
+fn parse_yaml_dependencies(
+    details_map: &yaml_serde::Mapping,
+    scope: &str,
+    meta_field: &str,
+    declared: Option<&HashMap<String, String>>,
+) -> Vec<Dependency> {
+    let Some(mapping) = details_map.get(scope).and_then(Value::as_mapping) else {
+        return Vec::new();
+    };
+    let meta = details_map.get(meta_field).and_then(Value::as_mapping);
+
     let mut dependencies = Vec::new();
+    let limit = capped_iteration_limit(mapping.len(), "yarn.lock v2 nested dependencies");
+    for (key, value) in mapping.iter().take(limit) {
+        let Some(name) = key.as_str() else {
+            continue;
+        };
+        let constraint = declared
+            .and_then(|declared| declared.get(name))
+            .map(String::as_str)
+            .or_else(|| value.as_str());
+        let (package_name, _) = resolve_npm_alias(name, constraint.unwrap_or_default());
 
-    if let Some(deps_value) = yaml_value
-        && let Some(mapping) = deps_value.as_mapping()
-    {
-        let limit = capped_iteration_limit(mapping.len(), "yarn.lock v2 nested dependencies");
-        for (key, value) in mapping.iter().take(limit) {
-            let name = match key.as_str() {
-                Some(s) => s.to_string(),
-                None => continue,
-            };
-
-            let constraint = match value.as_str() {
-                Some(s) => s.to_string(),
-                None => "*".to_string(),
-            };
-
-            dependencies.extend(nested_dependency(&name, &constraint, "dependencies"));
+        if let Some(mut dep) = nested_dependency(package_name, constraint, scope) {
+            // Yarn keys optionality by the declared name; `name@version` keys only tune builds.
+            dep.is_optional = meta
+                .and_then(|meta| meta.get(name))
+                .and_then(|entry| entry.get("optional"))
+                .and_then(Value::as_bool);
+            dependencies.push(dep);
         }
     }
     dependencies

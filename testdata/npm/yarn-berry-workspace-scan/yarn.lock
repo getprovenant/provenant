@@ -38,5 +38,14 @@ __metadata:
   resolution: "string-width@npm:4.2.3"
   dependencies:
     emoji-regex: "npm:^8.0.0"
+  peerDependencies:
+    typescript: "*"
+  dependenciesMeta:
+    emoji-regex:
+      optional: true
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10c0/abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab
   languageName: node
   linkType: hard
