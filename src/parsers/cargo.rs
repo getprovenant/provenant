@@ -28,7 +28,7 @@ use crate::models::{DatasourceId, Dependency, FileReference, PackageData, Packag
 use crate::parser_warn as warn;
 use crate::parsers::utils::{
     MAX_FIELD_LENGTH, MAX_ITERATION_COUNT, RecursionGuard, capped_iteration_limit,
-    read_file_to_string, split_name_email, truncate_field,
+    read_file_to_string, simple_purl, split_name_email, truncate_field,
 };
 use packageurl::PackageUrl;
 use std::path::Path;
@@ -40,6 +40,7 @@ use super::license_normalization::{
     normalize_spdx_expression,
 };
 
+pub(crate) const CARGO_ALIAS_KEY: &str = "alias";
 const FIELD_PACKAGE: &str = "package";
 const FIELD_NAME: &str = "name";
 const FIELD_VERSION: &str = "version";
@@ -416,6 +417,7 @@ fn extract_dependencies(toml_content: &Value, scope: &str) -> Vec<Dependency> {
             );
         }
         for (name, value) in deps_table.iter().take(MAX_ITERATION_COUNT) {
+            let mut crate_name = name.as_str();
             let (extracted_requirement, is_optional, extra_data_map, is_pinned) = match value {
                 Value::String(version_str) => {
                     // Simple string version: "1.0"
@@ -462,9 +464,8 @@ fn extract_dependencies(toml_content: &Value, scope: &str) -> Vec<Dependency> {
                                     extra_data.insert("features".to_string(), json!(features));
                                 }
                             }
-                            "optional" => {
-                                // Skip optional flag, it's handled separately
-                            }
+                            // `optional` is handled separately; `alias` is reserved for renames.
+                            "optional" | "alias" => {}
                             _ => {
                                 // Store other fields (workspace, path, git, branch, tag, rev, etc.)
                                 if let Some(s) = val.as_str() {
@@ -478,6 +479,17 @@ fn extract_dependencies(toml_content: &Value, scope: &str) -> Vec<Dependency> {
                         }
                     }
 
+                    // Cargo ignores a member-level `package` on workspace-inherited entries.
+                    if table.get("workspace").and_then(Value::as_bool) != Some(true)
+                        && let Some(package) = renamed_cargo_package(
+                            name,
+                            table.get(FIELD_PACKAGE).and_then(Value::as_str),
+                        )
+                    {
+                        crate_name = package;
+                        extra_data.insert(CARGO_ALIAS_KEY.to_string(), json!(name));
+                    }
+
                     (version, is_optional, extra_data, pinned)
                 }
                 _ => {
@@ -488,15 +500,13 @@ fn extract_dependencies(toml_content: &Value, scope: &str) -> Vec<Dependency> {
 
             // Only create dependency if we have a version or it's a table with other data
             if extracted_requirement.is_some() || !extra_data_map.is_empty() {
-                let purl = match PackageUrl::new(CargoParser::PACKAGE_TYPE.as_str(), name) {
-                    Ok(p) => p.to_string(),
-                    Err(e) => {
-                        warn!(
-                            "Failed to create PackageUrl for cargo dependency '{}': {}",
-                            name, e
-                        );
-                        continue; // Skip this dependency
-                    }
+                let Some(purl) = simple_purl(CargoParser::PACKAGE_TYPE.as_str(), crate_name, None)
+                else {
+                    warn!(
+                        "Failed to create PackageUrl for cargo dependency '{}'",
+                        name
+                    );
+                    continue;
                 };
 
                 dependencies.push(Dependency {
@@ -519,6 +529,13 @@ fn extract_dependencies(toml_content: &Value, scope: &str) -> Vec<Dependency> {
     }
 
     dependencies
+}
+
+/// The real crate name when a `package` value renames the dependency declared as `alias`.
+pub(crate) fn renamed_cargo_package<'a>(alias: &str, package: Option<&'a str>) -> Option<&'a str> {
+    package
+        .map(str::trim)
+        .filter(|package| !package.is_empty() && *package != alias)
 }
 
 fn manifest_dependencies(toml_content: &Value) -> Vec<Dependency> {

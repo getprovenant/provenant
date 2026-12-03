@@ -1,0 +1,14 @@
+[package]
+name = "app"
+version = "0.1.0"
+
+[dependencies]
+regex = { workspace = true }
+old_regex.workspace = true
+my_git.workspace = true
+
+[dev-dependencies]
+log.workspace = true
+
+[target.'cfg(unix)'.build-dependencies]
+my_serde.workspace = true

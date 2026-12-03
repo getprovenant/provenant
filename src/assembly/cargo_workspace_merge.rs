@@ -9,7 +9,11 @@ use std::path::{Path, PathBuf};
 
 use log::debug;
 
-use crate::models::{DatasourceId, FileInfo, Package, PackageData, PackageUid, TopLevelDependency};
+use crate::models::{
+    DatasourceId, Dependency, FileInfo, Package, PackageData, PackageUid, TopLevelDependency,
+};
+use crate::parsers::utils::simple_purl;
+use crate::parsers::{CARGO_ALIAS_KEY, renamed_cargo_package};
 
 pub(super) struct CargoWorkspaceRootHint {
     pub(super) root_dir: PathBuf,
@@ -694,6 +698,8 @@ fn apply_workspace_inheritance(
 ) {
     use packageurl::PackageUrl;
 
+    resolve_workspace_dependencies(&mut pkg_data.dependencies, &workspace_data.dependencies);
+
     let extra_data = if let Some(ed) = &mut pkg_data.extra_data {
         ed
     } else {
@@ -915,28 +921,48 @@ fn apply_workspace_inheritance(
             name, version
         ));
     }
+}
 
-    for dep in &mut pkg_data.dependencies {
-        if let Some(dep_extra) = &dep.extra_data
-            && dep_extra.get("workspace").and_then(|v| v.as_bool()) == Some(true)
+/// Fills `{ workspace = true }` dependencies from `[workspace.dependencies]`; safe to repeat.
+fn resolve_workspace_dependencies(
+    dependencies: &mut [Dependency],
+    workspace_dependencies: &HashMap<String, serde_json::Value>,
+) {
+    for dep in dependencies {
+        let Some(extra_data) = &mut dep.extra_data else {
+            continue;
+        };
+        if extra_data.get("workspace").and_then(|v| v.as_bool()) != Some(true) {
+            continue;
+        }
+
+        // Once a rename is applied the purl names the real crate, so a repeat pass keys off the alias.
+        let Some(key) = extra_data
+            .get(CARGO_ALIAS_KEY)
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+            .or_else(|| dep.purl.as_deref().and_then(extract_cargo_dep_name))
+        else {
+            continue;
+        };
+        let Some(entry) = workspace_dependencies.get(&key) else {
+            continue;
+        };
+
+        if let Some(version) = entry
+            .as_str()
+            .or_else(|| entry.get("version").and_then(|v| v.as_str()))
         {
-            let dep_name = if let Some(purl_str) = &dep.purl {
-                extract_cargo_dep_name(purl_str)
-            } else {
-                None
-            };
+            dep.extracted_requirement = Some(version.to_string());
+        }
 
-            if let Some(dep_name) = dep_name
-                && let Some(dep_value) = workspace_data.dependencies.get(&dep_name)
-            {
-                if let Some(version_str) = dep_value.as_str() {
-                    dep.extracted_requirement = Some(version_str.to_string());
-                } else if let Some(dep_obj) = dep_value.as_object()
-                    && let Some(version_str) = dep_obj.get("version").and_then(|v| v.as_str())
-                {
-                    dep.extracted_requirement = Some(version_str.to_string());
-                }
-            }
+        if let Some(package) =
+            renamed_cargo_package(&key, entry.get("package").and_then(|v| v.as_str()))
+            && let Some(purl) = simple_purl("cargo", package, None)
+        {
+            dep.purl = Some(purl);
+            extra_data.insert("package".to_string(), serde_json::json!(package));
+            extra_data.insert(CARGO_ALIAS_KEY.to_string(), serde_json::json!(key));
         }
     }
 }

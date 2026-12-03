@@ -1,0 +1,17 @@
+[workspace]
+members = ["crates/app"]
+
+[workspace.dependencies]
+# `regex` and `old_regex` share a crate name, so a rename must keep matching on its alias.
+regex = { version = "1.5.0", package = "regex" }
+old_regex = { version = "0.2.0", package = "regex" }
+my_serde = { version = "1.0.1", package = "serde" }
+my_git = { git = "https://example.com/realgit.git", package = "realgit" }
+log = "0.4.0"
+
+[package]
+name = "renamed-root"
+version = "0.1.0"
+
+[dependencies]
+my_serde = { workspace = true }

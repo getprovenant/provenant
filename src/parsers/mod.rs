@@ -662,6 +662,7 @@ pub use self::buck::{BuckBuildParser, BuckMetadataBzlParser};
 pub use self::bun_lock::BunLockParser;
 pub use self::bun_lockb::BunLockbParser;
 pub use self::cargo::CargoParser;
+pub(crate) use self::cargo::{CARGO_ALIAS_KEY, renamed_cargo_package};
 #[cfg_attr(not(test), allow(unused_imports))]
 pub use self::cargo_lock::CargoLockParser;
 pub use self::carthage::{CarthageCartfileParser, CarthageCartfileResolvedParser};
