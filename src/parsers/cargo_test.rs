@@ -643,6 +643,34 @@ exclude = { workspace = true }
     }
 
     #[test]
+    fn test_only_exact_requirements_are_pinned() {
+        for (requirement, pinned) in [
+            ("=1.2.3", true),
+            ("= 1.2.3", true),
+            ("=1.2.3-alpha.1+build.5", true),
+            ("1.2.3", false),
+            ("^1.2.3", false),
+            ("~1.2.3", false),
+            ("=1.2", false),
+            ("=1.2.*", false),
+            ("=1.2.3, <2", false),
+            ("=1.2.3-rc.1, <2", false),
+            (">=1.2.3", false),
+            ("*", false),
+            ("", false),
+        ] {
+            let (_dir, path) =
+                create_temp_cargo_toml(&format!("[dependencies]\ndemo = \"{requirement}\"\n"));
+            let package_data = CargoParser::extract_first_package(&path);
+            assert_eq!(
+                package_data.dependencies[0].is_pinned,
+                Some(pinned),
+                "{requirement}"
+            );
+        }
+    }
+
+    #[test]
     fn test_renamed_dependencies_use_the_package_name_in_the_purl() {
         let package_data = CargoParser::extract_first_package(&PathBuf::from(
             "testdata/cargo/renamed-deps/Cargo.toml",

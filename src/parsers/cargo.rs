@@ -20,7 +20,7 @@
 //!
 //! # Implementation Notes
 //! - Uses toml crate for parsing
-//! - Version pinning: `"1.0.0"` is pinned, `"^1.0.0"` is not
+//! - Version pinning: only `"=1.0.0"` is pinned; a bare `"1.0.0"` is a caret range
 //! - Graceful error handling with `warn!()` logs
 //! - Direct dependencies: all in manifest are direct (no lockfile)
 
@@ -368,35 +368,20 @@ fn extract_parties(toml_content: &Value) -> Vec<Party> {
     parties
 }
 
-/// Determines if a Cargo version specifier is pinned to an exact version.
-///
-/// A version is considered pinned if it specifies an exact version (full semver)
-/// without range operators. Examples:
-/// - Pinned: "1.0.0", "0.8.1"
-/// - NOT pinned: "0.8" (allows patch), "^1.0.0", "~1.0.0", ">=1.0.0", "*"
-fn is_cargo_version_pinned(version_str: &str) -> bool {
-    let trimmed = version_str.trim();
-
-    // Empty version is not pinned
-    if trimmed.is_empty() {
+/// True only for a single exact comparator on a full version (`=1.2.3`); a bare `1.2.3` is a caret range.
+pub(crate) fn is_cargo_version_pinned(requirement: &str) -> bool {
+    let Some(version) = requirement.trim().strip_prefix('=') else {
+        return false;
+    };
+    if version.contains(',') {
         return false;
     }
-
-    // Check for range operators that indicate unpinned versions
-    if trimmed.contains('^')
-        || trimmed.contains('~')
-        || trimmed.contains('>')
-        || trimmed.contains('<')
-        || trimmed.contains('*')
-        || trimmed.contains('=')
-    {
-        return false;
-    }
-
-    // Count dots to check if it's a full semver (major.minor.patch)
-    // Pinned versions must have at least 2 dots (e.g., "1.0.0")
-    // Partial versions like "0.8" or "1" are not pinned
-    trimmed.matches('.').count() >= 2
+    let core = version.trim().split(['-', '+']).next().unwrap_or_default();
+    let parts: Vec<&str> = core.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 fn extract_dependencies(toml_content: &Value, scope: &str) -> Vec<Dependency> {

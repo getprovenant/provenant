@@ -47,6 +47,16 @@ The Python reference covers the main Cargo surfaces, but package-wide file owner
 - A dependency declared with `package = "..."` gets its purl from that crate name, with the local table key kept in dependency `extra_data.alias`.
 - `{ workspace = true }` dependencies match `[workspace.dependencies]` by their local key, then take the root entry's version and any rename.
 
+### Workspace inheritance
+
+- A `[workspace]` manifest resolves what it inherits from itself, including single-package workspaces that declare no `members`.
+- Inherited dependencies take `version`, `git`, `branch`, `tag`, `rev`, `registry`, and `path` from the root entry, with `path` rewritten relative to the member.
+- `features` are additive, and a member's `default-features` can only turn default features back on.
+
+### Exact version pinning
+
+- A manifest dependency is `is_pinned` only for a single exact requirement on a full version, such as `=1.2.3`. A bare `1.2.3` is a caret range in Cargo. ScanCode leaves every manifest dependency unpinned.
+
 ### Lockfile provenance
 
 - Cargo.lock dependency entries now preserve per-package `source` and `checksum` values in dependency `extra_data`.

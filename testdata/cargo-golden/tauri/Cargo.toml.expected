@@ -19,7 +19,7 @@
         "scope": "dependencies",
         "is_runtime": true,
         "is_optional": false,
-        "is_pinned": true,
+        "is_pinned": false,
         "is_direct": true
       },
       {
@@ -61,7 +61,7 @@
         "scope": "dependencies",
         "is_runtime": true,
         "is_optional": false,
-        "is_pinned": true,
+        "is_pinned": false,
         "is_direct": true,
         "extra_data": {
           "path": "../tauri-utils",

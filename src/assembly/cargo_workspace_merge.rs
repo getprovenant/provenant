@@ -4,16 +4,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Derived from ScanCode Toolkit (Apache-2.0); modified. See NOTICE.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use log::debug;
+use log::{debug, warn};
 
 use crate::models::{
     DatasourceId, Dependency, FileInfo, Package, PackageData, PackageUid, TopLevelDependency,
 };
-use crate::parsers::utils::simple_purl;
-use crate::parsers::{CARGO_ALIAS_KEY, renamed_cargo_package};
+use crate::parsers::utils::{MAX_FIELD_LENGTH, simple_purl};
+use crate::parsers::{CARGO_ALIAS_KEY, is_cargo_version_pinned, renamed_cargo_package};
 
 pub(super) struct CargoWorkspaceRootHint {
     pub(super) root_dir: PathBuf,
@@ -146,8 +146,7 @@ struct WorkspaceInfo {
 }
 
 fn extract_workspace_info(pkg_data: &PackageData) -> Option<WorkspaceInfo> {
-    let extra_data = pkg_data.extra_data.as_ref()?;
-    let workspace_value = extra_data.get("workspace")?;
+    let workspace_value = pkg_data.extra_data.as_ref()?.get("workspace")?;
 
     let members: Vec<String> = workspace_value
         .get("members")
@@ -164,30 +163,84 @@ fn extract_workspace_info(pkg_data: &PackageData) -> Option<WorkspaceInfo> {
         return None;
     }
 
-    let mut package_map = HashMap::new();
-    if let Some(pkg_obj) = workspace_value.get("package").and_then(|v| v.as_object()) {
-        for (key, value) in pkg_obj {
-            package_map.insert(key.clone(), value.clone());
-        }
-    }
-
-    let mut dependencies_map = HashMap::new();
-    if let Some(deps_obj) = workspace_value
-        .get("dependencies")
-        .and_then(|v| v.as_object())
-    {
-        for (key, value) in deps_obj {
-            dependencies_map.insert(key.clone(), value.clone());
-        }
-    }
-
     Some(WorkspaceInfo {
         members,
-        data: WorkspaceData {
-            package: package_map,
-            dependencies: dependencies_map,
-        },
+        data: workspace_data_from(workspace_value),
     })
+}
+
+fn workspace_data_from(workspace_value: &serde_json::Value) -> WorkspaceData {
+    let table = |key: &str| -> HashMap<String, serde_json::Value> {
+        workspace_value
+            .get(key)
+            .and_then(|v| v.as_object())
+            .map(|object| {
+                object
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+
+    WorkspaceData {
+        package: table("package"),
+        dependencies: table("dependencies"),
+    }
+}
+
+/// Resolves what a `[workspace]` manifest inherits from itself, with or without `members`.
+pub(super) fn apply_cargo_root_self_inheritance(files: &mut [FileInfo]) {
+    for file in files.iter_mut() {
+        let Some(pkg_data) = file.package_data.iter_mut().find(|pkg| {
+            pkg.datasource_id == Some(DatasourceId::CargoToml)
+                && pkg
+                    .extra_data
+                    .as_ref()
+                    .is_some_and(|extra| extra.contains_key("workspace"))
+        }) else {
+            continue;
+        };
+        let Some(workspace_data) = pkg_data
+            .extra_data
+            .as_ref()
+            .and_then(|extra| extra.get("workspace"))
+            .map(workspace_data_from)
+        else {
+            continue;
+        };
+        let resolved_license = resolve_workspace_license(&workspace_data);
+        apply_manifest_inheritance(
+            pkg_data,
+            &file.path,
+            Path::new(""),
+            &workspace_data,
+            resolved_license.as_ref(),
+        );
+    }
+}
+
+fn apply_manifest_inheritance(
+    pkg_data: &mut PackageData,
+    datafile_path: &str,
+    member_dir: &Path,
+    workspace_data: &WorkspaceData,
+    resolved_license: Option<&ResolvedWorkspaceLicense>,
+) {
+    apply_workspace_inheritance(pkg_data, member_dir, workspace_data, resolved_license);
+    // Inherited detections are cloned in with `from_file: None`; backfill the
+    // manifest path here since parser-time provenance enrichment has already run.
+    for detection in &mut pkg_data.license_detections {
+        crate::models::file_info::enrich_license_detection_provenance(detection, datafile_path);
+    }
+}
+
+/// The manifest's directory relative to the workspace root.
+fn member_dir_from_root<'a>(datafile_path: &'a str, root_dir: &Path) -> &'a Path {
+    Path::new(datafile_path)
+        .parent()
+        .and_then(|dir| dir.strip_prefix(root_dir).ok())
+        .unwrap_or(Path::new(""))
 }
 
 pub(super) fn apply_cargo_workspace_domain(
@@ -211,25 +264,19 @@ pub(super) fn apply_cargo_workspace_domain(
         .collect();
     manifest_indices.push(workspace_root.root_cargo_toml_idx);
     for idx in manifest_indices {
-        let datafile_path = files[idx].path.clone();
-        if let Some(pkg_data) = files[idx]
+        let file = &mut files[idx];
+        if let Some(pkg_data) = file
             .package_data
             .iter_mut()
             .find(|pkg| pkg.datasource_id == Some(DatasourceId::CargoToml))
         {
-            apply_workspace_inheritance(
+            apply_manifest_inheritance(
                 pkg_data,
+                &file.path,
+                member_dir_from_root(&file.path, &workspace_root.root_dir),
                 &workspace_root.workspace_data,
                 resolved_license.as_ref(),
             );
-            // Inherited detections are cloned in with `from_file: None`; backfill the
-            // manifest path here since parser-time provenance enrichment has already run.
-            for detection in &mut pkg_data.license_detections {
-                crate::models::file_info::enrich_license_detection_provenance(
-                    detection,
-                    &datafile_path,
-                );
-            }
         }
     }
 
@@ -242,9 +289,7 @@ pub(super) fn apply_cargo_workspace_domain(
             packages,
             dependencies,
         );
-    } else if let Some((pkg, deps)) =
-        create_root_package(files, workspace_root, resolved_license.as_ref())
-    {
+    } else if let Some((pkg, deps)) = create_root_package(files, workspace_root) {
         root_package_uid = Some(pkg.package_uid.clone());
         packages.push(pkg);
         dependencies.extend(deps);
@@ -260,12 +305,7 @@ pub(super) fn apply_cargo_workspace_domain(
         dependencies,
     );
 
-    let member_packages = create_member_packages(
-        files,
-        &workspace_root.members,
-        &workspace_root.workspace_data,
-        resolved_license.as_ref(),
-    );
+    let member_packages = create_member_packages(files, &workspace_root.members);
 
     let mut member_uids: Vec<PackageUid> = member_packages
         .iter()
@@ -441,8 +481,6 @@ fn remove_member_packages(
 fn create_member_packages(
     files: &[FileInfo],
     members: &[CargoWorkspaceMemberDomain],
-    workspace_data: &WorkspaceData,
-    resolved_license: Option<&ResolvedWorkspaceLicense>,
 ) -> Vec<(Package, Vec<TopLevelDependency>)> {
     let mut results = Vec::new();
 
@@ -458,16 +496,13 @@ fn create_member_packages(
                 continue;
             };
 
-        let mut resolved_pkg_data = pkg_data.clone();
-        apply_workspace_inheritance(&mut resolved_pkg_data, workspace_data, resolved_license);
-
         let datafile_path = file.path.clone();
         let datasource_id = DatasourceId::CargoToml;
-        let mut package = Package::from_package_data(&resolved_pkg_data, datafile_path.clone());
+        let mut package = Package::from_package_data(pkg_data, datafile_path.clone());
 
         let matched_lock_package_data = member
             .cargo_lock_idx
-            .and_then(|idx| lock_package_data_for_member(files, idx, &resolved_pkg_data));
+            .and_then(|idx| lock_package_data_for_member(files, idx, pkg_data));
 
         let lock_dependencies_source = member.cargo_lock_idx.and_then(|idx| {
             matched_lock_package_data.or_else(|| first_cargo_lock_package_data(files, idx))
@@ -484,7 +519,7 @@ fn create_member_packages(
 
         let for_package_uid = Some(package.package_uid.clone());
 
-        let mut deps: Vec<TopLevelDependency> = resolved_pkg_data
+        let mut deps: Vec<TopLevelDependency> = pkg_data
             .dependencies
             .iter()
             .filter(|dep| super::is_reportable_dependency(dep))
@@ -526,7 +561,6 @@ fn create_member_packages(
 fn create_root_package(
     files: &[FileInfo],
     workspace_root: &CargoWorkspaceDomain,
-    resolved_license: Option<&ResolvedWorkspaceLicense>,
 ) -> Option<(Package, Vec<TopLevelDependency>)> {
     let file = &files[workspace_root.root_cargo_toml_idx];
     let pkg_data = file
@@ -534,20 +568,13 @@ fn create_root_package(
         .iter()
         .find(|pkg| pkg.datasource_id == Some(DatasourceId::CargoToml) && pkg.purl.is_some())?;
 
-    let mut resolved_pkg_data = pkg_data.clone();
-    apply_workspace_inheritance(
-        &mut resolved_pkg_data,
-        &workspace_root.workspace_data,
-        resolved_license,
-    );
-
     let datafile_path = file.path.clone();
     let datasource_id = DatasourceId::CargoToml;
-    let mut package = Package::from_package_data(&resolved_pkg_data, datafile_path.clone());
+    let mut package = Package::from_package_data(pkg_data, datafile_path.clone());
 
     let matched_lock_package_data = workspace_root
         .root_cargo_lock_idx
-        .and_then(|idx| lock_package_data_for_member(files, idx, &resolved_pkg_data));
+        .and_then(|idx| lock_package_data_for_member(files, idx, pkg_data));
 
     let lock_dependencies_source = workspace_root.root_cargo_lock_idx.and_then(|idx| {
         matched_lock_package_data.or_else(|| first_cargo_lock_package_data(files, idx))
@@ -563,7 +590,7 @@ fn create_root_package(
     }
 
     let for_package_uid = Some(package.package_uid.clone());
-    let mut deps: Vec<TopLevelDependency> = resolved_pkg_data
+    let mut deps: Vec<TopLevelDependency> = pkg_data
         .dependencies
         .iter()
         .filter(|dep| super::is_reportable_dependency(dep))
@@ -693,12 +720,17 @@ fn has_workspace_marker(extra_data: &HashMap<String, serde_json::Value>, field: 
 
 fn apply_workspace_inheritance(
     pkg_data: &mut PackageData,
+    member_dir: &Path,
     workspace_data: &WorkspaceData,
     resolved_license: Option<&ResolvedWorkspaceLicense>,
 ) {
     use packageurl::PackageUrl;
 
-    resolve_workspace_dependencies(&mut pkg_data.dependencies, &workspace_data.dependencies);
+    resolve_workspace_dependencies(
+        &mut pkg_data.dependencies,
+        member_dir,
+        &workspace_data.dependencies,
+    );
 
     let extra_data = if let Some(ed) = &mut pkg_data.extra_data {
         ed
@@ -923,11 +955,19 @@ fn apply_workspace_inheritance(
     }
 }
 
+/// Source keys a `{ workspace = true }` dependency can only take from the workspace entry.
+const WORKSPACE_DEPENDENCY_SOURCE_KEYS: &[&str] =
+    &["git", "branch", "tag", "rev", "registry", "path"];
+
 /// Fills `{ workspace = true }` dependencies from `[workspace.dependencies]`; safe to repeat.
 fn resolve_workspace_dependencies(
     dependencies: &mut [Dependency],
+    member_dir: &Path,
     workspace_dependencies: &HashMap<String, serde_json::Value>,
 ) {
+    // Every referencing dependency owns a copy of what it inherits in scan output.
+    let mut remaining_bytes = MAX_FIELD_LENGTH;
+
     for dep in dependencies {
         let Some(extra_data) = &mut dep.extra_data else {
             continue;
@@ -948,13 +988,39 @@ fn resolve_workspace_dependencies(
         let Some(entry) = workspace_dependencies.get(&key) else {
             continue;
         };
+        let Some(remaining) = remaining_bytes.checked_sub(inherited_entry_bytes(entry)) else {
+            warn!("Cargo inherited dependency byte limit reached; remaining entries not inherited");
+            break;
+        };
+        remaining_bytes = remaining;
 
-        if let Some(version) = entry
+        // Cargo ignores a member-level version, source, or package on an inherited entry.
+        let version = entry
             .as_str()
-            .or_else(|| entry.get("version").and_then(|v| v.as_str()))
-        {
-            dep.extracted_requirement = Some(version.to_string());
+            .or_else(|| entry.get("version").and_then(|v| v.as_str()));
+        dep.extracted_requirement = version.map(str::to_string);
+        dep.is_pinned = Some(version.is_some_and(is_cargo_version_pinned));
+        extra_data.remove("version");
+        extra_data.remove("package");
+
+        for &field in WORKSPACE_DEPENDENCY_SOURCE_KEYS {
+            match entry.get(field).and_then(|v| v.as_str()) {
+                Some(value) => {
+                    let value = if field == "path" {
+                        rebase_workspace_path(value, member_dir)
+                    } else {
+                        value.to_string()
+                    };
+                    extra_data.insert(field.to_string(), serde_json::json!(value));
+                }
+                None => {
+                    extra_data.remove(field);
+                }
+            }
         }
+
+        merge_inherited_features(extra_data, entry);
+        merge_inherited_default_features(extra_data, entry);
 
         if let Some(package) =
             renamed_cargo_package(&key, entry.get("package").and_then(|v| v.as_str()))
@@ -964,6 +1030,92 @@ fn resolve_workspace_dependencies(
             extra_data.insert("package".to_string(), serde_json::json!(package));
             extra_data.insert(CARGO_ALIAS_KEY.to_string(), serde_json::json!(key));
         }
+    }
+}
+
+/// Approximate size of what one dependency copies out of its workspace entry.
+fn inherited_entry_bytes(value: &serde_json::Value) -> usize {
+    match value {
+        serde_json::Value::String(text) => text.len() + 1,
+        serde_json::Value::Array(items) => items.iter().map(inherited_entry_bytes).sum(),
+        serde_json::Value::Object(table) => table.values().map(inherited_entry_bytes).sum(),
+        _ => 1,
+    }
+}
+
+/// Rewrites a root-relative `path` to read from the member's directory, as Cargo does.
+fn rebase_workspace_path(path: &str, member_dir: &Path) -> String {
+    if member_dir.as_os_str().is_empty() || Path::new(path).is_absolute() {
+        return path.to_string();
+    }
+    let member: Vec<String> = member_dir
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    let mut target: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." if target.last().is_some_and(|last| *last != "..") => {
+                target.pop();
+            }
+            other => target.push(other),
+        }
+    }
+    let common = member
+        .iter()
+        .zip(&target)
+        .take_while(|(left, right)| left.as_str() == **right)
+        .count();
+    let rebased: Vec<&str> = std::iter::repeat_n("..", member.len() - common)
+        .chain(target[common..].iter().copied())
+        .collect();
+    if rebased.is_empty() {
+        ".".to_string()
+    } else {
+        rebased.join("/")
+    }
+}
+
+/// Member features add to the workspace entry's features.
+fn merge_inherited_features(
+    extra_data: &mut HashMap<String, serde_json::Value>,
+    entry: &serde_json::Value,
+) {
+    let Some(inherited) = entry.get("features").and_then(|v| v.as_array()) else {
+        return;
+    };
+
+    let own = extra_data.get("features").and_then(|v| v.as_array());
+    let mut seen = HashSet::new();
+    let merged: Vec<String> = inherited
+        .iter()
+        .chain(own.into_iter().flatten())
+        .filter_map(|v| v.as_str())
+        .filter(|feature| seen.insert(*feature))
+        .map(str::to_string)
+        .collect();
+    extra_data.insert("features".to_string(), serde_json::json!(merged));
+}
+
+/// A member can only turn default features back on; its `false` never overrides the workspace.
+fn merge_inherited_default_features(
+    extra_data: &mut HashMap<String, serde_json::Value>,
+    entry: &serde_json::Value,
+) {
+    const KEY: &str = "default-features";
+    const LEGACY_KEY: &str = "default_features";
+
+    let own = [KEY, LEGACY_KEY]
+        .into_iter()
+        .filter_map(|key| extra_data.remove(key))
+        .find_map(|value| value.as_bool());
+    let inherited = entry
+        .get(KEY)
+        .or_else(|| entry.get(LEGACY_KEY))
+        .and_then(|v| v.as_bool());
+    if let Some(value) = own.filter(|own| *own).or(inherited) {
+        extra_data.insert(KEY.to_string(), serde_json::json!(value));
     }
 }
 
@@ -1044,5 +1196,66 @@ mod matches_member_pattern_tests {
             matches_member_pattern(path, "./crates/*"),
             "declared `./crates/*` must match the same members as `crates/*`"
         );
+    }
+}
+
+#[cfg(test)]
+mod rebase_workspace_path_tests {
+    use super::*;
+
+    #[test]
+    fn rebases_root_relative_paths_onto_the_member_directory() {
+        let member = Path::new("crates/app");
+        for (declared, expected) in [
+            ("crates/util", "../util"),
+            ("./vendor/util", "../../vendor/util"),
+            ("../shared", "../../../shared"),
+            ("crates/app", "."),
+            ("/abs/util", "/abs/util"),
+        ] {
+            assert_eq!(
+                rebase_workspace_path(declared, member),
+                expected,
+                "{declared}"
+            );
+        }
+        assert_eq!(
+            rebase_workspace_path("crates/util", Path::new("")),
+            "crates/util"
+        );
+    }
+}
+
+#[cfg(test)]
+mod resolve_workspace_dependencies_tests {
+    use super::*;
+
+    #[test]
+    fn bounds_the_bytes_copied_from_workspace_entries() {
+        let inheriting = || Dependency {
+            purl: Some("pkg:cargo/big".to_string()),
+            extracted_requirement: None,
+            scope: None,
+            is_runtime: None,
+            is_optional: None,
+            is_pinned: None,
+            is_direct: None,
+            resolved_package: None,
+            extra_data: Some(HashMap::from([(
+                "workspace".to_string(),
+                serde_json::json!(true),
+            )])),
+        };
+        let entry = serde_json::json!({ "git": "x".repeat(MAX_FIELD_LENGTH / 2 + 1) });
+        let mut dependencies = [inheriting(), inheriting()];
+
+        resolve_workspace_dependencies(
+            &mut dependencies,
+            Path::new(""),
+            &HashMap::from([("big".to_string(), entry)]),
+        );
+
+        let inherited = dependencies.map(|dep| dep.extra_data.unwrap().contains_key("git"));
+        assert_eq!(inherited, [true, false]);
     }
 }

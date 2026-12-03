@@ -5,6 +5,8 @@
 mod tests {
     use std::path::Path;
 
+    use serde_json::json;
+
     use super::super::scan_test_utils::{
         assert_dependency_present, assert_file_links_to_package, scan_and_assemble,
     };
@@ -163,6 +165,93 @@ builder = "3"
             assert!(file_level.contains(&expected), "missing {expected:?}");
         }
         assert_eq!(file_level.len(), 5);
+    }
+
+    #[test]
+    fn cargo_single_package_workspace_resolves_its_own_inheritance() {
+        let (files, result) =
+            scan_and_assemble(Path::new("testdata/cargo/workspace-single-package"));
+
+        assert_eq!(result.packages.len(), 1);
+        let package = &result.packages[0];
+        assert_eq!(package.purl.as_deref(), Some("pkg:cargo/solo@2.0.0"));
+        assert_eq!(package.declared_license_expression.as_deref(), Some("mit"));
+        assert_file_links_to_package(
+            &files,
+            "/Cargo.toml",
+            &package.package_uid,
+            DatasourceId::CargoToml,
+        );
+
+        for (purl, requirement, pinned) in [
+            ("pkg:cargo/regex", "=1.0.1", true),
+            ("pkg:cargo/log", "0.4.20", false),
+        ] {
+            let dep = result
+                .dependencies
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl))
+                .unwrap_or_else(|| panic!("missing {purl}"));
+            assert_eq!(dep.extracted_requirement.as_deref(), Some(requirement));
+            assert_eq!(dep.is_pinned, Some(pinned), "{purl}");
+            assert_eq!(dep.for_package_uid.as_ref(), Some(&package.package_uid));
+        }
+    }
+
+    #[test]
+    fn cargo_workspace_inherited_dependencies_follow_cargo_merge_rules() {
+        let (_, result) =
+            scan_and_assemble(Path::new("testdata/cargo/workspace-inherited-sources"));
+
+        for (name, requirement, pinned, extra) in [
+            ("exact", Some("=1.0.1"), true, json!({"workspace": true})),
+            ("caret", Some("1.0.1"), false, json!({"workspace": true})),
+            (
+                "remote",
+                None,
+                false,
+                json!({
+                    "workspace": true,
+                    "git": "https://example.com/remote.git",
+                    "rev": "abc123",
+                }),
+            ),
+            (
+                "util",
+                Some("0.1.0"),
+                false,
+                json!({
+                    "workspace": true,
+                    "path": "../util",
+                    "default-features": false,
+                    "features": ["a", "b"],
+                }),
+            ),
+            (
+                "lean",
+                Some("2"),
+                false,
+                json!({"workspace": true, "default-features": true}),
+            ),
+            ("full", Some("3"), false, json!({"workspace": true})),
+        ] {
+            let purl = format!("pkg:cargo/{name}");
+            let dep = result
+                .dependencies
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl.as_str()))
+                .unwrap_or_else(|| panic!("missing {purl}"));
+            assert!(dep.datafile_path.ends_with("crates/app/Cargo.toml"));
+            assert_eq!(dep.extracted_requirement.as_deref(), requirement, "{purl}");
+            assert_eq!(dep.is_pinned, Some(pinned), "{purl}");
+            assert_eq!(dep.is_optional, Some(name == "util"), "{purl}");
+            assert_eq!(
+                serde_json::to_value(&dep.extra_data).unwrap(),
+                extra,
+                "{purl}"
+            );
+        }
+        assert_eq!(result.dependencies.len(), 6);
     }
 
     #[test]

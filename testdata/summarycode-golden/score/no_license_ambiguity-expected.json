@@ -175,7 +175,7 @@
       "datasource_id": "cargo_toml"
     },
     {
-      "purl": "pkg:cargo/packed_simd",
+      "purl": "pkg:cargo/packed_simd_2",
       "extracted_requirement": "0.3.7",
       "scope": "dependencies",
       "is_runtime": true,
@@ -184,11 +184,12 @@
       "is_direct": true,
       "resolved_package": {},
       "extra_data": {
+        "alias": "packed_simd",
         "package": "packed_simd_2",
         "version": "0.3.7",
         "features": ["into_bits"]
       },
-      "dependency_uid": "pkg:cargo/packed_simd?uuid=fixed-uid-done-for-testing-5642512d1758",
+      "dependency_uid": "pkg:cargo/packed_simd_2?uuid=fixed-uid-done-for-testing-5642512d1758",
       "for_package_uid": "pkg:cargo/rand@0.8.5?uuid=fixed-uid-done-for-testing-5642512d1758",
       "datafile_path": "no_license_ambiguity/Cargo.toml",
       "datasource_id": "cargo_toml"
@@ -673,7 +674,7 @@
               }
             },
             {
-              "purl": "pkg:cargo/packed_simd",
+              "purl": "pkg:cargo/packed_simd_2",
               "extracted_requirement": "0.3.7",
               "scope": "dependencies",
               "is_runtime": true,
@@ -682,6 +683,7 @@
               "is_direct": true,
               "resolved_package": {},
               "extra_data": {
+                "alias": "packed_simd",
                 "package": "packed_simd_2",
                 "version": "0.3.7",
                 "features": ["into_bits"]
