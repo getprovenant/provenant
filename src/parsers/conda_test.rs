@@ -1272,6 +1272,8 @@ requirements:
 name: test-env
 dependencies:
   - requests 2.0 py_0
+  - numpy = 1.19.2 = py38_0
+  - scipy =1.7.1 =py39_2
   - six=1.16.*
   - libgcc ==16.2.0 ha9f2e26_7
   - python 3.12.1 h1234_0
@@ -1290,6 +1292,8 @@ dependencies:
             dependencies,
             vec![
                 (Some("pkg:conda/requests@2.0?build=py_0"), Some(true)),
+                (Some("pkg:conda/numpy@1.19.2?build=py38_0"), Some(true)),
+                (Some("pkg:conda/scipy@1.7.1?build=py39_2"), Some(true)),
                 (Some("pkg:conda/six"), Some(false)),
                 (Some("pkg:conda/libgcc@16.2.0?build=ha9f2e26_7"), Some(true)),
             ]
@@ -1335,6 +1339,68 @@ requirements:
         assert_eq!(
             package_data.extra_data.as_ref().and_then(|m| m.get("run")),
             Some(&serde_json::json!(["conda-forge:python >=3.9"]))
+        );
+    }
+
+    #[test]
+    fn test_environment_pip_entries_pin_only_one_exact_version() {
+        let temp_dir = TempDir::new().unwrap();
+        let env_path = temp_dir.path().join("environment.yml");
+        fs::write(
+            &env_path,
+            r#"
+name: pip-demo
+dependencies:
+  - pip:
+      - exact==1.0
+      - spaced == 1.0
+      - paren (==1.0)
+      - arbitrary===1.0
+      - marked==1.0 ; python_version > "3"
+      - local==1.0+cpu
+      - wild==1.*
+      - wildpatch==1.2.*
+      - excluding==1.0,!=1.0.1
+      - mixed>=1,==2.0
+      - compatible~=1.0
+      - ranged>=1.0
+      - bare
+      - remote @ https://example.com/remote.tar.gz?check==1
+"#,
+        )
+        .unwrap();
+
+        let package_data = CondaEnvironmentYmlParser::extract_first_package(&env_path);
+        let dependencies: Vec<(&str, bool)> = package_data
+            .dependencies
+            .iter()
+            .map(|dep| (dep.purl.as_deref().unwrap(), dep.is_pinned.unwrap()))
+            .collect();
+
+        assert_eq!(
+            dependencies,
+            vec![
+                ("pkg:pypi/exact@1.0", true),
+                ("pkg:pypi/spaced@1.0", true),
+                ("pkg:pypi/paren@1.0", true),
+                ("pkg:pypi/arbitrary@1.0", true),
+                ("pkg:pypi/marked@1.0", true),
+                ("pkg:pypi/local@1.0%2Bcpu", true),
+                ("pkg:pypi/wild", false),
+                ("pkg:pypi/wildpatch", false),
+                ("pkg:pypi/excluding", false),
+                ("pkg:pypi/mixed", false),
+                ("pkg:pypi/compatible", false),
+                ("pkg:pypi/ranged", false),
+                ("pkg:pypi/bare", false),
+                ("pkg:pypi/remote", false),
+            ]
+        );
+        assert_eq!(
+            package_data.dependencies[6]
+                .extracted_requirement
+                .as_deref(),
+            Some("==1.*")
         );
     }
 }

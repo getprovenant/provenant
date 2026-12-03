@@ -161,7 +161,7 @@ fn parse_conda_constraint(requirement: &str) -> (Option<String>, Option<String>)
         match tokens.last_mut() {
             Some(last)
                 if last.ends_with(['=', '<', '>', '!', '~', ',', '|'])
-                    || word.starts_with([',', '|']) =>
+                    || word.starts_with(['=', ',', '|']) =>
             {
                 last.push_str(word);
             }
@@ -991,7 +991,7 @@ fn extract_pip_dependencies(pip_deps: &[Value]) -> Vec<Dependency> {
                 && let Some(parsed_req) =
                     crate::parsers::pep508::parse_pep508_requirement(pip_req_str)
             {
-                create_pip_dependency(parsed_req, "dependencies", Some(pip_req_str))
+                create_pip_dependency(parsed_req, "dependencies", pip_req_str)
             } else {
                 None
             }
@@ -999,10 +999,22 @@ fn extract_pip_dependencies(pip_deps: &[Value]) -> Vec<Dependency> {
         .collect()
 }
 
+/// The version of a lone `==X` or `===X` clause; wildcards and clause lists select a range.
+fn pip_exact_version(specifiers: &str) -> Option<&str> {
+    let clause = specifiers
+        .strip_prefix('(')
+        .and_then(|inner| inner.strip_suffix(')'))
+        .unwrap_or(specifiers);
+    let version = clause
+        .strip_prefix("===")
+        .or_else(|| clause.strip_prefix("=="))?;
+    (!version.is_empty() && !version.contains([',', '*'])).then_some(version)
+}
+
 fn create_pip_dependency(
     parsed_req: crate::parsers::pep508::Pep508Requirement,
     scope: &str,
-    raw_requirement: Option<&str>,
+    raw_requirement: &str,
 ) -> Option<Dependency> {
     let name = truncate_field(parsed_req.name);
 
@@ -1010,43 +1022,19 @@ fn create_pip_dependency(
         return None;
     }
 
-    let specs = if parsed_req.is_name_at_url {
-        parsed_req
-            .url
-            .as_ref()
-            .map(|url| truncate_field(url.clone()))
-    } else {
-        parsed_req.specifiers.clone()
-    };
+    let raw = raw_requirement.trim();
+    let extracted_requirement = raw.strip_prefix(&name).unwrap_or(raw).trim().to_string();
 
-    let extracted_requirement = if let Some(raw) = raw_requirement {
-        let raw = raw.trim();
-        let suffix = raw.strip_prefix(&name).unwrap_or(raw).trim().to_string();
-        Some(truncate_field(suffix))
-    } else {
-        Some(truncate_field(specs.clone().unwrap_or_default()))
-    };
-
-    let version = specs.as_ref().and_then(|spec_str| {
-        if spec_str.starts_with("==") {
-            Some(truncate_field(
-                spec_str.trim_start_matches("==").to_string(),
-            ))
-        } else {
-            None
-        }
-    });
-
-    let is_pinned = specs.as_ref().map(|s| s.contains("==")).unwrap_or(false);
-    let purl = build_purl("pypi", None, &name, version.as_deref(), None);
+    let version = parsed_req.specifiers.as_deref().and_then(pip_exact_version);
+    let purl = build_purl("pypi", None, &name, version, None);
 
     Some(Dependency {
         purl,
-        extracted_requirement,
+        extracted_requirement: Some(truncate_field(extracted_requirement)),
         scope: Some(truncate_field(scope.to_string())),
         is_runtime: Some(true),
         is_optional: Some(false),
-        is_pinned: Some(is_pinned),
+        is_pinned: Some(version.is_some()),
         is_direct: Some(true),
         resolved_package: None,
         extra_data: None,

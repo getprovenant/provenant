@@ -48,6 +48,7 @@ Rust now intentionally differs from or improves on current Python ScanCode Conda
 - A single `=` with a literal version is also treated as a pin, although Conda itself can match it as a prefix.
 - Ranges, wildcards, alternatives, and bare `name version` entries stay unversioned and unpinned, with the declared text kept in `extracted_requirement`.
 - A declared build string is kept in `extra_data.build_string`, also when the version is a range or wildcard (`libblas=*=*openblas`). Build globs and builds without an exact version are left out of the PURL.
+- Entries in the `pip:` subsection are pinned only by a single `==` or `===` clause without a wildcard; wildcards, clause lists, and URL references stay unversioned and unpinned.
 
 ### Environment filename alias parity
 

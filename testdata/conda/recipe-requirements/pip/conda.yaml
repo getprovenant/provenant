@@ -1,0 +1,6 @@
+name: pip-demo
+dependencies:
+  - pip:
+      - attrs==23.2.0
+      - six==1.*
+      - idna>=3,==3.7

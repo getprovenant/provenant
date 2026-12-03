@@ -211,5 +211,20 @@ about:
                 );
             }
         }
+
+        for (purl, is_pinned) in [
+            ("pkg:pypi/attrs@23.2.0", true),
+            ("pkg:pypi/six", false),
+            ("pkg:pypi/idna", false),
+        ] {
+            assert!(
+                result.dependencies.iter().any(|dep| {
+                    dep.purl.as_deref() == Some(purl)
+                        && dep.datafile_path.ends_with("pip/conda.yaml")
+                        && dep.is_pinned == Some(is_pinned)
+                }),
+                "{purl} should have is_pinned={is_pinned}"
+            );
+        }
     }
 }
