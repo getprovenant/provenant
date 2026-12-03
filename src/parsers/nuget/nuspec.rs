@@ -93,6 +93,11 @@ impl PackageParser for NuspecParser {
                         in_metadata = true;
                     } else if tag_name == "dependencies" && in_metadata {
                         in_dependencies = true;
+                    } else if tag_name == "dependency" && in_dependencies {
+                        dependencies.extend(parse_nuspec_dependency(
+                            &e,
+                            current_group_framework.as_deref(),
+                        ));
                     } else if tag_name == "group" && in_dependencies {
                         current_group_framework = e
                             .attributes()
@@ -352,6 +357,11 @@ pub(super) fn parse_nuspec_content(content: &str) -> Result<PackageData, String>
                     in_metadata = true;
                 } else if tag_name == "dependencies" && in_metadata {
                     in_dependencies = true;
+                } else if tag_name == "dependency" && in_dependencies {
+                    dependencies.extend(parse_nuspec_dependency(
+                        &e,
+                        current_group_framework.as_deref(),
+                    ));
                 } else if tag_name == "group" && in_dependencies {
                     current_group_framework = e
                         .attributes()

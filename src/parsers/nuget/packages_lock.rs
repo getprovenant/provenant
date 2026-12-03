@@ -8,10 +8,9 @@ use std::path::Path;
 
 use crate::models::{DatasourceId, Dependency, PackageData, PackageType};
 use crate::parser_warn as warn;
-use packageurl::PackageUrl;
 
 use super::super::PackageParser;
-use super::super::utils::{capped_iteration_limit, read_file_to_string};
+use super::super::utils::{capped_iteration_limit, read_file_to_string, simple_purl};
 use super::default_package_data;
 
 pub struct PackagesLockParser;
@@ -71,22 +70,26 @@ impl PackageParser for PackagesLockParser {
 
                             let is_direct = match package_type {
                                 Some("Direct") => Some(true),
-                                Some("Transitive") => Some(false),
+                                Some("Transitive" | "CentralTransitive") => Some(false),
                                 _ => None,
                             };
 
-                            let purl = version.as_ref().and_then(|v| {
-                                PackageUrl::new("nuget", package_name).ok().map(|mut p| {
-                                    let _ = p.with_version(v);
-                                    p.to_string()
-                                })
-                            });
+                            // Project references carry no `resolved` version.
+                            let purl = simple_purl("nuget", package_name, version.as_deref());
+                            let is_pinned = version.is_some();
 
                             let mut extra_data = serde_json::Map::new();
                             extra_data.insert(
                                 "target_framework".to_string(),
                                 serde_json::Value::String(target_framework.clone()),
                             );
+
+                            if package_type == Some("Project") {
+                                extra_data.insert(
+                                    "dependency_type".to_string(),
+                                    serde_json::Value::String("Project".to_string()),
+                                );
+                            }
 
                             if let Some(content_hash) =
                                 info_obj.get("contentHash").and_then(|v| v.as_str())
@@ -103,7 +106,7 @@ impl PackageParser for PackagesLockParser {
                                 scope: Some(target_framework.clone()),
                                 is_runtime: None,
                                 is_optional: None,
-                                is_pinned: Some(true),
+                                is_pinned: Some(is_pinned),
                                 is_direct,
                                 resolved_package: None,
                                 extra_data: if extra_data.is_empty() {

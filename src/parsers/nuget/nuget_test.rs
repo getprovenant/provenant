@@ -528,6 +528,82 @@ mod tests {
     }
 
     #[test]
+    fn test_packages_lock_project_and_central_transitive_entries() {
+        let json = r#"{
+  "version": 2,
+  "dependencies": {
+    "net8.0": {
+      "Serilog": { "type": "CentralTransitive", "requested": "[3.0.0, )", "resolved": "3.0.0" },
+      "demo.core": { "type": "Project", "dependencies": { "Serilog": "[3.0.0, )" } }
+    }
+  }
+}"#;
+
+        let mut temp_file = NamedTempFile::new().unwrap();
+        temp_file.write_all(json.as_bytes()).unwrap();
+
+        let package_data = PackagesLockParser::extract_first_package(temp_file.path());
+        let find = |purl: &str| {
+            package_data
+                .dependencies
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl))
+                .unwrap_or_else(|| panic!("{purl} missing"))
+        };
+
+        let central = find("pkg:nuget/Serilog@3.0.0");
+        assert_eq!(central.is_direct, Some(false));
+        assert_eq!(central.is_pinned, Some(true));
+
+        let project = find("pkg:nuget/demo.core");
+        assert_eq!(project.is_direct, None);
+        assert_eq!(project.is_pinned, Some(false));
+        assert_eq!(
+            project.extra_data.as_ref().unwrap()["dependency_type"],
+            "Project"
+        );
+    }
+
+    #[test]
+    fn test_nuspec_and_nupkg_keep_paired_dependency_elements() {
+        let nuspec = r#"<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>Demo</id>
+    <version>1.0.0</version>
+    <dependencies>
+      <group targetFramework="net8.0">
+        <dependency id="Paired" version="1.0"></dependency>
+        <dependency id="SelfClosing" version="2.0" />
+      </group>
+    </dependencies>
+  </metadata>
+</package>"#;
+
+        let temp_nuspec = Builder::new().suffix(".nuspec").tempfile().unwrap();
+        std::fs::write(temp_nuspec.path(), nuspec).unwrap();
+
+        let temp_nupkg = Builder::new().suffix(".nupkg").tempfile().unwrap();
+        let mut zip = zip::ZipWriter::new(temp_nupkg.reopen().unwrap());
+        zip.start_file("Demo.nuspec", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(nuspec.as_bytes()).unwrap();
+        zip.finish().unwrap();
+
+        for package_data in [
+            NuspecParser::extract_first_package(temp_nuspec.path()),
+            NupkgParser::extract_first_package(temp_nupkg.path()),
+        ] {
+            let purls: Vec<_> = package_data
+                .dependencies
+                .iter()
+                .filter_map(|dep| dep.purl.as_deref())
+                .collect();
+            assert_eq!(purls, ["pkg:nuget/Paired", "pkg:nuget/SelfClosing"]);
+        }
+    }
+
+    #[test]
     fn test_packages_lock_multiple_frameworks() {
         let json = r#"{
   "version": 1,
