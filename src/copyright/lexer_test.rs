@@ -165,6 +165,28 @@ fn test_retag_camelcase_junk_before_company_suffix_in_copyright_context() {
 }
 
 #[test]
+fn test_retag_three_letter_mixed_caps_brand_leading_company_name() {
+    let tags = |line: &str, value: &str| {
+        get_tokens(&[(1, line.to_string())])
+            .into_iter()
+            .find(|t| t.value == value)
+            .unwrap_or_else(|| panic!("{value} token should exist"))
+            .tag
+    };
+
+    assert_eq!(
+        tags("Copyright (c) 2004, Jane Doe, ZiP DataCom AB.", "ZiP"),
+        PosTag::Nnp
+    );
+    // No company suffix, and too far from one, stay junk.
+    assert_eq!(tags("Copyright (c) 2004 ZiP data.", "ZiP"), PosTag::Junk);
+    assert_eq!(
+        tags("Copyright (c) 2004 ZiP One Two Three Inc.", "ZiP"),
+        PosTag::Junk
+    );
+}
+
+#[test]
 fn test_does_not_retag_camelcase_junk_outside_copyright_context() {
     let lines = vec![(1, "Use OpenSharedMap Inc. APIs".to_string())];
     let tokens = get_tokens(&lines);
