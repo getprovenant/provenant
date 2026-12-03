@@ -132,6 +132,37 @@ mod tests {
     }
 
     #[test]
+    fn test_repository_and_single_author_forms() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("bower.json");
+        for (manifest, vcs_url) in [
+            (
+                r#"{"repository":"git://example.com/demo.git","authors":"Betty Beta <betty@example.com>"}"#,
+                "git://example.com/demo.git",
+            ),
+            (
+                r#"{"repository":{"url":"https://example.com/demo.git"},"authors":{"name":"Betty Beta","email":"betty@example.com"}}"#,
+                "https://example.com/demo.git",
+            ),
+            (
+                r#"{"repository":{"type":"git","url":"https://example.com/demo.git"},"authors":["Betty Beta <betty@example.com>", 5, ""]}"#,
+                "git+https://example.com/demo.git",
+            ),
+        ] {
+            std::fs::write(&path, manifest).unwrap();
+            let package_data = BowerJsonParser::extract_first_package(&path);
+
+            assert_eq!(package_data.vcs_url.as_deref(), Some(vcs_url));
+            assert_eq!(package_data.parties.len(), 1, "{manifest}");
+            assert_eq!(package_data.parties[0].name.as_deref(), Some("Betty Beta"));
+            assert_eq!(
+                package_data.parties[0].email.as_deref(),
+                Some("betty@example.com")
+            );
+        }
+    }
+
+    #[test]
     fn test_license_array() {
         let path = PathBuf::from("testdata/bower/list-of-licenses/bower.json");
         let package_data = BowerJsonParser::extract_first_package(&path);
