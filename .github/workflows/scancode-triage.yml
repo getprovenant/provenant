@@ -57,7 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Inference needs its own credential: a model-provider API key, wholly
           # unrelated to GITHUB_TOKEN. The tool defaults to the Gemini API's
-          # OpenAI-compatibility layer, whose free tier covers a few calls a week.
+          # OpenAI-compatibility layer.
           # Set TRIAGE_API_BASE to move to any other OpenAI-compatible provider
           # (e.g. https://api.groq.com/openai/v1) without a code change.
           TRIAGE_API_KEY: ${{ secrets.TRIAGE_API_KEY }}
