@@ -14,7 +14,7 @@
         "is_direct": false,
         "resolved_package": {
           "type": "npm",
-          "namespace": "babel",
+          "namespace": "@babel",
           "name": "helper-string-parser",
           "version": "7.24.8",
           "primary_language": "JavaScript",
@@ -35,7 +35,7 @@
         "is_direct": false,
         "resolved_package": {
           "type": "npm",
-          "namespace": "babel",
+          "namespace": "@babel",
           "name": "helper-validator-identifier",
           "version": "7.24.7",
           "primary_language": "JavaScript",
@@ -56,13 +56,23 @@
         "is_direct": false,
         "resolved_package": {
           "type": "npm",
-          "namespace": "babel",
+          "namespace": "@babel",
           "name": "parser",
           "version": "7.25.6",
           "primary_language": "JavaScript",
           "sha512": "b6b19d7c175b0f497564f99c27cdde37107dadb11ac7800b15317b7cddfce933186de0906f299ee5c3845d085b19729e6f019a07f279db0d66ae494c71b832e9",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/%40babel/types@7.25.6",
+              "extracted_requirement": "7.25.6",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {
@@ -79,13 +89,41 @@
         "is_direct": false,
         "resolved_package": {
           "type": "npm",
-          "namespace": "babel",
+          "namespace": "@babel",
           "name": "types",
           "version": "7.25.6",
           "primary_language": "JavaScript",
           "sha512": "fe5e36075ab1a46e9175f61fdf8dd4c35be60e378d8677945edce1a2313ba4381fa44ca9991848ea3d64af5ed7095bf80a097d1dd022418db1d06c0a9bbad60b",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/%40babel/helper-string-parser@7.24.8",
+              "extracted_requirement": "7.24.8",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/%40babel/helper-validator-identifier@7.24.7",
+              "extracted_requirement": "7.24.7",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/to-fast-properties@2.0.0",
+              "extracted_requirement": "2.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {}
@@ -100,13 +138,50 @@
         "is_direct": false,
         "resolved_package": {
           "type": "npm",
-          "namespace": "vue",
+          "namespace": "@vue",
           "name": "compiler-sfc",
           "version": "2.7.16",
           "primary_language": "JavaScript",
           "sha512": "296849f64e675ee36dca03d4efeb75ad7e9b6997aa3982c47e8ad43e380d0c19cb89c7c70a88b8f07f3b43c5f22d93ab34db2686ec0aaada434168c415ee8492",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/%40babel/parser@7.25.6",
+              "extracted_requirement": "7.25.6",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/postcss@8.4.47",
+              "extracted_requirement": "8.4.47",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/source-map@0.6.1",
+              "extracted_requirement": "0.6.1",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/prettier@2.8.8",
+              "extracted_requirement": "2.8.8",
+              "scope": "optional",
+              "is_runtime": true,
+              "is_optional": true,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {}
@@ -145,7 +220,26 @@
           "primary_language": "JavaScript",
           "sha512": "f7fdd37ce64ebd21bdd96588bf1232fa4ce30ff2b4eee3adb0c6e03c41f864cabdf23fd16aba0a452e3cc8299fa242dc9d92cbccd9f29583cf71177a8683746f",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/single-line-log@1.1.2",
+              "extracted_requirement": "1.1.2",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/upyun@3.4.6",
+              "extracted_requirement": "3.4.6",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -183,7 +277,17 @@
           "primary_language": "JavaScript",
           "sha512": "7cfc1c5f812f9d21ee22708c22d1210069da4845d1063b7387d7ceb6c13a1351baa7bbe5ede7447997b5d501dfd7cfbafbd811e4f6ca57fb0628d683f1868c78",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/follow-redirects@1.15.9",
+              "extracted_requirement": "1.15.9",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -259,7 +363,17 @@
           "primary_language": "JavaScript",
           "sha512": "1503783117ee25e1dfedc05b04c2455e12920eafb690002b06599106f72f144e410751d9297b5214048385d973f73398c3187c943767be630e7bffb971da0476",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/delayed-stream@1.0.0",
+              "extracted_requirement": "1.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -338,12 +452,12 @@
           "is_virtual": true,
           "dependencies": [
             {
-              "purl": "pkg:npm/debug@*",
+              "purl": "pkg:npm/debug",
               "extracted_requirement": "*",
               "scope": "peer",
               "is_runtime": true,
-              "is_optional": false,
-              "is_pinned": true,
+              "is_optional": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -365,7 +479,35 @@
           "primary_language": "JavaScript",
           "sha512": "1131249521a2e6dd10319ba25e803f43abdc9f170b40fe6f76e812a6e0328ba4951a2d9c94f3e9fb180486e31a1c2fb31a09f7d4a776df95b7e5fec7ca491ac3",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/asynckit@0.4.0",
+              "extracted_requirement": "0.4.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/combined-stream@1.0.8",
+              "extracted_requirement": "1.0.8",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/mime-types@2.1.35",
+              "extracted_requirement": "2.1.35",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -422,7 +564,17 @@
           "primary_language": "JavaScript",
           "sha512": "d69a94a918e484f27d9a236af52c0c7ddbe2ea504971de9e171bdf6a2bd085a1f74a08ac7e2bae76f167b5d28e9b1b9e7bfefb97e14f8caad08d6be63e35ab47",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/number-is-nan@1.0.1",
+              "extracted_requirement": "1.0.1",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -460,7 +612,35 @@
           "primary_language": "JavaScript",
           "sha512": "4f51884d898568ab8ef75bf1ca840c1444ecb7e3bbd5550f114df37b918dcc39b439674ff2fd7389368010f52bff790bb18dd27ed833db8d80d527ad4220cbee",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/charenc@0.0.2",
+              "extracted_requirement": "0.0.2",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/crypt@0.0.2",
+              "extracted_requirement": "0.0.2",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/is-buffer@1.1.6",
+              "extracted_requirement": "1.1.6",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -498,7 +678,17 @@
           "primary_language": "JavaScript",
           "sha512": "64363e6cf9b9cd34c5f98a42ac053d9cad148080983d3d10b53d4d65616fe2cfbe4cd91c815693d20ebee11dae238323423cf2b07075cf1b962f9d21cda7978b",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/mime-db@1.52.0",
+              "extracted_requirement": "1.52.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -578,7 +768,35 @@
           "primary_language": "JavaScript",
           "sha512": "e7aaf10aaec6fd77c1e04917abd1209f9182aae816bc316369f0ce4e121d301b08d798aa3ea479af5e537d2af560f61e108d7d61e6973026d8eaef3c63be862d",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/nanoid@3.3.7",
+              "extracted_requirement": "3.3.7",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/picocolors@1.1.0",
+              "extracted_requirement": "1.1.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/source-map-js@1.2.1",
+              "extracted_requirement": "1.2.1",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {}
@@ -586,9 +804,9 @@
       {
         "purl": "pkg:npm/prettier@2.8.8",
         "extracted_requirement": "2.8.8",
-        "scope": null,
+        "scope": "optional",
         "is_runtime": true,
-        "is_optional": false,
+        "is_optional": true,
         "is_pinned": true,
         "is_direct": false,
         "resolved_package": {
@@ -602,6 +820,7 @@
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {
+          "optional": true,
           "hasBin": true
         }
       },
@@ -620,7 +839,17 @@
           "primary_language": "JavaScript",
           "sha512": "6b0cda6883ed60575ec4bafa4c1a5c65218f07a0f54489cd3bfa8d7ad81a265a0f0c5fc3d06915b4bbc6129f089df98b57b0b22f24397c844ffad54dfc999640",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/string-width@1.0.2",
+              "extracted_requirement": "1.0.2",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -679,7 +908,35 @@
           "primary_language": "JavaScript",
           "sha512": "d17b15a502e75425c725fc84b3cb42d33a53548af93ca2ac42d913dbd230ba99cf4e3b4f990df14ffe32091105f6162457fdccde4cdc513480653e9aea1f35b7",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/code-point-at@1.1.0",
+              "extracted_requirement": "1.1.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/is-fullwidth-code-point@1.0.0",
+              "extracted_requirement": "1.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/strip-ansi@3.0.1",
+              "extracted_requirement": "3.0.1",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -698,7 +955,17 @@
           "primary_language": "JavaScript",
           "sha512": "561ba64926c1a834cff29d992ca8f8d148c1095e3ebfc6d4484a546f82a34605a4f696ea185e111058fa2846a089d6f67ff33a0330b41261720cd19ac3d382ce",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/ansi-regex@2.1.1",
+              "extracted_requirement": "2.1.1",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -737,7 +1004,71 @@
           "primary_language": "JavaScript",
           "sha512": "4e1008ef0a0691513696c3aaf0c1586f439e83c6af39041b6375e65e66aad5a6558f372095c32e23f448981aeaf8a270ee75f7f6234a089298b3ae71880179dd",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/axios@0.26.1",
+              "extracted_requirement": "0.26.1",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/base-64@1.0.0",
+              "extracted_requirement": "1.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/form-data@4.0.0",
+              "extracted_requirement": "4.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/hmacsha1@1.0.0",
+              "extracted_requirement": "1.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/is-promise@4.0.0",
+              "extracted_requirement": "4.0.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/md5@2.3.0",
+              "extracted_requirement": "2.3.0",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/mime-types@2.1.35",
+              "extracted_requirement": "2.1.35",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         }
       },
@@ -758,9 +1089,18 @@
           "is_virtual": true,
           "dependencies": [
             {
-              "purl": "pkg:npm/vue@%5E2",
+              "purl": "pkg:npm/vue",
               "extracted_requirement": "^2",
               "scope": "peer",
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": false,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/vue@2.7.16",
+              "extracted_requirement": "2.7.16",
+              "scope": null,
               "is_runtime": true,
               "is_optional": false,
               "is_pinned": true,
@@ -785,7 +1125,26 @@
           "primary_language": "JavaScript",
           "sha512": "e200ad157680037cd865d4e9e6ce07976b28ceec92b20cf88f2d449e904735fa4c6bd74ad59086eef8aa04f0b05ed9a073c9c7a94b00bb71b882d9979246374b",
           "is_virtual": true,
-          "dependencies": [],
+          "dependencies": [
+            {
+              "purl": "pkg:npm/%40vue/compiler-sfc@2.7.16",
+              "extracted_requirement": "2.7.16",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            },
+            {
+              "purl": "pkg:npm/csstype@3.1.3",
+              "extracted_requirement": "3.1.3",
+              "scope": null,
+              "is_runtime": true,
+              "is_optional": false,
+              "is_pinned": true,
+              "is_direct": false
+            }
+          ],
           "datasource_id": "pnpm_lock_yaml"
         },
         "extra_data": {}

@@ -404,12 +404,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.0.0-0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.0.0-0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -455,12 +455,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.0.0-0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.0.0-0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -515,12 +515,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.0.0-0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.0.0-0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -593,12 +593,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.0.0-0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.0.0-0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -653,12 +653,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.0.0-0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.0.0-0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -808,12 +808,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.4.0%20%7C%7C%20%5E8.0.0-0%20%3C8.0.0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.4.0 || ^8.0.0-0 <8.0.0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],

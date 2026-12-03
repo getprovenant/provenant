@@ -70,21 +70,21 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react@%5E16%20%7C%7C%20%5E17%20%7C%7C%20%5E18",
+              "purl": "pkg:npm/react",
               "extracted_requirement": "^16 || ^17 || ^18",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react-dom@%5E16%20%7C%7C%20%5E17%20%7C%7C%20%5E18",
+              "purl": "pkg:npm/react-dom",
               "extracted_requirement": "^16 || ^17 || ^18",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -310,12 +310,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react@%3E%3D16",
+              "purl": "pkg:npm/react",
               "extracted_requirement": ">=16",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -534,12 +534,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react@%3E%3D16.13.1",
+              "purl": "pkg:npm/react",
               "extracted_requirement": ">=16.13.1",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -654,21 +654,21 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react@%5E16.8.0%20%7C%7C%20%5E17.0.0%20%7C%7C%20%5E18.0.0",
+              "purl": "pkg:npm/react",
               "extracted_requirement": "^16.8.0 || ^17.0.0 || ^18.0.0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react-dom@%5E16.8.0%20%7C%7C%20%5E17.0.0%20%7C%7C%20%5E18.0.0",
+              "purl": "pkg:npm/react-dom",
               "extracted_requirement": "^16.8.0 || ^17.0.0 || ^18.0.0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -757,30 +757,30 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/%40babel/core@*",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "*",
               "scope": "peer",
               "is_runtime": true,
-              "is_optional": false,
-              "is_pinned": true,
+              "is_optional": true,
+              "is_pinned": false,
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/babel-plugin-macros@*",
+              "purl": "pkg:npm/babel-plugin-macros",
               "extracted_requirement": "*",
               "scope": "peer",
               "is_runtime": true,
-              "is_optional": false,
-              "is_pinned": true,
+              "is_optional": true,
+              "is_pinned": false,
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react@%3E%3D%2016.8.0%20%7C%7C%2017.x.x%20%7C%7C%20%5E18.0.0-0",
+              "purl": "pkg:npm/react",
               "extracted_requirement": ">= 16.8.0 || 17.x.x || ^18.0.0-0",
               "scope": "peer",
               "is_runtime": true,
               "is_optional": false,
-              "is_pinned": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],
@@ -813,12 +813,12 @@
               "is_direct": false
             },
             {
-              "purl": "pkg:npm/react@%3E%3D16.8",
+              "purl": "pkg:npm/react",
               "extracted_requirement": ">=16.8",
               "scope": "peer",
               "is_runtime": true,
-              "is_optional": false,
-              "is_pinned": true,
+              "is_optional": true,
+              "is_pinned": false,
               "is_direct": false
             }
           ],

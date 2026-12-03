@@ -697,7 +697,7 @@ snapshots:
             .iter()
             .filter(|dep| dep.datasource_id == DatasourceId::PnpmLockYaml)
             .collect();
-        assert_eq!(locked.len(), 7);
+        assert_eq!(locked.len(), 9);
 
         let find = |purl: &str| {
             *locked
@@ -719,6 +719,28 @@ snapshots:
             assert_eq!(find(purl).is_runtime, Some(false), "{purl}");
             assert_eq!(find(purl).scope.as_deref(), Some("dev"), "{purl}");
         }
+
+        let optional = find("pkg:npm/native-addon@1.0.0");
+        assert_eq!(optional.is_optional, Some(true));
+        assert_eq!(optional.scope.as_deref(), Some("optional"));
+
+        let widget = find("pkg:npm/%40scope/widget@1.0.0")
+            .resolved_package
+            .as_ref()
+            .expect("widget should be resolved");
+        assert_eq!(widget.namespace, "@scope");
+        let edges: Vec<_> = widget
+            .dependencies
+            .iter()
+            .map(|dep| (dep.purl.as_deref(), dep.is_pinned))
+            .collect();
+        assert_eq!(
+            edges,
+            [
+                (Some("pkg:npm/react"), Some(false)),
+                (Some("pkg:npm/react@18.2.0"), Some(true)),
+            ]
+        );
 
         let tarball = find("pkg:npm/ci-info@2.0.0");
         assert_eq!(

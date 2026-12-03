@@ -15,6 +15,7 @@
 //! # Key Features
 //! - Multi-version format support (v5, v6, v9)
 //! - Dev/runtime classification from `importers` and `snapshots` (v9)
+//! - Nested dependency edges and optional flags from `snapshots` (v9)
 //! - Development and optional dependency tracking
 //! - Integrity hash extraction (sha512, sha256, md5)
 //! - Package URL (purl) generation for scoped packages
@@ -183,12 +184,7 @@ fn classify_dev_packages_v9(lock_data: &Value) -> HashMap<String, bool> {
     // Production runs last so that any production path overrides a dev one.
     for (roots, is_dev) in [(dev_roots, true), (prod_roots, false)] {
         for snapshot_key in reachable_snapshots(&graph, roots) {
-            let package_key = if packages.contains_key(snapshot_key.as_str()) {
-                snapshot_key.as_str()
-            } else {
-                strip_peer_suffix(&snapshot_key)
-            };
-            dev_status.insert(package_key.to_string(), is_dev);
+            dev_status.insert(package_key_v9(packages, &snapshot_key).to_string(), is_dev);
         }
     }
 
@@ -222,6 +218,127 @@ fn snapshot_key_v9(snapshots: Option<&Mapping>, name: &str, version: &str) -> St
         }
         _ => key,
     }
+}
+
+/// The `packages` key a v9 `snapshots` key is a variant of.
+fn package_key_v9<'a>(packages: &Mapping, snapshot_key: &'a str) -> &'a str {
+    if packages.contains_key(snapshot_key) {
+        snapshot_key
+    } else {
+        strip_peer_suffix(snapshot_key)
+    }
+}
+
+/// Groups v9 `snapshots` entries, one per peer variant, under their `packages` key.
+fn group_snapshots_v9(lock_data: &Value) -> HashMap<&str, Vec<&Value>> {
+    let mut groups: HashMap<&str, Vec<&Value>> = HashMap::new();
+    if let (Some(packages), Some(snapshots)) = (
+        lock_data.get("packages").and_then(Value::as_mapping),
+        lock_data.get("snapshots").and_then(Value::as_mapping),
+    ) {
+        let limit = capped_iteration_limit(snapshots.len(), "pnpm lockfile snapshot variants");
+        for (key, data) in snapshots.iter().take(limit) {
+            if let Some(key) = key.as_str() {
+                groups
+                    .entry(package_key_v9(packages, key))
+                    .or_default()
+                    .push(data);
+            }
+        }
+    }
+    groups
+}
+
+/// What the dependency graph, rather than the `packages` entry, records about a v9 package.
+#[derive(Default)]
+pub struct GraphFacts {
+    pub is_dev: Option<bool>,
+    pub is_optional: Option<bool>,
+    pub dependencies: Vec<Dependency>,
+}
+
+fn graph_facts_v9(is_dev: Option<bool>, variants: &[&Value]) -> GraphFacts {
+    // A package is optional only when every one of its peer variants is.
+    let is_optional = (!variants.is_empty()).then(|| {
+        variants
+            .iter()
+            .all(|variant| variant.get("optional").and_then(Value::as_bool) == Some(true))
+    });
+    GraphFacts {
+        is_dev,
+        is_optional,
+        dependencies: merge_snapshot_dependencies(variants),
+    }
+}
+
+/// Unions the edges of all peer variants, marking those that only some variants have.
+fn merge_snapshot_dependencies(variants: &[&Value]) -> Vec<Dependency> {
+    struct Edge<'a> {
+        name: &'a str,
+        value: &'a str,
+        scope: Option<&'static str>,
+        values_differ: bool,
+        variant_count: usize,
+    }
+
+    let mut edges: Vec<Edge> = Vec::new();
+    let mut positions = HashMap::new();
+    for variant in variants {
+        for (section, scope) in [
+            ("dependencies", None),
+            ("optionalDependencies", Some("optional")),
+        ] {
+            let Some(deps) = variant.get(section).and_then(Value::as_mapping) else {
+                continue;
+            };
+            let limit = capped_iteration_limit(deps.len(), "pnpm snapshot nested dependencies");
+            for (name, value) in deps.iter().take(limit) {
+                let (Some(name), Some(value)) = (name.as_str(), value.as_str()) else {
+                    continue;
+                };
+                // Targets that differ only in their own peer suffix are the same edge.
+                let position = *positions
+                    .entry((section, name, strip_peer_suffix(value)))
+                    .or_insert_with(|| {
+                        edges.push(Edge {
+                            name,
+                            value,
+                            scope,
+                            values_differ: false,
+                            variant_count: 0,
+                        });
+                        edges.len() - 1
+                    });
+                let edge = &mut edges[position];
+                edge.values_differ |= edge.value != value;
+                edge.variant_count += 1;
+            }
+        }
+    }
+
+    edges
+        .into_iter()
+        .filter_map(|edge| {
+            let value = if edge.values_differ {
+                strip_peer_suffix(edge.value)
+            } else {
+                edge.value
+            };
+            let mut dependency = create_simple_dependency(
+                Some(edge.name),
+                Some(value),
+                edge.scope.map(str::to_string),
+                "9",
+            )?;
+            if edge.variant_count < variants.len() {
+                dependency.extra_data = Some(HashMap::from([(
+                    "peer_variant_specific".to_string(),
+                    serde_json::Value::Bool(true),
+                )]));
+            }
+            Some(dependency)
+        })
+        .collect()
 }
 
 fn reachable_snapshots(
@@ -285,11 +402,15 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
     let mut result = default_package_data();
     result.package_type = Some(PackageType::PnpmLock);
 
-    // v5/v6 record a `dev` flag per package; v9 requires walking the dependency graph.
-    let dev_status_v9 = if lockfile_version.starts_with('9') {
-        classify_dev_packages_v9(lock_data)
+    // v5/v6 record flags and edges per package; v9 keeps them in the dependency graph.
+    let is_v9 = lockfile_version.starts_with('9');
+    let (dev_status_v9, snapshots_v9) = if is_v9 {
+        (
+            classify_dev_packages_v9(lock_data),
+            group_snapshots_v9(lock_data),
+        )
     } else {
-        HashMap::new()
+        (HashMap::new(), HashMap::new())
     };
 
     // Extract packages based on version
@@ -316,13 +437,19 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
             // Clean purl_fields based on version
             let clean_purl_fields = clean_purl_fields(purl_fields_str, &lockfile_version);
 
+            let graph = if is_v9 {
+                graph_facts_v9(
+                    dev_status_v9.get(purl_fields_str).copied(),
+                    snapshots_v9.get(purl_fields_str).map_or(&[], Vec::as_slice),
+                )
+            } else {
+                GraphFacts::default()
+            };
+
             // Extract package info and create dependency
-            if let Some(dependency) = extract_dependency(
-                &clean_purl_fields,
-                data,
-                &lockfile_version,
-                dev_status_v9.get(purl_fields_str).copied(),
-            ) {
+            if let Some(dependency) =
+                extract_dependency(&clean_purl_fields, data, &lockfile_version, graph)
+            {
                 result.dependencies.push(dependency);
             }
         }
@@ -500,14 +627,19 @@ fn parse_nested_dependencies(data: &Value, lockfile_version: &str) -> Vec<Depend
     }
 
     if let Some(peer_deps) = data.get("peerDependencies").and_then(|v| v.as_mapping()) {
+        let meta = data.get("peerDependenciesMeta");
         let limit = capped_iteration_limit(peer_deps.len(), "pnpm nested peerDependencies");
         for (name, version) in peer_deps.iter().take(limit) {
-            if let Some(dep) = create_simple_dependency(
+            if let Some(mut dep) = create_simple_dependency(
                 name.as_str(),
                 version.as_str(),
                 Some("peer".to_string()),
                 lockfile_version,
             ) {
+                let is_optional = name
+                    .as_str()
+                    .and_then(|name| meta?.get(name)?.get("optional")?.as_bool());
+                dep.is_optional = Some(is_optional == Some(true));
                 all_dependencies.push(dep);
             }
         }
@@ -542,7 +674,12 @@ fn create_simple_dependency(
     let name = name?;
     let value = value?;
 
-    let (namespace, pkg_name, version) = resolve_nested_reference(name, value, lockfile_version);
+    let (namespace, pkg_name, version) = if scope.as_deref() == Some("peer") {
+        // A peer value is a declared range, so only a complete version pins it.
+        declared_reference(name, is_exact_version(value).then_some(value))
+    } else {
+        resolve_nested_reference(name, value, lockfile_version)
+    };
     let namespace = namespace.map(truncate_field);
     let pkg_name = truncate_field(pkg_name);
     let version = version.map(truncate_field);
@@ -564,37 +701,55 @@ fn create_simple_dependency(
     })
 }
 
+/// The namespace, name and version of a dependency under its declared name.
+fn declared_reference(
+    name: &str,
+    version: Option<&str>,
+) -> (Option<String>, String, Option<String>) {
+    let (namespace, pkg_name) = extract_namespace_and_name(name);
+    (
+        (!namespace.is_empty()).then_some(namespace),
+        pkg_name,
+        version.map(str::to_string),
+    )
+}
+
+/// Whether `value` is a complete `major.minor.patch` version rather than a range.
+fn is_exact_version(value: &str) -> bool {
+    let core = value.split(['-', '+']).next().unwrap_or(value);
+    is_likely_version(value)
+        && core.split('.').count() == 3
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'+'))
+}
+
 /// Identifies the namespace, name and version a dependency value points at, following aliases.
 fn resolve_nested_reference(
     name: &str,
     value: &str,
     lockfile_version: &str,
 ) -> (Option<String>, String, Option<String>) {
-    let declared = |version: Option<&str>| {
-        let (namespace, pkg_name) = extract_namespace_and_name(name);
-        (
-            (!namespace.is_empty()).then_some(namespace),
-            pkg_name,
-            version.map(str::to_string),
-        )
-    };
-
     if let Some(version) = registry_version(value, lockfile_version) {
-        return declared(Some(version));
+        return declared_reference(name, Some(version));
     }
 
     // An alias is written as the target's package key, which starts with `/` before v9.
-    if lockfile_version.starts_with('9') || value.starts_with('/') {
+    let is_v9 = lockfile_version.starts_with('9');
+    if is_v9 || value.starts_with('/') {
         let key = clean_purl_fields(value, lockfile_version);
         if let Some((namespace, pkg_name, reference)) = parse_purl_fields(&key, lockfile_version)
             && !pkg_name.contains(':')
-            && let Some(version) = registry_version(&reference, lockfile_version)
         {
-            return (namespace, pkg_name, Some(version.to_string()));
+            let version = registry_version(&reference, lockfile_version);
+            // A v9 alias names its target even when the target has no registry version.
+            if is_v9 || version.is_some() {
+                return (namespace, pkg_name, version.map(str::to_string));
+            }
         }
     }
 
-    declared(None)
+    declared_reference(name, None)
 }
 
 /// The version in `value` without its peer or patch suffix, unless it is a path, URL or alias.
@@ -659,7 +814,7 @@ pub fn extract_dependency(
     clean_purl_fields: &str,
     data: &Value,
     lockfile_version: &str,
-    is_dev_v9: Option<bool>,
+    graph: GraphFacts,
 ) -> Option<Dependency> {
     let identity = match identify_entry(clean_purl_fields, data, lockfile_version) {
         Some(identity) => identity,
@@ -714,21 +869,20 @@ pub fn extract_dependency(
         extra_data.insert("requiresBuild".to_string(), serde_json::Value::Bool(true));
     }
 
-    // Check if this is an optional dependency
-    let is_optional = data
-        .get("optional")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    if is_optional {
+    // v9 has no per-package flags, so what the graph does not prove stays unknown.
+    let flag = |name: &str| data.get(name).and_then(Value::as_bool);
+    let (is_dev, is_optional) = if lockfile_version.starts_with('9') {
+        (graph.is_dev, graph.is_optional.or_else(|| flag("optional")))
+    } else {
+        (
+            Some(flag("dev").unwrap_or(false)),
+            Some(flag("optional").unwrap_or(false)),
+        )
+    };
+
+    if is_optional == Some(true) {
         extra_data.insert("optional".to_string(), serde_json::Value::Bool(true));
     }
-
-    // v9 has no per-package flag, so an entry no importer reaches stays unclassified.
-    let is_dev = if lockfile_version.starts_with('9') {
-        is_dev_v9
-    } else {
-        Some(data.get("dev").and_then(|v| v.as_bool()).unwrap_or(false))
-    };
 
     if is_dev == Some(true) {
         extra_data.insert("dev".to_string(), serde_json::Value::Bool(true));
@@ -737,7 +891,7 @@ pub fn extract_dependency(
     // Determine scope based on dev/optional flags
     let scope = if is_dev == Some(true) {
         Some("dev".to_string())
-    } else if is_optional {
+    } else if is_optional == Some(true) {
         Some("optional".to_string())
     } else {
         None
@@ -746,7 +900,8 @@ pub fn extract_dependency(
     // Dev dependencies are not runtime dependencies
     let is_runtime = is_dev.map(|dev| !dev);
 
-    let all_dependencies = parse_nested_dependencies(data, lockfile_version);
+    let mut all_dependencies = parse_nested_dependencies(data, lockfile_version);
+    all_dependencies.extend(graph.dependencies);
 
     let download_url = data
         .get("resolution")
@@ -783,7 +938,7 @@ pub fn extract_dependency(
         extracted_requirement: Some(requirement),
         scope,
         is_runtime,
-        is_optional: Some(is_optional),
+        is_optional,
         is_pinned: Some(version.is_some()),
         is_direct: Some(false),
         resolved_package: Some(Box::new(resolved_package)),
@@ -846,7 +1001,11 @@ pub fn parse_purl_fields(
         if let Some(stripped) = name_part.strip_prefix('@') {
             let parts: Vec<&str> = stripped.split('/').collect();
             if parts.len() == 2 {
-                Some((Some(parts[0].to_string()), parts[1].to_string(), version))
+                Some((
+                    Some(format!("@{}", parts[0])),
+                    parts[1].to_string(),
+                    version,
+                ))
             } else {
                 None
             }
@@ -1000,7 +1159,7 @@ mod tests {
     fn test_parse_purl_fields_v9_scoped() {
         let (namespace, name, version) =
             parse_purl_fields("@babel/helper-string-parser@7.24.8", "9.0").unwrap();
-        assert_eq!(namespace, Some("babel".to_string()));
+        assert_eq!(namespace, Some("@babel".to_string()));
         assert_eq!(name, "helper-string-parser".to_string());
         assert_eq!(version, "7.24.8".to_string());
     }

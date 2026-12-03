@@ -106,6 +106,14 @@ fn test_parse_purl_fields_v5_non_scoped() {
     assert_eq!(version, "0.13.9".to_string());
 }
 
+fn runtime_facts() -> GraphFacts {
+    GraphFacts {
+        is_dev: Some(false),
+        is_optional: Some(false),
+        dependencies: Vec::new(),
+    }
+}
+
 #[test]
 fn test_extract_dependency_with_resolution() {
     let yaml = r#"
@@ -115,7 +123,7 @@ resolution:
 
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
-    let dep = extract_dependency("regenerator-runtime@0.13.9", &data, "9.0", Some(false));
+    let dep = extract_dependency("regenerator-runtime@0.13.9", &data, "9.0", runtime_facts());
     assert!(dep.is_some());
 
     let dep = dep.unwrap();
@@ -139,7 +147,7 @@ dev: false
 
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
-    let dep = extract_dependency("babel-cli@7.0.0", &data, "9.0", Some(false));
+    let dep = extract_dependency("babel-cli@7.0.0", &data, "9.0", runtime_facts());
     assert!(dep.is_some());
 
     let dep = dep.unwrap();
@@ -159,10 +167,10 @@ resolution:
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
     // Invalid purl_fields should return None
-    let dep = extract_dependency("", &data, "9.0", Some(false));
+    let dep = extract_dependency("", &data, "9.0", runtime_facts());
     assert!(dep.is_none());
 
-    let dep = extract_dependency("invalid-format", &data, "9.0", Some(false));
+    let dep = extract_dependency("invalid-format", &data, "9.0", runtime_facts());
     assert!(dep.is_none());
 }
 
@@ -204,7 +212,7 @@ fn test_clean_purl_fields_v9() {
 fn test_parse_purl_fields_v9_multiple_at_symbols() {
     let (namespace, name, version) =
         parse_purl_fields("@babel/helper-validator-identifier@7.24.7", "9.0").unwrap();
-    assert_eq!(namespace, Some("babel".to_string()));
+    assert_eq!(namespace, Some("@babel".to_string()));
     assert_eq!(name, "helper-validator-identifier".to_string());
     assert_eq!(version, "7.24.7".to_string());
 }
@@ -295,7 +303,7 @@ dev: true
 
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
-    let dep = extract_dependency("@babel/core@7.24.5", &data, "6.0", None);
+    let dep = extract_dependency("@babel/core@7.24.5", &data, "6.0", GraphFacts::default());
     assert!(dep.is_some());
 
     let dep = dep.unwrap();
@@ -314,7 +322,7 @@ optional: true
 
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
-    let dep = extract_dependency("prettier@2.8.8", &data, "9.0", Some(false));
+    let dep = extract_dependency("prettier@2.8.8", &data, "6.0", GraphFacts::default());
     assert!(dep.is_some());
 
     let dep = dep.unwrap();
@@ -332,7 +340,7 @@ resolution:
 
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
-    let dep = extract_dependency("express@4.18.2", &data, "9.0", Some(false));
+    let dep = extract_dependency("express@4.18.2", &data, "9.0", runtime_facts());
     assert!(dep.is_some());
 
     let dep = dep.unwrap();
@@ -350,7 +358,15 @@ resolution:
 
     let data: yaml_serde::Value = yaml_serde::from_str(yaml).unwrap();
 
-    let dep = extract_dependency("@types/node@20.2.1", &data, "9.0", Some(true));
+    let dep = extract_dependency(
+        "@types/node@20.2.1",
+        &data,
+        "9.0",
+        GraphFacts {
+            is_dev: Some(true),
+            ..runtime_facts()
+        },
+    );
     assert!(dep.is_some());
 
     let dep = dep.unwrap();
@@ -616,12 +632,16 @@ snapshots:
         "pkg:npm/react@18.2.0",
         "pkg:npm/scheduler@0.23.0",
         "pkg:npm/string-width@4.2.3",
-        "pkg:npm/fsevents@2.3.3",
     ] {
         let dep = dependency(&data.dependencies, purl);
         assert_eq!(dep.is_runtime, Some(true), "{purl}");
         assert_eq!(dep.scope, None, "{purl}");
     }
+
+    let fsevents = dependency(&data.dependencies, "pkg:npm/fsevents@2.3.3");
+    assert_eq!(fsevents.is_runtime, Some(true));
+    assert_eq!(fsevents.is_optional, Some(true));
+    assert_eq!(fsevents.scope.as_deref(), Some("optional"));
 
     for purl in [
         "pkg:npm/build-tool@1.0.0",
@@ -914,4 +934,255 @@ packages:
             ("pkg:npm/local", "link:../local", false),
         ],
     );
+}
+
+#[test]
+fn test_v9_aliased_non_registry_edges_name_the_target_package() {
+    assert_nested_dependencies(
+        r#"lockfileVersion: '9.0'
+packages:
+  host@1.0.0: {}
+snapshots:
+  host@1.0.0:
+    dependencies:
+      dir-alias: '@scope/real@file:packages/real'
+      peer-alias: 'real-peer@file:packages/peer(react@18.2.0)'
+      git-alias: real-git@https://codeload.github.com/o/r/tar.gz/abc123
+      plain: file:packages/@scope/plain
+      ssh: git+ssh://git@github.com/o/r#abc123
+"#,
+        &[
+            (
+                "pkg:npm/%40scope/real",
+                "@scope/real@file:packages/real",
+                false,
+            ),
+            (
+                "pkg:npm/real-peer",
+                "real-peer@file:packages/peer(react@18.2.0)",
+                false,
+            ),
+            (
+                "pkg:npm/real-git",
+                "real-git@https://codeload.github.com/o/r/tar.gz/abc123",
+                false,
+            ),
+            ("pkg:npm/plain", "file:packages/@scope/plain", false),
+            ("pkg:npm/ssh", "git+ssh://git@github.com/o/r#abc123", false),
+        ],
+    );
+}
+
+fn nested<'a>(dependencies: &'a [Dependency], purl: &str) -> &'a [Dependency] {
+    &dependency(dependencies, purl)
+        .resolved_package
+        .as_ref()
+        .unwrap()
+        .dependencies
+}
+
+fn peer_variant_specific(dep: &Dependency) -> bool {
+    dep.extra_data
+        .as_ref()
+        .is_some_and(|extra| extra.contains_key("peer_variant_specific"))
+}
+
+#[test]
+fn test_peer_ranges_stay_out_of_purls_and_unpinned() {
+    for (lockfile_version, key) in [
+        ("5.4", "/host/1.0.0"),
+        ("'6.0'", "/host@1.0.0"),
+        ("'9.0'", "host@1.0.0"),
+    ] {
+        assert_nested_dependencies(
+            &format!(
+                r#"lockfileVersion: {lockfile_version}
+packages:
+  {key}:
+    peerDependencies:
+      react: ^17.0.0 || ^18.2.0
+      '@types/node': '*'
+      major-only: '18'
+      x-range: 18.x
+      minor-only: '1.2'
+      hyphen: 1.2.3 - 2.0.0
+      either: 1.2.3-0 || 2.0.0
+      alias-peer: npm:other@^1.0.0
+      exact: 1.2.3
+      prerelease: 2.0.0-beta.1+build.5
+"#
+            ),
+            &[
+                ("pkg:npm/react", "^17.0.0 || ^18.2.0", false),
+                ("pkg:npm/%40types/node", "*", false),
+                ("pkg:npm/major-only", "18", false),
+                ("pkg:npm/x-range", "18.x", false),
+                ("pkg:npm/minor-only", "1.2", false),
+                ("pkg:npm/hyphen", "1.2.3 - 2.0.0", false),
+                ("pkg:npm/either", "1.2.3-0 || 2.0.0", false),
+                ("pkg:npm/alias-peer", "npm:other@^1.0.0", false),
+                ("pkg:npm/exact@1.2.3", "1.2.3", true),
+                (
+                    "pkg:npm/prerelease@2.0.0-beta.1%2Bbuild.5",
+                    "2.0.0-beta.1+build.5",
+                    true,
+                ),
+            ],
+        );
+    }
+}
+
+#[test]
+fn test_peer_dependencies_meta_marks_optional_peers() {
+    let data = parse_without_diagnostics(
+        r#"lockfileVersion: '9.0'
+packages:
+  host@1.0.0:
+    peerDependencies:
+      required-peer: ^1.0.0
+      optional-peer: ^2.0.0
+    peerDependenciesMeta:
+      optional-peer:
+        optional: true
+"#,
+    );
+
+    let peers = nested(&data.dependencies, "pkg:npm/host@1.0.0");
+    assert_eq!(
+        dependency(peers, "pkg:npm/required-peer").is_optional,
+        Some(false)
+    );
+    assert_eq!(
+        dependency(peers, "pkg:npm/optional-peer").is_optional,
+        Some(true)
+    );
+}
+
+#[test]
+fn test_v9_nested_dependencies_merge_snapshot_edges_across_peer_variants() {
+    let data = parse_without_diagnostics(
+        r#"lockfileVersion: '9.0'
+packages:
+  '@scope/widget@1.0.0':
+    peerDependencies:
+      react: ^17.0.0 || ^18.2.0
+snapshots:
+  '@scope/widget@1.0.0(react@17.0.2)':
+    dependencies:
+      react: 17.0.2
+      shared: 1.0.0
+      themed: 1.0.0(react@17.0.2)
+      legacy-only: 1.4.0
+  '@scope/widget@1.0.0(react@18.2.0)':
+    dependencies:
+      react: 18.2.0
+      shared: 1.0.0
+      themed: 1.0.0(react@18.2.0)
+      width-alias: string-width@4.2.3
+      local: file:packages/local(react@18.2.0)
+    optionalDependencies:
+      fsevents: 2.3.3
+"#,
+    );
+
+    assert_eq!(data.dependencies.len(), 1);
+    let edges: Vec<_> = nested(&data.dependencies, "pkg:npm/%40scope/widget@1.0.0")
+        .iter()
+        .map(|dep| {
+            (
+                dep.purl.as_deref().unwrap(),
+                dep.extracted_requirement.as_deref().unwrap(),
+                dep.scope.as_deref(),
+                dep.is_pinned.unwrap(),
+                peer_variant_specific(dep),
+            )
+        })
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            (
+                "pkg:npm/react",
+                "^17.0.0 || ^18.2.0",
+                Some("peer"),
+                false,
+                false
+            ),
+            ("pkg:npm/react@17.0.2", "17.0.2", None, true, true),
+            ("pkg:npm/shared@1.0.0", "1.0.0", None, true, false),
+            ("pkg:npm/themed@1.0.0", "1.0.0", None, true, false),
+            ("pkg:npm/legacy-only@1.4.0", "1.4.0", None, true, true),
+            ("pkg:npm/react@18.2.0", "18.2.0", None, true, true),
+            (
+                "pkg:npm/string-width@4.2.3",
+                "string-width@4.2.3",
+                None,
+                true,
+                true
+            ),
+            (
+                "pkg:npm/local",
+                "file:packages/local(react@18.2.0)",
+                None,
+                false,
+                true
+            ),
+            (
+                "pkg:npm/fsevents@2.3.3",
+                "2.3.3",
+                Some("optional"),
+                true,
+                true
+            ),
+        ]
+    );
+}
+
+#[test]
+fn test_v9_optional_comes_from_snapshots() {
+    let data = parse_without_diagnostics(
+        r#"lockfileVersion: '9.0'
+packages:
+  always@1.0.0: {}
+  mixed@1.0.0: {}
+  required@1.0.0: {}
+  unlisted@1.0.0: {}
+snapshots:
+  always@1.0.0(react@17.0.2):
+    optional: true
+  always@1.0.0(react@18.2.0):
+    optional: true
+  mixed@1.0.0(react@17.0.2):
+    optional: true
+  mixed@1.0.0(react@18.2.0): {}
+  required@1.0.0: {}
+"#,
+    );
+
+    for (purl, is_optional, scope) in [
+        ("pkg:npm/always@1.0.0", Some(true), Some("optional")),
+        ("pkg:npm/mixed@1.0.0", Some(false), None),
+        ("pkg:npm/required@1.0.0", Some(false), None),
+        ("pkg:npm/unlisted@1.0.0", None, None),
+    ] {
+        let dep = dependency(&data.dependencies, purl);
+        assert_eq!(dep.is_optional, is_optional, "{purl}");
+        assert_eq!(dep.scope.as_deref(), scope, "{purl}");
+    }
+}
+
+#[test]
+fn test_scoped_resolved_package_namespace_keeps_at_sign_in_every_version() {
+    for (lockfile_version, key) in [
+        ("5.4", "/@scope/name/1.0.0"),
+        ("'6.0'", "/@scope/name@1.0.0"),
+        ("'9.0'", "'@scope/name@1.0.0'"),
+    ] {
+        let data = parse_without_diagnostics(&format!(
+            "lockfileVersion: {lockfile_version}\npackages:\n  {key}: {{}}\n"
+        ));
+        let dep = dependency(&data.dependencies, "pkg:npm/%40scope/name@1.0.0");
+        let resolved = dep.resolved_package.as_ref().unwrap();
+        assert_eq!(resolved.namespace, "@scope", "{lockfile_version}");
+    }
 }
