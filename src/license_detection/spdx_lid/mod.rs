@@ -494,26 +494,25 @@ fn is_likely_license_key(text: &str) -> bool {
     true
 }
 
-pub(crate) fn is_spdx_exception(text: &str) -> bool {
-    let lowered = text.to_lowercase();
-    if lowered.ends_with("-exception")
-        || lowered.contains("-exception-")
-        || lowered.ends_with("exception")
-    {
-        return true;
-    }
-    matches!(
-        lowered.as_str(),
-        "linux-syscall-note" | "gpl-cc-1.0" | "llgpr" | "llgpl" | "shl-2.0" | "shl-2.1"
-    )
+fn names_exception(index: &LicenseIndex, spdx_key: &str) -> bool {
+    index
+        .rid_by_spdx_key
+        .get(&spdx_key.to_lowercase())
+        .and_then(|&rid| index.rule(rid))
+        .and_then(|rule| index.licenses_by_key.get(&rule.license_expression))
+        .is_some_and(|license| license.is_exception)
 }
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RecoveryRenderMode {
     Canonical,
     PreserveMalformedGrouping,
 }
 
-fn reparse_invalid_expression(text: &str) -> Option<(LicenseExpression, RecoveryRenderMode)> {
+fn reparse_invalid_expression(
+    text: &str,
+    index: &LicenseIndex,
+) -> Option<(LicenseExpression, RecoveryRenderMode)> {
     let tokens = tokenize_for_recovery(text);
 
     let mut has_keywords = false;
@@ -534,7 +533,7 @@ fn reparse_invalid_expression(text: &str) -> Option<(LicenseExpression, Recovery
         ));
     }
 
-    let all_exceptions = license_keys.iter().all(|key| is_spdx_exception(key));
+    let all_exceptions = license_keys.iter().all(|key| names_exception(index, key));
     if all_exceptions {
         return Some((
             LicenseExpression::License("unknown-spdx".to_string()),
@@ -865,7 +864,7 @@ fn resolve_matching_rule_for_expression(
         }
     }
 
-    if let Some((recovered, render_mode)) = reparse_invalid_expression(expression) {
+    if let Some((recovered, render_mode)) = reparse_invalid_expression(expression, index) {
         let converted = convert_recovered_expression_to_scancode(&recovered, index);
         let result = render_recovered_scancode_expression(&converted, render_mode);
         if !result.is_empty() {

@@ -12,7 +12,7 @@ use provenant::output_schema::Output as OutputSchemaOutput;
 use provenant::{OutputFormat, OutputWriteConfig, OutputWriter, writer_for_format};
 use regex::Regex;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 const EMPTY_SHA1: &str = "da39a3ee5e6b4b0d3255bfef95601890afd80709";
@@ -1011,6 +1011,79 @@ fn test_spdx_multi_package_tv_matches_local_golden_fixture() {
     assert!(actual.contains("PackageName: widget-a"));
     assert!(actual.contains("PackageName: widget-b"));
     assert!(actual.contains("PackageName: workspace"));
+    assert_eq!(
+        spdx_tv_positional_containment(&actual),
+        spdx_tv_explicit_containment(&actual)
+    );
+}
+
+#[test]
+fn test_spdx_tag_value_writes_a_shared_file_once_under_its_first_owner() {
+    let mut output = sample_spdx_multi_package_output();
+    let second_uid = output.packages[1].package_uid.clone();
+    output
+        .files
+        .iter_mut()
+        .find(|file| file.path == "packages/widget-a/src/index.js")
+        .expect("sample has the widget-a source file")
+        .for_packages
+        .push(second_uid);
+    let mut bytes = Vec::new();
+    writer_for_format(OutputFormat::SpdxTv)
+        .write(
+            &OutputSchemaOutput::from(&output),
+            &mut bytes,
+            &OutputWriteConfig {
+                format: OutputFormat::SpdxTv,
+                custom_template: None,
+                scanned_path: Some("workspace".to_string()),
+            },
+        )
+        .expect("spdx output should be generated");
+    let actual = String::from_utf8(bytes).expect("spdx output should be utf-8");
+
+    assert_eq!(
+        actual
+            .matches("FileName: ./packages/widget-a/src/index.js")
+            .count(),
+        1
+    );
+    let positional = spdx_tv_positional_containment(&actual);
+    let mut explicit = spdx_tv_explicit_containment(&actual);
+    assert!(explicit.remove(&("SPDXRef-Package-2".to_string(), "SPDXRef-3".to_string())));
+    assert_eq!(positional, explicit);
+}
+
+/// `(package, file)` pairs implied by where each file block sits in the document.
+fn spdx_tv_positional_containment(document: &str) -> BTreeSet<(String, String)> {
+    let mut package = None;
+    let mut element = "";
+    let mut pairs = BTreeSet::new();
+    for line in document.lines() {
+        if line.starts_with("PackageName: ") {
+            element = "package";
+        } else if line.starts_with("FileName: ") {
+            element = "file";
+        } else if let Some(id) = line.strip_prefix("SPDXID: ") {
+            if element == "package" {
+                package = Some(id.to_string());
+            } else if element == "file"
+                && let Some(package) = &package
+            {
+                pairs.insert((package.clone(), id.to_string()));
+            }
+        }
+    }
+    pairs
+}
+
+fn spdx_tv_explicit_containment(document: &str) -> BTreeSet<(String, String)> {
+    document
+        .lines()
+        .filter_map(|line| line.strip_prefix("Relationship: "))
+        .filter_map(|line| line.split_once(" CONTAINS "))
+        .map(|(package, file)| (package.to_string(), file.to_string()))
+        .collect()
 }
 
 #[test]

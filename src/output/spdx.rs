@@ -4,15 +4,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Derived from ScanCode Toolkit (Apache-2.0); modified. See NOTICE.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{self, Write};
 use std::path::Path;
 
 use sha1::{Digest, Sha1};
 
-use crate::license_detection::spdx_lid::is_spdx_exception;
+use crate::license_detection::spdx_exceptions::embedded_spdx_exception_ids;
 use crate::output_schema::{
-    Output, OutputFileInfo as FileInfo, OutputFileType, OutputMatch as Match, OutputPackage,
+    Output, OutputFileInfo as FileInfo, OutputFileType, OutputLicenseDetection,
+    OutputMatch as Match, OutputPackage,
 };
 use crate::utils::time::{convert_header_timestamp_to_iso_utc, fallback_iso_utc_timestamp};
 
@@ -27,6 +29,10 @@ use super::{OutputWriteConfig, SPDX_DOCUMENT_NOTICE};
 const DEPENDS_ON_RELATIONSHIP: &str = "http://spdx.org/rdf/terms#relationshipType_dependsOn";
 
 const EMPTY_SHA1_HEX: &str = "da39a3ee5e6b4b0d3255bfef95601890afd80709";
+
+const WITH_EXCEPTION_REF_PREFIX: &str = "LicenseRef-provenant-";
+// Must not be a symbol SPDX tooling already knows as an exception.
+const UNATTACHED_EXCEPTION_REF_PREFIX: &str = "LicenseRef-provenant-unattached-";
 
 struct ExtractedLicenseInfo {
     license_id: String,
@@ -54,7 +60,8 @@ pub(crate) fn write_spdx_tag_value(
     let entry_ids = inventory_spdx_ids(&inventory);
     let dependency_edges = sbom::dependency_edges(&inventory, &output.dependencies, &entry_ids);
     let document_namespace = document_namespace_for(output, config);
-    let extracted_license_infos = spdx_extracted_license_infos(output, &files);
+    let exceptions = SpdxExceptions::load(output)?;
+    let extracted_license_infos = spdx_extracted_license_infos(output, &files, &plans, &exceptions);
     let created = spdx_created_timestamp(output);
     let creator = spdx_creator();
 
@@ -79,71 +86,31 @@ pub(crate) fn write_spdx_tag_value(
     writeln!(writer, "Creator: {}", creator)?;
     writeln!(writer, "Created: {}", created)?;
 
-    // Emit the scanned-subject packages (FilesAnalyzed: true) before the file
-    // section. In SPDX tag-value, a file's package association is positional —
-    // files bind to the most recently declared package — so promoted-dependency
-    // packages (FilesAnalyzed: false, which own no scanned files) MUST come
-    // after the file section, or the files would bind to a FilesAnalyzed: false
-    // package and fail spec validation.
+    // Tag-value binds a file to the closest preceding package, so each file follows
+    // its first owner; further owners rely on the explicit CONTAINS relationships.
+    let mut written_files: HashSet<&str> = HashSet::new();
     for plan in plans.iter().filter(|plan| plan.role.files_analyzed()) {
-        write_spdx_tag_value_package(writer, plan)?;
-    }
-
-    writeln!(writer, "## File Information")?;
-    for (file_index, file) in (1usize..).zip(files.iter()) {
-        let sha1 = file.sha1.as_deref().unwrap_or(EMPTY_SHA1_HEX);
-        // Exception symbols are not licenses; keep them out of the id list, and
-        // strip any floating (non-`WITH`) exception from the concluded expression.
-        let file_license_info: Vec<String> = spdx_file_license_info(file)
-            .into_iter()
-            .filter(|id| !is_spdx_exception(id))
+        write_spdx_tag_value_package(writer, plan, &exceptions)?;
+        let unwritten: Vec<&FileInfo> = plan
+            .files
+            .iter()
+            .copied()
+            .filter(|file| written_files.insert(file.path.as_str()))
             .collect();
-        let file_license_concluded = spdx_file_license_concluded(file)
-            .and_then(|expression| strip_unattached_exceptions(&expression));
-        writeln!(
-            writer,
-            "FileName: {}",
-            spdx_relative_file_name(&file.path, config.scanned_path.as_deref())
-        )?;
-        writeln!(writer, "SPDXID: SPDXRef-{}", file_index)?;
-        writeln!(writer, "FileChecksum: SHA1: {}", sha1)?;
-        writeln!(
-            writer,
-            "LicenseConcluded: {}",
-            spdx_tv_license_value(file_license_concluded.as_deref())
-        )?;
-        if file_license_info.is_empty() {
-            writeln!(writer, "LicenseInfoInFile: NONE")?;
-        } else {
-            for license_id in file_license_info {
-                writeln!(writer, "LicenseInfoInFile: {}", license_id)?;
+        if unwritten.is_empty() {
+            continue;
+        }
+        writeln!(writer, "## File Information")?;
+        for file in unwritten {
+            if let Some(file_id) = file_spdx_ids.get(file.path.as_str()) {
+                write_spdx_tag_value_file(writer, file, file_id, config, &exceptions)?;
             }
         }
-
-        if file.copyrights.is_empty() {
-            writeln!(writer, "FileCopyrightText: NONE")?;
-        } else {
-            let text = file
-                .copyrights
-                .iter()
-                .map(|c| c.copyright.clone())
-                .collect::<Vec<_>>()
-                .join("\\n");
-            writeln!(
-                writer,
-                "FileCopyrightText: {}",
-                format_spdx_text_field(&text)
-            )?;
-        }
-
-        writeln!(writer)?;
     }
 
-    // Promoted-dependency packages (FilesAnalyzed: false) trail the file
-    // section so no file positionally binds to them (see the subject-package
-    // loop above).
+    // Promoted dependencies own no files, so they trail every file.
     for plan in plans.iter().filter(|plan| !plan.role.files_analyzed()) {
-        write_spdx_tag_value_package(writer, plan)?;
+        write_spdx_tag_value_package(writer, plan, &exceptions)?;
     }
 
     writeln!(writer, "## Relationships")?;
@@ -177,12 +144,6 @@ pub(crate) fn write_spdx_tag_value(
         }
     }
 
-    // Exception refs are stripped from every expression above, so drop their
-    // now-unreferenced ExtractedLicensingInfo declarations too.
-    let extracted_license_infos: Vec<ExtractedLicenseInfo> = extracted_license_infos
-        .into_iter()
-        .filter(|info| !is_spdx_exception(&info.license_id))
-        .collect();
     if !extracted_license_infos.is_empty() {
         writeln!(writer, "## License Information")?;
         for info in extracted_license_infos {
@@ -206,18 +167,63 @@ pub(crate) fn write_spdx_tag_value(
     Ok(())
 }
 
-/// Write one SPDX tag-value `## Package Information` block. Called for the
-/// scanned-subject packages before the file section and the promoted-dependency
-/// packages after it (see `write_spdx_tag_value`).
+fn write_spdx_tag_value_file(
+    writer: &mut dyn Write,
+    file: &FileInfo,
+    file_id: &str,
+    config: &OutputWriteConfig,
+    exceptions: &SpdxExceptions,
+) -> io::Result<()> {
+    let file_license_info = spdx_file_license_info(file, exceptions);
+    let file_license_concluded = spdx_file_license_concluded(file, exceptions);
+    writeln!(
+        writer,
+        "FileName: {}",
+        spdx_relative_file_name(&file.path, config.scanned_path.as_deref())
+    )?;
+    writeln!(writer, "SPDXID: {file_id}")?;
+    writeln!(
+        writer,
+        "FileChecksum: SHA1: {}",
+        file.sha1.as_deref().unwrap_or(EMPTY_SHA1_HEX)
+    )?;
+    writeln!(
+        writer,
+        "LicenseConcluded: {}",
+        spdx_tv_license_value(file_license_concluded.as_deref())
+    )?;
+    if file_license_info.is_empty() {
+        writeln!(writer, "LicenseInfoInFile: NONE")?;
+    } else {
+        for license_id in file_license_info {
+            writeln!(writer, "LicenseInfoInFile: {}", license_id)?;
+        }
+    }
+
+    if file.copyrights.is_empty() {
+        writeln!(writer, "FileCopyrightText: NONE")?;
+    } else {
+        writeln!(
+            writer,
+            "FileCopyrightText: {}",
+            format_spdx_text_field(&spdx_file_copyright_text(file))
+        )?;
+    }
+
+    writeln!(writer)
+}
+
+/// Write one SPDX tag-value `## Package Information` block.
 fn write_spdx_tag_value_package(
     writer: &mut dyn Write,
     plan: &SpdxPackagePlan<'_>,
+    exceptions: &SpdxExceptions,
 ) -> io::Result<()> {
     let package_copyright_text = spdx_package_copyright_text(&plan.files);
     let package_license_concluded = spdx_package_license_concluded(plan.package)
-        .and_then(|expression| strip_unattached_exceptions(&expression));
+        .map(|expression| exceptions.render(&expression));
     let package_license_declared = spdx_package_license_declared(plan.package)
-        .and_then(|expression| strip_unattached_exceptions(&expression));
+        .map(|expression| exceptions.render(&expression));
 
     writeln!(writer, "## Package Information")?;
     writeln!(writer, "PackageName: {}", plan.name)?;
@@ -243,11 +249,8 @@ fn write_spdx_tag_value_package(
         spdx_tv_license_value(package_license_concluded.as_deref())
     )?;
     if plan.role.files_analyzed() {
-        let package_license_info_from_files: Vec<String> =
-            spdx_package_license_info_from_files(&plan.files)
-                .into_iter()
-                .filter(|id| !is_spdx_exception(id))
-                .collect();
+        let package_license_info_from_files =
+            spdx_package_license_info_from_files(&plan.files, exceptions);
         for license_id in &package_license_info_from_files {
             writeln!(writer, "PackageLicenseInfoFromFiles: {}", license_id)?;
         }
@@ -311,7 +314,8 @@ pub(crate) fn write_spdx_rdf_xml(
     let dependency_edges = sbom::dependency_edges(&inventory, &output.dependencies, &entry_ids);
     let document_namespace = document_namespace_for(output, config);
     let document_namespace_xml = xml_escape(&document_namespace);
-    let extracted_license_infos = spdx_extracted_license_infos(output, &files);
+    let exceptions = SpdxExceptions::load(output)?;
+    let extracted_license_infos = spdx_extracted_license_infos(output, &files, &plans, &exceptions);
     let created = xml_escape(&spdx_created_timestamp(output));
     let creator = xml_escape(&spdx_creator());
 
@@ -328,9 +332,9 @@ pub(crate) fn write_spdx_rdf_xml(
         let package_copyright_text = xml_escape(&spdx_package_copyright_text(&plan.files));
         let package_name = xml_escape(&plan.name);
         let package_license_concluded = spdx_package_license_concluded(plan.package)
-            .and_then(|expression| strip_unattached_exceptions(&expression));
+            .map(|expression| exceptions.render(&expression));
         let package_license_declared = spdx_package_license_declared(plan.package)
-            .and_then(|expression| strip_unattached_exceptions(&expression));
+            .map(|expression| exceptions.render(&expression));
         let files_analyzed = plan.role.files_analyzed();
 
         xml.push_str("  <spdx:Package rdf:about=\"");
@@ -361,11 +365,8 @@ pub(crate) fn write_spdx_rdf_xml(
         // Per-file license info and a verification code are only valid when
         // files were analyzed; a promoted dependency owns no files (ADR 0012).
         if files_analyzed {
-            let package_license_info_from_files: Vec<String> =
-                spdx_package_license_info_from_files(&plan.files)
-                    .into_iter()
-                    .filter(|id| !is_spdx_exception(id))
-                    .collect();
+            let package_license_info_from_files =
+                spdx_package_license_info_from_files(&plan.files, &exceptions);
             if package_license_info_from_files.is_empty() {
                 xml.push_str(
                     "    <spdx:licenseInfoFromFiles rdf:resource=\"http://spdx.org/rdf/terms#none\"/>\n",
@@ -406,12 +407,8 @@ pub(crate) fn write_spdx_rdf_xml(
             let Some(file_id) = file_spdx_ids.get(file.path.as_str()) else {
                 continue;
             };
-            let file_license_info: Vec<String> = spdx_file_license_info(file)
-                .into_iter()
-                .filter(|id| !is_spdx_exception(id))
-                .collect();
-            let file_license_concluded = spdx_file_license_concluded(file)
-                .and_then(|expression| strip_unattached_exceptions(&expression));
+            let file_license_info = spdx_file_license_info(file, &exceptions);
+            let file_license_concluded = spdx_file_license_concluded(file, &exceptions);
             xml.push_str("    <spdx:relationship><spdx:Relationship>");
             xml.push_str("<spdx:relationshipType rdf:resource=\"http://spdx.org/rdf/terms#relationshipType_contains\"/>");
             xml.push_str("<spdx:relatedSpdxElement><spdx:File rdf:about=\"");
@@ -453,14 +450,7 @@ pub(crate) fn write_spdx_rdf_xml(
             if file.copyrights.is_empty() {
                 xml.push_str("NONE");
             } else {
-                xml.push_str(&xml_escape(
-                    &file
-                        .copyrights
-                        .iter()
-                        .map(|c| c.copyright.clone())
-                        .collect::<Vec<_>>()
-                        .join("\\n"),
-                ));
+                xml.push_str(&xml_escape(&spdx_file_copyright_text(file)));
             }
             xml.push_str("</spdx:copyrightText>");
             xml.push_str(
@@ -503,10 +493,7 @@ pub(crate) fn write_spdx_rdf_xml(
     xml.push_str("    <rdfs:comment>");
     xml.push_str(&xml_escape(SPDX_DOCUMENT_NOTICE));
     xml.push_str("</rdfs:comment>\n");
-    for info in extracted_license_infos
-        .into_iter()
-        .filter(|info| !is_spdx_exception(&info.license_id))
-    {
+    for info in extracted_license_infos {
         xml.push_str(
             "    <spdx:hasExtractedLicensingInfo><spdx:ExtractedLicensingInfo rdf:about=\"",
         );
@@ -582,7 +569,15 @@ fn spdx_package_verification_code(files: &[&FileInfo]) -> String {
     hex::encode(hasher.finalize())
 }
 
-fn spdx_file_license_info(file: &FileInfo) -> Vec<String> {
+fn spdx_file_copyright_text(file: &FileInfo) -> String {
+    file.copyrights
+        .iter()
+        .map(|copyright| copyright.copyright.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn spdx_file_license_info(file: &FileInfo, exceptions: &SpdxExceptions) -> Vec<String> {
     let mut license_ids = BTreeSet::new();
 
     for detection in file.license_detections.iter().chain(
@@ -596,27 +591,47 @@ fn spdx_file_license_info(file: &FileInfo) -> Vec<String> {
             ),
     ) {
         if detection.matches.is_empty() {
-            license_ids.extend(spdx_ids_from_expression(&detection.license_expression_spdx));
+            license_ids.extend(spdx_ids_from_expression(
+                &exceptions.render(&detection.license_expression_spdx),
+            ));
             continue;
         }
 
         for detection_match in &detection.matches {
-            let expression = if detection_match.license_expression_spdx.is_empty() {
-                &detection.license_expression_spdx
-            } else {
-                &detection_match.license_expression_spdx
-            };
-            license_ids.extend(spdx_ids_from_expression(expression));
+            license_ids.extend(
+                spdx_match_symbols(detection, detection_match, exceptions)
+                    .filter(|symbol| !symbol.follows_with)
+                    .map(|symbol| exceptions.output_id(&symbol).into_owned()),
+            );
         }
     }
 
     license_ids.into_iter().collect()
 }
 
-fn spdx_package_license_info_from_files(files: &[&FileInfo]) -> Vec<String> {
+/// A match's terms, resolved against the `WITH` attachments of its detection.
+fn spdx_match_symbols<'a>(
+    detection: &'a OutputLicenseDetection,
+    detection_match: &'a Match,
+    exceptions: &'a SpdxExceptions,
+) -> impl Iterator<Item = SpdxSymbol<'a>> {
+    let expression = if detection_match.license_expression_spdx.is_empty() {
+        &detection.license_expression_spdx
+    } else {
+        &detection_match.license_expression_spdx
+    };
+    spdx_terms(expression).flat_map(move |symbol| {
+        exceptions.resolve_in_detection(symbol, &detection.license_expression_spdx)
+    })
+}
+
+fn spdx_package_license_info_from_files(
+    files: &[&FileInfo],
+    exceptions: &SpdxExceptions,
+) -> Vec<String> {
     let mut unique = BTreeSet::new();
     for file in files {
-        for license_id in spdx_file_license_info(file) {
+        for license_id in spdx_file_license_info(file, exceptions) {
             unique.insert(license_id);
         }
     }
@@ -669,8 +684,9 @@ fn spdx_validated_expression(expression: &str) -> Option<String> {
 /// fallback the JSON `detected_license_expression_spdx` field already applies
 /// (own detections, then owning package-data detections, then the carried
 /// expression). `None` (rendered as NOASSERTION) when nothing was detected.
-fn spdx_file_license_concluded(file: &FileInfo) -> Option<String> {
+fn spdx_file_license_concluded(file: &FileInfo, exceptions: &SpdxExceptions) -> Option<String> {
     file.detected_license_expression_spdx()
+        .map(|expression| exceptions.render(&expression))
 }
 
 /// Renders an already-resolved SPDX expression for a tag-value field, or the
@@ -679,17 +695,16 @@ fn spdx_tv_license_value(expression: Option<&str>) -> &str {
     expression.unwrap_or("NOASSERTION")
 }
 
-/// Renders an already-resolved SPDX expression as an RDF resource. Only a
-/// single license id (no `AND`/`OR`/`WITH` operators) can be expressed as the
-/// simple `rdf:resource` link this writer uses elsewhere (see
-/// `spdx_license_rdf_resource`); a compound expression would need a nested
-/// `ConjunctiveLicenseSet`/`DisjunctiveLicenseSet` structure this writer does
-/// not build, so it honestly falls back to NOASSERTION in RDF only (the
-/// tag-value form above keeps the full expression, since tag-value license
-/// fields accept SPDX expression syntax directly).
+/// Renders an already-resolved SPDX expression as an RDF resource. Only a lone
+/// license id fits the `rdf:resource` link this writer emits; anything with
+/// operators (including `WITH`) would need a nested license-set structure, so it
+/// reports NOASSERTION in RDF while tag-value keeps the full expression.
 fn spdx_rdf_license_resource(expression: Option<&str>, document_namespace: &str) -> String {
-    match expression.map(spdx_ids_from_expression) {
-        Some(ids) if ids.len() == 1 => spdx_license_rdf_resource(&ids[0], document_namespace),
+    let symbols: Vec<SpdxSymbol<'_>> = expression
+        .map(|expression| spdx_symbols(expression).collect())
+        .unwrap_or_default();
+    match symbols.as_slice() {
+        [symbol] => spdx_license_rdf_resource(symbol.id, document_namespace),
         _ => "http://spdx.org/rdf/terms#noassertion".to_string(),
     }
 }
@@ -708,7 +723,14 @@ fn spdx_package_copyright_text(files: &[&FileInfo]) -> String {
     }
 }
 
-fn spdx_extracted_license_infos(output: &Output, files: &[&FileInfo]) -> Vec<ExtractedLicenseInfo> {
+/// Declare every `LicenseRef-` the document can mention, preferring a detection
+/// match as the source of its text.
+fn spdx_extracted_license_infos(
+    output: &Output,
+    files: &[&FileInfo],
+    plans: &[SpdxPackagePlan<'_>],
+    exceptions: &SpdxExceptions,
+) -> Vec<ExtractedLicenseInfo> {
     let license_reference_names: HashMap<&str, &str> = output
         .license_references
         .iter()
@@ -716,50 +738,86 @@ fn spdx_extracted_license_infos(output: &Output, files: &[&FileInfo]) -> Vec<Ext
         .collect();
     let mut seen = HashSet::new();
     let mut infos = Vec::new();
-
-    for file in files {
-        for detection in file.license_detections.iter().chain(
-            file.package_data
-                .iter()
-                .flat_map(|package_data| package_data.license_detections.iter())
-                .chain(
-                    file.package_data
-                        .iter()
-                        .flat_map(|package_data| package_data.other_license_detections.iter()),
-                ),
-        ) {
-            for detection_match in &detection.matches {
-                let expression = if detection_match.license_expression_spdx.is_empty() {
-                    &detection.license_expression_spdx
-                } else {
-                    &detection_match.license_expression_spdx
-                };
-
-                for license_id in spdx_ids_from_expression(expression) {
-                    if !license_id.starts_with("LicenseRef-") || !seen.insert(license_id.clone()) {
-                        continue;
-                    }
-
-                    let comment = spdx_license_comment(detection_match);
-                    let extracted_text = detection_match
-                        .matched_text
-                        .clone()
-                        .filter(|text| !text.is_empty())
-                        .unwrap_or_else(|| comment.clone());
-                    let name = license_reference_names
-                        .get(license_id.as_str())
-                        .copied()
-                        .unwrap_or(license_id.as_str())
-                        .to_string();
-
-                    infos.push(ExtractedLicenseInfo {
-                        license_id,
-                        name,
-                        extracted_text,
-                        comment,
-                    });
-                }
+    let mut declare = |symbols: &mut dyn Iterator<Item = SpdxSymbol<'_>>,
+                       detection_match: Option<&Match>| {
+        for symbol in symbols {
+            let license_id = exceptions.output_id(&symbol);
+            if !license_id.starts_with("LicenseRef-") || !seen.insert(license_id.to_string()) {
+                continue;
             }
+
+            let mut comment = detection_match
+                .map(spdx_license_comment)
+                .unwrap_or_else(|| "License text was not captured by this scan.".to_string());
+            let extracted_text = detection_match
+                .and_then(|detection_match| detection_match.matched_text.clone())
+                .filter(|text| !text.is_empty())
+                .unwrap_or_else(|| comment.clone());
+            let name_of = |id| license_reference_names.get(id).copied().unwrap_or(id);
+            let name = if let Some((license, exception)) = symbol.with_exception_ref {
+                comment = format!(
+                    "Stands for {license} WITH {exception}: SPDX 2.x only allows listed \
+                     exceptions after WITH. {comment}"
+                );
+                format!("{} WITH {}", name_of(license), name_of(exception))
+            } else {
+                if license_id != symbol.id {
+                    comment = format!(
+                        "License exception {} found without a license it applies to. {comment}",
+                        symbol.id
+                    );
+                }
+                name_of(symbol.id).to_string()
+            };
+
+            infos.push(ExtractedLicenseInfo {
+                license_id: license_id.into_owned(),
+                name,
+                extracted_text,
+                comment,
+            });
+        }
+    };
+
+    let detections = || {
+        files.iter().flat_map(|file| {
+            file.license_detections
+                .iter()
+                .chain(file.package_data.iter().flat_map(|package_data| {
+                    package_data
+                        .license_detections
+                        .iter()
+                        .chain(package_data.other_license_detections.iter())
+                }))
+        })
+    };
+    for detection in detections() {
+        for detection_match in &detection.matches {
+            declare(
+                &mut spdx_match_symbols(detection, detection_match, exceptions),
+                Some(detection_match),
+            );
+        }
+    }
+
+    // References that reach a license field without a match of their own.
+    for detection in detections() {
+        declare(&mut spdx_terms(&detection.license_expression_spdx), None);
+    }
+    for file in files {
+        if let Some(expression) = file.detected_license_expression_spdx() {
+            declare(&mut spdx_terms(&expression), None);
+        }
+    }
+    for plan in plans {
+        for expression in [
+            spdx_package_license_declared(plan.package),
+            spdx_package_license_concluded(plan.package),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            declare(&mut spdx_terms(&expression), None);
         }
     }
 
@@ -791,118 +849,170 @@ fn spdx_license_rdf_resource(license_id: &str, document_namespace: &str) -> Stri
     }
 }
 
-/// Split an SPDX expression into the individual *license* identifiers it names,
-/// for the id-list fields (`LicenseInfoInFile`, `PackageLicenseInfoFromFiles`)
-/// and single-id RDF resolution. The token immediately after `WITH` is a
-/// license *exception*, not a license id; it is only valid inside a `WITH`
-/// statement, so it is dropped here (the full `… WITH …` expression is still
-/// rendered verbatim in the `LicenseConcluded`/`LicenseDeclared` fields).
+struct SpdxSymbol<'a> {
+    id: &'a str,
+    start: usize,
+    follows_with: bool,
+    /// Both sides, when `id` spans a whole `license WITH LicenseRef-…` term.
+    with_exception_ref: Option<(&'a str, &'a str)>,
+}
+
+/// The license and exception symbols of an SPDX expression, in order.
+fn spdx_symbols(expression: &str) -> impl Iterator<Item = SpdxSymbol<'_>> {
+    // Keep underscores so LicenseRef- and SPDX ids that use them stay intact.
+    let is_id_char = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.' | '+' | '_');
+    let mut offset = 0;
+    let mut follows_with = false;
+    expression
+        .split_inclusive(move |ch| !is_id_char(ch))
+        .filter_map(move |piece| {
+            let start = offset;
+            offset += piece.len();
+            match piece.trim_end_matches(|ch| !is_id_char(ch)) {
+                "" | "AND" | "OR" => None,
+                "WITH" => {
+                    follows_with = true;
+                    None
+                }
+                id => Some(SpdxSymbol {
+                    id,
+                    start,
+                    follows_with: std::mem::take(&mut follows_with),
+                    with_exception_ref: None,
+                }),
+            }
+        })
+}
+
+/// [`spdx_symbols`], with each `license WITH LicenseRef-…` pair (invalid SPDX 2.x) as one term.
+fn spdx_terms(expression: &str) -> impl Iterator<Item = SpdxSymbol<'_>> {
+    let mut symbols = spdx_symbols(expression).peekable();
+    std::iter::from_fn(move || {
+        let mut term = symbols.next()?;
+        let license = term.id;
+        let license_end = term.start + license.len();
+        if let Some(exception) = symbols.next_if(|next| {
+            next.follows_with
+                && next.id.starts_with("LicenseRef-")
+                && expression[license_end..next.start].trim() == "WITH"
+        }) {
+            term.id = &expression[term.start..exception.start + exception.id.len()];
+            term.with_exception_ref = Some((license, exception.id));
+        }
+        Some(term)
+    })
+}
+
+/// The *license* identifiers an expression names, for the id-list fields. An
+/// exception after `WITH` is not a license and is not valid there.
 fn spdx_ids_from_expression(expression: &str) -> Vec<String> {
-    let mut ids = Vec::new();
-    let mut token = String::new();
-    let mut expect_exception = false;
-
-    let flush = |token: &mut String, ids: &mut Vec<String>, expect_exception: &mut bool| {
-        if token.is_empty() {
-            return;
-        }
-        match token.as_str() {
-            "AND" | "OR" => {}
-            "WITH" => *expect_exception = true,
-            // The symbol following `WITH` is an exception; consume it without
-            // emitting it as a standalone license id.
-            _ if *expect_exception => *expect_exception = false,
-            _ => ids.push(token.clone()),
-        }
-        token.clear();
-    };
-
-    for ch in expression.chars() {
-        // Keep underscores so LicenseRef- and SPDX ids that use them stay intact.
-        if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.' | '+' | '_') {
-            token.push(ch);
-        } else {
-            flush(&mut token, &mut ids, &mut expect_exception);
-        }
-    }
-    flush(&mut token, &mut ids, &mut expect_exception);
-
-    ids
+    spdx_symbols(expression)
+        .filter(|symbol| !symbol.follows_with)
+        .map(|symbol| symbol.id.to_string())
+        .collect()
 }
 
-fn non_empty(value: &str) -> Option<String> {
-    let trimmed = value.trim();
-    (!trimmed.is_empty()).then(|| trimmed.to_string())
+/// Which symbols are license exceptions: embedded license metadata, overridden by
+/// the scan's own license references (which cover custom datasets).
+struct SpdxExceptions {
+    embedded: &'static HashSet<String>,
+    referenced: HashMap<String, bool>,
 }
 
-/// Split an SPDX expression into its top-level operands and the `AND`/`OR`
-/// operators between them, respecting parenthesis depth (a `WITH` stays inside
-/// its operand).
-fn split_top_level_operands(expression: &str) -> (Vec<String>, Vec<String>) {
-    let mut operands = Vec::new();
-    let mut operators = Vec::new();
-    let mut depth: i32 = 0;
-    let mut current = String::new();
-    for token in expression.split_whitespace() {
-        if depth == 0 && (token == "AND" || token == "OR") {
-            operands.push(current.trim().to_string());
-            operators.push(token.to_string());
-            current.clear();
-            continue;
-        }
-        depth += token.matches('(').count() as i32 - token.matches(')').count() as i32;
-        if !current.is_empty() {
-            current.push(' ');
-        }
-        current.push_str(token);
+impl SpdxExceptions {
+    fn load(output: &Output) -> io::Result<Self> {
+        let embedded = embedded_spdx_exception_ids().map_err(io::Error::other)?;
+        let referenced = output
+            .license_references
+            .iter()
+            .map(|reference| {
+                (
+                    reference.spdx_license_key.to_ascii_lowercase(),
+                    reference.is_exception,
+                )
+            })
+            .collect();
+        Ok(Self {
+            embedded,
+            referenced,
+        })
     }
-    operands.push(current.trim().to_string());
-    (operands, operators)
+
+    fn contains(&self, id: &str) -> bool {
+        let id = id.to_ascii_lowercase();
+        self.referenced
+            .get(&id)
+            .copied()
+            .unwrap_or_else(|| self.embedded.contains(&id))
+    }
+
+    /// A lone exception match counts as attached when its detection only uses it after `WITH`.
+    fn resolve_in_detection<'a>(
+        &self,
+        mut symbol: SpdxSymbol<'a>,
+        detection_expression: &'a str,
+    ) -> Vec<SpdxSymbol<'a>> {
+        if symbol.follows_with || !self.contains(symbol.id) {
+            return vec![symbol];
+        }
+        let mut occurrences = spdx_symbols(detection_expression)
+            .filter(|other| other.id == symbol.id)
+            .peekable();
+        if occurrences.peek().is_none() || !occurrences.all(|other| other.follows_with) {
+            return vec![symbol];
+        }
+        if symbol.id.starts_with("LicenseRef-") {
+            return spdx_terms(detection_expression)
+                .filter(|term| {
+                    term.with_exception_ref
+                        .is_some_and(|(_, exception)| exception == symbol.id)
+                })
+                .collect();
+        }
+        symbol.follows_with = true;
+        vec![symbol]
+    }
+
+    /// Lone exceptions and `WITH LicenseRef-…` pairs become document-local license references.
+    fn output_id<'a>(&self, symbol: &SpdxSymbol<'a>) -> Cow<'a, str> {
+        if let Some((license, exception)) = symbol.with_exception_ref {
+            return Cow::Owned(format!(
+                "{WITH_EXCEPTION_REF_PREFIX}{}-WITH-{}",
+                spdx_ref_idstring(license),
+                spdx_ref_idstring(exception)
+            ));
+        }
+        if symbol.follows_with || !self.contains(symbol.id) {
+            return Cow::Borrowed(symbol.id);
+        }
+        Cow::Owned(format!(
+            "{UNATTACHED_EXCEPTION_REF_PREFIX}{}",
+            spdx_ref_idstring(symbol.id)
+        ))
+    }
+
+    fn render(&self, expression: &str) -> String {
+        let mut rendered = String::with_capacity(expression.len());
+        let mut copied = 0;
+        for symbol in spdx_terms(expression) {
+            if let Cow::Owned(replacement) = self.output_id(&symbol) {
+                rendered.push_str(&expression[copied..symbol.start]);
+                rendered.push_str(&replacement);
+                copied = symbol.start + symbol.id.len();
+            }
+        }
+        rendered.push_str(&expression[copied..]);
+        rendered
+    }
 }
 
-/// Remove exception operands that are not attached to a license via `WITH`.
-/// SPDX cannot represent a standalone or `AND`/`OR`-joined exception, so a
-/// detected floating exception (e.g. ScanCode's
-/// `LicenseRef-scancode-generic-exception`) is dropped from the expression,
-/// while a valid `license WITH exception` operand is kept intact. Returns
-/// `None` when nothing valid remains.
-fn strip_unattached_exceptions(expression: &str) -> Option<String> {
-    let (operands, operators) = split_top_level_operands(expression);
-    let cleaned: Vec<Option<String>> = operands
-        .iter()
-        .map(|operand| clean_spdx_operand(operand))
-        .collect();
-
-    let mut result = String::new();
-    for (index, operand) in cleaned.iter().enumerate() {
-        let Some(text) = operand else { continue };
-        if !result.is_empty() {
-            let operator = operators
-                .get(index.wrapping_sub(1))
-                .map(String::as_str)
-                .unwrap_or("AND");
-            result.push_str(&format!(" {operator} "));
-        }
-        result.push_str(text);
-    }
-    non_empty(&result)
-}
-
-/// Clean a single top-level operand: recurse into a parenthesized group, drop a
-/// bare exception symbol, or keep the operand (including a `license WITH
-/// exception`) unchanged.
-fn clean_spdx_operand(operand: &str) -> Option<String> {
-    let operand = operand.trim();
-    if let Some(inner) = operand.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
-        return strip_unattached_exceptions(inner.trim()).map(|cleaned| format!("({cleaned})"));
-    }
-    // A bare, unattached exception (single token, no `WITH`) cannot stand in an
-    // SPDX expression, so drop it. `license WITH exception` contains a space and
-    // is kept.
-    if !operand.contains(' ') && is_spdx_exception(operand) {
-        return None;
-    }
-    Some(operand.to_string())
+/// An id as part of a `LicenseRef-` idstring; only ScanCode refs drop the prefix, keeping others distinct.
+fn spdx_ref_idstring(id: &str) -> String {
+    id.strip_prefix("LicenseRef-")
+        .filter(|key| key.starts_with("scancode-"))
+        .unwrap_or(id)
+        .replace('+', "-or-later")
+        .replace('_', "-")
 }
 
 fn spdx_creator() -> String {
@@ -1223,7 +1333,7 @@ mod tests {
 
         let schema_file = crate::output_schema::OutputFileInfo::from(&file);
         assert_eq!(
-            spdx_file_license_info(&schema_file),
+            spdx_file_license_info(&schema_file, &test_exceptions()),
             vec!["MIT".to_string()]
         );
     }
@@ -1368,14 +1478,17 @@ mod tests {
 
         let schema_file = crate::output_schema::OutputFileInfo::from(&file);
         assert_eq!(
-            spdx_file_license_concluded(&schema_file),
+            spdx_file_license_concluded(&schema_file, &test_exceptions()),
             Some("MIT".to_string())
         );
 
         let mut undetected = file;
         undetected.license_detections = vec![];
         let schema_undetected = crate::output_schema::OutputFileInfo::from(&undetected);
-        assert_eq!(spdx_file_license_concluded(&schema_undetected), None);
+        assert_eq!(
+            spdx_file_license_concluded(&schema_undetected, &test_exceptions()),
+            None
+        );
     }
 
     #[test]
@@ -1397,34 +1510,138 @@ mod tests {
         );
     }
 
+    fn test_exceptions() -> SpdxExceptions {
+        SpdxExceptions {
+            embedded: embedded_spdx_exception_ids().expect("embedded artifact should load"),
+            referenced: HashMap::new(),
+        }
+    }
+
     #[test]
-    fn strip_unattached_exceptions_drops_floating_exceptions_but_keeps_with() {
-        // Floating exception joined with AND is dropped; the licenses stay.
+    fn lone_exceptions_become_document_local_license_refs() {
+        let exceptions = test_exceptions();
         assert_eq!(
-            strip_unattached_exceptions(
-                "MIT AND Unlicense AND LicenseRef-scancode-generic-exception"
+            exceptions.render("MIT AND LicenseRef-scancode-commons-clause"),
+            "MIT AND LicenseRef-provenant-unattached-scancode-commons-clause"
+        );
+        assert_eq!(
+            exceptions.render("(Classpath-exception-2.0 OR MIT) AND Linux-syscall-note"),
+            "(LicenseRef-provenant-unattached-Classpath-exception-2.0 OR MIT) AND \
+             LicenseRef-provenant-unattached-Linux-syscall-note"
+        );
+    }
+
+    #[test]
+    fn attached_exceptions_and_exception_named_licenses_are_unchanged() {
+        let exceptions = test_exceptions();
+        for expression in [
+            "Apache-2.0 WITH LLVM-exception",
+            "(GPL-2.0-only WITH Classpath-exception-2.0) OR MIT",
+            "MPL-2.0-no-copyleft-exception OR MIT",
+            "CAL-1.0-Combined-Work-Exception",
+            "LicenseRef-scancode-librato-exception",
+        ] {
+            assert_eq!(exceptions.render(expression), expression);
+        }
+    }
+
+    #[test]
+    fn a_license_ref_exception_after_with_becomes_one_license_ref_with_its_license() {
+        let exceptions = test_exceptions();
+        assert_eq!(
+            exceptions.render(
+                "(GPL-2.0-only WITH LicenseRef-scancode-generic-exception) OR \
+                 Apache-2.0 WITH LicenseRef-scancode-commons-clause"
             ),
-            Some("MIT AND Unlicense".to_string())
-        );
-        // A standalone exception leaves nothing valid.
-        assert_eq!(
-            strip_unattached_exceptions("LicenseRef-scancode-generic-exception"),
-            None
-        );
-        // A validly-attached `WITH` exception is preserved, at top level and in
-        // a parenthesized group.
-        assert_eq!(
-            strip_unattached_exceptions("Apache-2.0 WITH LLVM-exception"),
-            Some("Apache-2.0 WITH LLVM-exception".to_string())
+            "(LicenseRef-provenant-GPL-2.0-only-WITH-scancode-generic-exception) OR \
+             LicenseRef-provenant-Apache-2.0-WITH-scancode-commons-clause"
         );
         assert_eq!(
-            strip_unattached_exceptions("(GPL-2.0-only WITH Classpath-exception-2.0) OR MIT"),
-            Some("(GPL-2.0-only WITH Classpath-exception-2.0) OR MIT".to_string())
+            exceptions.render("GPL-2.0+ WITH LicenseRef-scancode-generic-exception"),
+            "LicenseRef-provenant-GPL-2.0-or-later-WITH-scancode-generic-exception"
         );
-        // Plain expressions are untouched.
+        // A compound left side is not one license, so there is no pair to fold.
+        let compound = "(GPL-2.0-only OR MIT) WITH LicenseRef-scancode-generic-exception";
+        assert_eq!(exceptions.render(compound), compound);
+    }
+
+    fn listed_match_ids(detection_expression: &str, matches: &[&str]) -> Vec<String> {
+        let spdx_match = |expression: &&str| crate::models::Match {
+            license_expression: String::new(),
+            license_expression_spdx: expression.to_string(),
+            from_file: None,
+            start_line: LineNumber::ONE,
+            end_line: LineNumber::ONE,
+            matcher: MatcherKind::Aho,
+            score: MatchScore::MAX,
+            matched_length: None,
+            match_coverage: None,
+            rule_relevance: None,
+            rule_identifier: String::new(),
+            rule_url: None,
+            matched_text: None,
+            referenced_filenames: None,
+            matched_text_diagnostics: None,
+        };
+        let detection = OutputLicenseDetection::from(&LicenseDetection {
+            license_expression: String::new(),
+            license_expression_spdx: detection_expression.to_string(),
+            matches: matches.iter().map(spdx_match).collect(),
+            detection_log: vec![],
+            identifier: String::new(),
+        });
+        let exceptions = test_exceptions();
+
+        detection
+            .matches
+            .iter()
+            .flat_map(|detection_match| {
+                spdx_match_symbols(&detection, detection_match, &exceptions)
+            })
+            .filter(|symbol| !symbol.follows_with)
+            .map(|symbol| exceptions.output_id(&symbol).into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn exception_match_inside_a_with_detection_is_not_listed_as_a_license() {
         assert_eq!(
-            strip_unattached_exceptions("MIT OR Apache-2.0"),
-            Some("MIT OR Apache-2.0".to_string())
+            listed_match_ids(
+                "GPL-2.0-only WITH Classpath-exception-2.0",
+                &["GPL-2.0-only", "Classpath-exception-2.0"],
+            ),
+            vec!["GPL-2.0-only"]
+        );
+        assert_eq!(
+            listed_match_ids(
+                "GPL-2.0-only WITH LicenseRef-scancode-generic-exception",
+                &["GPL-2.0-only", "LicenseRef-scancode-generic-exception"],
+            ),
+            vec![
+                "GPL-2.0-only",
+                "LicenseRef-provenant-GPL-2.0-only-WITH-scancode-generic-exception"
+            ]
+        );
+    }
+
+    #[test]
+    fn scan_license_references_override_embedded_exception_metadata() {
+        let mut exceptions = test_exceptions();
+        exceptions
+            .referenced
+            .insert("licenseref-acme-addendum".to_string(), true);
+        assert_eq!(
+            exceptions.render("MIT AND LicenseRef-acme-addendum"),
+            "MIT AND LicenseRef-provenant-unattached-LicenseRef-acme-addendum"
+        );
+    }
+
+    #[test]
+    fn licenses_differing_only_by_the_license_ref_prefix_get_distinct_ids() {
+        let exceptions = test_exceptions();
+        assert_ne!(
+            exceptions.render("MIT WITH LicenseRef-acme-exception"),
+            exceptions.render("LicenseRef-MIT WITH LicenseRef-acme-exception")
         );
     }
 
@@ -1439,6 +1656,10 @@ mod tests {
         // this writer doesn't build, so it honestly reports NOASSERTION.
         assert_eq!(
             spdx_rdf_license_resource(Some("MIT AND Apache-2.0"), ns),
+            "http://spdx.org/rdf/terms#noassertion"
+        );
+        assert_eq!(
+            spdx_rdf_license_resource(Some("GPL-2.0-only WITH Classpath-exception-2.0"), ns),
             "http://spdx.org/rdf/terms#noassertion"
         );
         assert_eq!(
