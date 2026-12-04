@@ -9,6 +9,7 @@ Rust now intentionally differs from or improves on released Python ScanCode Carg
 3. closes parser parity gaps around lowercase Cargo filenames and missing manifest fields like `readme` and `publish`
 4. links manifest-declared files such as `readme` and `license-file` through explicit Cargo `file_references`
 5. preserves per-dependency Cargo.lock provenance such as `source` and checksums
+6. identifies renamed dependencies by their real crate name instead of the local alias
 
 ## Reference limitation
 
@@ -40,6 +41,21 @@ The Python reference covers the main Cargo surfaces, but package-wide file owner
 
 - Cargo.toml now emits `file_references` for string-valued `license-file` and `readme` entries.
 - These references are deduplicated and serialized as regular package file references, which makes downstream file-to-package linkage more useful without changing the underlying metadata fields.
+
+### Renamed dependencies
+
+- A dependency declared with `package = "..."` gets its purl from that crate name, with the local table key kept in dependency `extra_data.alias`.
+- `{ workspace = true }` dependencies match `[workspace.dependencies]` by their local key, then take the root entry's version and any rename.
+
+### Workspace inheritance
+
+- A `[workspace]` manifest resolves what it inherits from itself, including single-package workspaces that declare no `members`.
+- Inherited dependencies take `version`, `git`, `branch`, `tag`, `rev`, `registry`, and `path` from the root entry, with `path` rewritten relative to the member.
+- `features` are additive, and a member's `default-features` can only turn default features back on.
+
+### Exact version pinning
+
+- A manifest dependency is `is_pinned` only for a single exact requirement on a full version, such as `=1.2.3`. A bare `1.2.3` is a caret range in Cargo. ScanCode leaves every manifest dependency unpinned.
 
 ### Lockfile provenance
 

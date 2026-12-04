@@ -643,6 +643,92 @@ exclude = { workspace = true }
     }
 
     #[test]
+    fn test_only_exact_requirements_are_pinned() {
+        for (requirement, pinned) in [
+            ("=1.2.3", true),
+            ("= 1.2.3", true),
+            ("=1.2.3-alpha.1+build.5", true),
+            ("1.2.3", false),
+            ("^1.2.3", false),
+            ("~1.2.3", false),
+            ("=1.2", false),
+            ("=1.2.*", false),
+            ("=1.2.3, <2", false),
+            ("=1.2.3-rc.1, <2", false),
+            (">=1.2.3", false),
+            ("*", false),
+            ("", false),
+        ] {
+            let (_dir, path) =
+                create_temp_cargo_toml(&format!("[dependencies]\ndemo = \"{requirement}\"\n"));
+            let package_data = CargoParser::extract_first_package(&path);
+            assert_eq!(
+                package_data.dependencies[0].is_pinned,
+                Some(pinned),
+                "{requirement}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_renamed_dependencies_use_the_package_name_in_the_purl() {
+        let package_data = CargoParser::extract_first_package(&PathBuf::from(
+            "testdata/cargo/renamed-deps/Cargo.toml",
+        ));
+
+        for (purl, alias) in [
+            ("pkg:cargo/regex", Some("my_regex")),
+            ("pkg:cargo/realgit", Some("my_git")),
+            ("pkg:cargo/anyhow", Some("table_alias")),
+            ("pkg:cargo/serde", Some("dev_alias")),
+            ("pkg:cargo/cc", Some("build_alias")),
+            ("pkg:cargo/libc", Some("unix_alias")),
+            ("pkg:cargo/same_name", None),
+        ] {
+            let dep = package_data
+                .dependencies
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl))
+                .unwrap_or_else(|| panic!("missing {purl}"));
+            let extra_data = dep.extra_data.as_ref().expect("extra_data");
+            assert_eq!(
+                extra_data.get("alias").and_then(|value| value.as_str()),
+                alias,
+                "{purl}"
+            );
+        }
+        assert_eq!(package_data.dependencies.len(), 7);
+    }
+
+    #[test]
+    fn test_workspace_inherited_dependency_ignores_member_level_rename() {
+        let content = r#"
+[package]
+name = "member"
+version = "0.1.0"
+
+[dependencies]
+blank = { version = "1", package = "" }
+shared = { workspace = true, package = "ignored", alias = "ignored" }
+"#;
+
+        let (_temp_file, cargo_path) = create_temp_cargo_toml(content);
+        let package_data = CargoParser::extract_first_package(&cargo_path);
+
+        let purls: Vec<_> = package_data
+            .dependencies
+            .iter()
+            .filter_map(|dep| dep.purl.as_deref())
+            .collect();
+        assert_eq!(purls, vec!["pkg:cargo/blank", "pkg:cargo/shared"]);
+        assert!(package_data.dependencies.iter().all(|dep| {
+            dep.extra_data
+                .as_ref()
+                .is_none_or(|data| !data.contains_key("alias"))
+        }));
+    }
+
+    #[test]
     fn test_extract_manifest_file_references() {
         let content = r#"
 [package]

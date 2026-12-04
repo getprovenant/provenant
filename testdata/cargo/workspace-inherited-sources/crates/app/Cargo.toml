@@ -1,0 +1,11 @@
+[package]
+name = "app"
+version = "0.1.0"
+
+[dependencies]
+exact.workspace = true
+caret.workspace = true
+remote.workspace = true
+util = { workspace = true, features = ["b", "a"], optional = true }
+lean = { workspace = true, default-features = true }
+full = { workspace = true, default-features = false, package = "ignored" }

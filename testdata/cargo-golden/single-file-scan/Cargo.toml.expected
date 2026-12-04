@@ -58,7 +58,7 @@
         "scope": "dev-dependencies",
         "is_runtime": false,
         "is_optional": false,
-        "is_pinned": true,
+        "is_pinned": false,
         "is_direct": true
       },
       {
@@ -67,7 +67,7 @@
         "scope": "dev-dependencies",
         "is_runtime": false,
         "is_optional": false,
-        "is_pinned": true,
+        "is_pinned": false,
         "is_direct": true,
         "extra_data": {
           "version": "0.5.1",
