@@ -340,7 +340,7 @@ fn read_field(line: &str, lines: &[Line], i: &mut usize, data: &mut OpamData) {
         "name" => data.name = parse_string(lines, i, &value),
         "version" => data.version = parse_string(lines, i, &value),
         "synopsis" => data.synopsis = parse_string(lines, i, &value),
-        "description" => data.description = parse_description_field(lines, i, &value),
+        "description" => data.description = parse_string(lines, i, &value),
         "homepage" => data.homepage = parse_string(lines, i, &value),
         "dev-repo" => data.dev_repo = parse_string(lines, i, &value),
         "bug-reports" => data.bug_reports = parse_string(lines, i, &value),
@@ -495,87 +495,6 @@ fn clean_value(value: &str) -> Option<String> {
         None
     } else {
         Some(truncate_field(cleaned.to_string()))
-    }
-}
-
-/// Parse an OPAM description field.
-///
-/// OPAM descriptions can be encoded as an inline quoted string, a quoted string
-/// on the following line, or a triple-quoted multiline string.
-fn parse_description_field(lines: &[Line], i: &mut usize, first_value: &str) -> Option<String> {
-    let trimmed = first_value.trim();
-
-    if trimmed.is_empty() {
-        let next_trimmed = lines.get(*i + 1)?.text.trim();
-
-        if next_trimmed.starts_with("\"\"\"") {
-            *i += 1;
-            return parse_triple_quoted_string(lines, i, next_trimmed);
-        }
-
-        if next_trimmed.starts_with('"') {
-            *i += 1;
-            return clean_value(next_trimmed);
-        }
-
-        return None;
-    }
-
-    if trimmed.starts_with("\"\"\"") {
-        return parse_triple_quoted_string(lines, i, trimmed);
-    }
-
-    clean_value(trimmed)
-}
-
-/// Parse a multiline string enclosed in triple quotes.
-fn parse_triple_quoted_string(lines: &[Line], i: &mut usize, first_value: &str) -> Option<String> {
-    let mut result = String::new();
-    let mut iteration_count: usize = 0;
-
-    let first_content = first_value.trim().trim_start_matches("\"\"\"");
-    if let Some(end_index) = first_content.find("\"\"\"") {
-        let cleaned = first_content[..end_index].trim();
-        return (!cleaned.is_empty()).then(|| truncate_field(cleaned.to_string()));
-    }
-
-    if !first_content.trim().is_empty() {
-        result.push_str(first_content.trim());
-    }
-
-    *i += 1;
-    while *i < lines.len() {
-        iteration_count += 1;
-        if iteration_count > MAX_ITERATION_COUNT {
-            warn!("parse_multiline_string: exceeded MAX_ITERATION_COUNT, breaking");
-            break;
-        }
-        let line = lines[*i].text.trim();
-
-        if let Some(end_index) = line.find("\"\"\"") {
-            let before_end = line[..end_index].trim();
-            if !before_end.is_empty() {
-                if !result.is_empty() {
-                    result.push(' ');
-                }
-                result.push_str(before_end);
-            }
-            break;
-        }
-
-        let content = line.trim_matches('"').trim();
-        if !result.is_empty() {
-            result.push(' ');
-        }
-        result.push_str(content);
-        *i += 1;
-    }
-
-    let cleaned = result.trim().to_string();
-    if cleaned.is_empty() {
-        None
-    } else {
-        Some(truncate_field(cleaned))
     }
 }
 
@@ -1724,6 +1643,25 @@ dev-repo: "git+https://github.com/ocaml/dune.git"
             package.dependencies[2].extracted_requirement.as_deref(),
             Some("with-doc")
         );
+    }
+
+    #[test]
+    fn test_parse_opam_reads_multiline_quoted_description_in_full() {
+        for description in [
+            "description: \"\nSaid \\\"hi\\\"\nto all.\n\"",
+            "description: \"Said \\\"hi\\\"\nto all.\"",
+            "description:\n  \"Said \\\"hi\\\"\n  to all.\"",
+            "description: \"\"\"\nSaid \"hi\"\nto all.\n\"\"\"",
+        ] {
+            let package = parse_opam(&format!("{description}\nversion: \"1\"\n"), None);
+
+            assert_eq!(
+                package.description.as_deref(),
+                Some("Said \"hi\" to all."),
+                "{description}"
+            );
+            assert_eq!(package.version.as_deref(), Some("1"));
+        }
     }
 
     #[test]
