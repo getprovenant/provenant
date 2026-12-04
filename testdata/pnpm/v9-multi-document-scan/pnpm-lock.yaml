@@ -1,0 +1,103 @@
+---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 10.0.0
+        version: 10.0.0
+
+packages:
+
+  pnpm@10.0.0: {}
+
+snapshots:
+
+  pnpm@10.0.0: {}
+
+---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      '@scope/widget':
+        specifier: 1.0.0
+        version: 1.0.0(react@18.2.0)
+      ci-info:
+        specifier: github:watson/ci-info#f43f6a1
+        version: https://codeload.github.com/watson/ci-info/tar.gz/f43f6a1
+      local-lib:
+        specifier: file:./local-lib
+        version: file:local-lib(react@18.2.0)
+      react-dom:
+        specifier: 18.2.0
+        version: 18.2.0(react@18.2.0)
+    optionalDependencies:
+      native-addon:
+        specifier: 1.0.0
+        version: 1.0.0
+    devDependencies:
+      build-tool:
+        specifier: 1.0.0
+        version: 1.0.0(react@18.2.0)
+
+packages:
+
+  '@scope/widget@1.0.0':
+    peerDependencies:
+      react: ^17.0.0 || ^18.2.0
+
+  build-tool@1.0.0: {}
+
+  ci-info@https://codeload.github.com/watson/ci-info/tar.gz/f43f6a1:
+    resolution: {tarball: https://codeload.github.com/watson/ci-info/tar.gz/f43f6a1}
+    version: 2.0.0
+
+  local-lib@file:local-lib:
+    resolution: {directory: local-lib, type: directory}
+
+  native-addon@1.0.0: {}
+
+  react-dom@18.2.0: {}
+
+  react@18.2.0: {}
+
+  scheduler@0.23.0: {}
+
+  tool-child@2.0.0: {}
+
+snapshots:
+
+  '@scope/widget@1.0.0(react@18.2.0)':
+    dependencies:
+      react: 18.2.0
+
+  build-tool@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+      tool-child: 2.0.0
+
+  ci-info@https://codeload.github.com/watson/ci-info/tar.gz/f43f6a1: {}
+
+  local-lib@file:local-lib(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+
+  native-addon@1.0.0:
+    optional: true
+
+  react-dom@18.2.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+      scheduler: 0.23.0
+
+  react@18.2.0: {}
+
+  scheduler@0.23.0: {}
+
+  tool-child@2.0.0: {}

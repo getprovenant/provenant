@@ -677,4 +677,84 @@ snapshots:
         assert_eq!(declared.scope.as_deref(), Some("dependencies"));
         assert_eq!(declared.is_runtime, Some(true));
     }
+
+    #[test]
+    fn test_pnpm_v9_multi_document_scan_reports_classified_project_dependencies() {
+        let (files, result) = scan_and_assemble(Path::new("testdata/pnpm/v9-multi-document-scan"));
+
+        let lockfile = files
+            .iter()
+            .find(|file| file.path.ends_with("/pnpm-lock.yaml"))
+            .expect("pnpm-lock.yaml should be scanned");
+        assert!(
+            lockfile.scan_diagnostics.is_empty(),
+            "{:?}",
+            lockfile.scan_diagnostics
+        );
+
+        let locked: Vec<_> = result
+            .dependencies
+            .iter()
+            .filter(|dep| dep.datasource_id == DatasourceId::PnpmLockYaml)
+            .collect();
+        assert_eq!(locked.len(), 9);
+
+        let find = |purl: &str| {
+            *locked
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl))
+                .unwrap_or_else(|| panic!("expected dependency {purl}"))
+        };
+
+        for purl in [
+            "pkg:npm/react-dom@18.2.0",
+            "pkg:npm/react@18.2.0",
+            "pkg:npm/scheduler@0.23.0",
+            "pkg:npm/ci-info@2.0.0",
+            "pkg:npm/local-lib",
+        ] {
+            assert_eq!(find(purl).is_runtime, Some(true), "{purl}");
+        }
+        for purl in ["pkg:npm/build-tool@1.0.0", "pkg:npm/tool-child@2.0.0"] {
+            assert_eq!(find(purl).is_runtime, Some(false), "{purl}");
+            assert_eq!(find(purl).scope.as_deref(), Some("dev"), "{purl}");
+        }
+
+        let optional = find("pkg:npm/native-addon@1.0.0");
+        assert_eq!(optional.is_optional, Some(true));
+        assert_eq!(optional.scope.as_deref(), Some("optional"));
+
+        let widget = find("pkg:npm/%40scope/widget@1.0.0")
+            .resolved_package
+            .as_ref()
+            .expect("widget should be resolved");
+        assert_eq!(widget.namespace, "@scope");
+        let edges: Vec<_> = widget
+            .dependencies
+            .iter()
+            .map(|dep| (dep.purl.as_deref(), dep.is_pinned))
+            .collect();
+        assert_eq!(
+            edges,
+            [
+                (Some("pkg:npm/react"), Some(false)),
+                (Some("pkg:npm/react@18.2.0"), Some(true)),
+            ]
+        );
+
+        let tarball = find("pkg:npm/ci-info@2.0.0");
+        assert_eq!(
+            tarball
+                .resolved_package
+                .as_ref()
+                .and_then(|package| package.download_url.as_deref()),
+            Some("https://codeload.github.com/watson/ci-info/tar.gz/f43f6a1")
+        );
+        let directory = find("pkg:npm/local-lib");
+        assert_eq!(
+            directory.extracted_requirement.as_deref(),
+            Some("file:local-lib")
+        );
+        assert_eq!(directory.is_pinned, Some(false));
+    }
 }
