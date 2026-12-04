@@ -26,6 +26,14 @@ PackageLicenseInfoFromFiles: MIT
 PackageLicenseDeclared: MIT
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:npm/widget-mit@1.0.0
+## File Information
+FileName: ./widget-mit/package.json
+SPDXID: SPDXRef-1
+FileChecksum: SHA1: 1111111111111111111111111111111111111111
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: widget-other
 SPDXID: SPDXRef-Package-2
@@ -39,13 +47,6 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:npm/widget-other@1.0.0
 ## File Information
-FileName: ./widget-mit/package.json
-SPDXID: SPDXRef-1
-FileChecksum: SHA1: 1111111111111111111111111111111111111111
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: NONE
-
 FileName: ./widget-other/package.json
 SPDXID: SPDXRef-2
 FileChecksum: SHA1: 2222222222222222222222222222222222222222

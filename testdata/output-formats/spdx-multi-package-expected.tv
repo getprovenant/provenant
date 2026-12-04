@@ -26,6 +26,21 @@ PackageLicenseInfoFromFiles: MIT
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: Copyright 2024 Widget A Contributors
 ExternalRef: PACKAGE-MANAGER purl pkg:npm/widget-a@1.0.0
+## File Information
+FileName: ./packages/widget-a/package.json
+SPDXID: SPDXRef-2
+FileChecksum: SHA1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright 2024 Widget A Contributors
+
+FileName: ./packages/widget-a/src/index.js
+SPDXID: SPDXRef-3
+FileChecksum: SHA1: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: widget-b
 SPDXID: SPDXRef-Package-2
@@ -38,6 +53,21 @@ PackageLicenseInfoFromFiles: Apache-2.0
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: Copyright 2024 Widget B Contributors
 ExternalRef: PACKAGE-MANAGER purl pkg:npm/widget-b@2.0.0
+## File Information
+FileName: ./packages/widget-b/package.json
+SPDXID: SPDXRef-4
+FileChecksum: SHA1: cccccccccccccccccccccccccccccccccccccccc
+LicenseConcluded: Apache-2.0
+LicenseInfoInFile: Apache-2.0
+FileCopyrightText: Copyright 2024 Widget B Contributors
+
+FileName: ./packages/widget-b/src/index.js
+SPDXID: SPDXRef-5
+FileChecksum: SHA1: dddddddddddddddddddddddddddddddddddddddd
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: workspace
 SPDXID: SPDXRef-Package-unassigned
@@ -55,34 +85,6 @@ FileChecksum: SHA1: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: Copyright 2024 Umbrella Maintainers
-
-FileName: ./packages/widget-a/package.json
-SPDXID: SPDXRef-2
-FileChecksum: SHA1: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright 2024 Widget A Contributors
-
-FileName: ./packages/widget-a/src/index.js
-SPDXID: SPDXRef-3
-FileChecksum: SHA1: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./packages/widget-b/package.json
-SPDXID: SPDXRef-4
-FileChecksum: SHA1: cccccccccccccccccccccccccccccccccccccccc
-LicenseConcluded: Apache-2.0
-LicenseInfoInFile: Apache-2.0
-FileCopyrightText: Copyright 2024 Widget B Contributors
-
-FileName: ./packages/widget-b/src/index.js
-SPDXID: SPDXRef-5
-FileChecksum: SHA1: dddddddddddddddddddddddddddddddddddddddd
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
 
 ## Relationships
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-Package-1
