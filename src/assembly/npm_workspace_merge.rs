@@ -844,13 +844,21 @@ fn resolve_workspace_requirement(
         // workspace:>= → >=1.2.3
         if op == '^' || op == '~' || op == '>' || op == '<' || op == '=' {
             Some(format!("{}{}", workspace_spec, version))
-        } else {
+        } else if is_explicit_version(workspace_spec) {
             // workspace:1.2.3 → use as-is
             Some(workspace_spec.to_string())
+        } else {
+            // Anything else locates a member by path, so it is not a version requirement.
+            None
         }
     } else {
         Some(version.clone())
     }
+}
+
+fn is_explicit_version(spec: &str) -> bool {
+    let major = spec.split('.').next().unwrap_or_default();
+    !major.is_empty() && major.bytes().all(|byte| byte.is_ascii_digit()) && !spec.contains('/')
 }
 
 fn extract_package_name_from_purl(purl: &str) -> Option<String> {
@@ -963,6 +971,18 @@ mod tests {
 
         let purl = Some("pkg:npm/my-package@1.2.3".to_string());
 
+        for path in [
+            "workspace:packages/foo",
+            "workspace:lib",
+            "workspace:2fa",
+            "workspace:.",
+        ] {
+            assert_eq!(resolve_workspace_requirement(path, &purl, &versions), None);
+        }
+        assert_eq!(
+            resolve_workspace_requirement("workspace:2.0.0", &purl, &versions),
+            Some("2.0.0".to_string())
+        );
         assert_eq!(
             resolve_workspace_requirement("workspace:*", &purl, &versions),
             Some("1.2.3".to_string())

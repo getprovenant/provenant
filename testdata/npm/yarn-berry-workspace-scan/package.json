@@ -1,0 +1,13 @@
+{
+  "name": "berry-root",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "dependencies": {
+    "@berry/lib": "workspace:packages/lib",
+    "left-pad": "patch:left-pad@npm%3A1.3.0#./left-pad.patch",
+    "string-width-cjs": "npm:string-width@^4.2.0"
+  }
+}

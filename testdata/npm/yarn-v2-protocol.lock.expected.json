@@ -4,8 +4,8 @@
     "parties": [],
     "dependencies": [
       {
-        "purl": "pkg:npm/lodash@patch:lodash%40npm%253A4.17.21%23~builtin%3Ccompat/lodash%3E",
-        "extracted_requirement": "patch:lodash@npm%3A4.17.21#~builtin<compat/lodash>",
+        "purl": "pkg:npm/lodash@4.17.21",
+        "extracted_requirement": "4.17.21",
         "scope": "dependencies",
         "is_runtime": true,
         "is_optional": false,
@@ -14,9 +14,8 @@
         "resolved_package": {
           "type": "npm",
           "name": "lodash",
-          "version": "patch:lodash@npm%3A4.17.21#~builtin<compat/lodash>",
+          "version": "4.17.21",
           "primary_language": "JavaScript",
-          "sha512": "af41feee02385041697bb64e9926a6436810e80f3132df2b099c15f7f0a40b37a717eff2f8cbbf91b60cc5e704be9549c4af08036935e63f7a66e79b56513286",
           "is_virtual": true,
           "dependencies": [],
           "datasource_id": "yarn_lock_v2"
