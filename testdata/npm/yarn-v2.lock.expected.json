@@ -66,7 +66,7 @@
           "sha1": null,
           "md5": null,
           "sha256": null,
-          "sha512": "034e57fcb5f944d5fb0ef55be1b212dd88e23d1a50aaffda874cb94e8f4bfa633a66f108f26e81a7cce287cd2b349aa88c97d2023135c8879495326db37a7feb",
+          "sha512": null,
           "bug_tracking_url": null,
           "code_view_url": null,
           "vcs_url": null,
@@ -85,6 +85,7 @@
           "is_private": false,
           "is_virtual": true,
           "extra_data": {
+            "checksum": "034e57fcb5f944d5fb0ef55be1b212dd88e23d1a50aaffda874cb94e8f4bfa633a66f108f26e81a7cce287cd2b349aa88c97d2023135c8879495326db37a7feb",
             "linkType": "hard",
             "resolution": "@actions/core@npm:1.2.6",
             "languageName": "node"
@@ -126,7 +127,7 @@
           "sha1": null,
           "md5": null,
           "sha256": null,
-          "sha512": "a2f9d52e2f866c4c6e5c4fdb4e64820ebbc6acb2aeaeac3e4d97cee16054684f015f253a6f036a2065729a520e595da085cf476501d3bc279d50ffc0dc891641",
+          "sha512": null,
           "bug_tracking_url": null,
           "code_view_url": null,
           "vcs_url": null,
@@ -145,6 +146,7 @@
           "is_private": false,
           "is_virtual": true,
           "extra_data": {
+            "checksum": "a2f9d52e2f866c4c6e5c4fdb4e64820ebbc6acb2aeaeac3e4d97cee16054684f015f253a6f036a2065729a520e595da085cf476501d3bc279d50ffc0dc891641",
             "bin": {
               "babel": "./bin/babel.js",
               "babel-external-helpers": "./bin/babel-external-helpers.js"
@@ -160,18 +162,18 @@
           },
           "dependencies": [
             {
-              "purl": "pkg:npm/chokidar@%5E2.1.8",
+              "purl": "pkg:npm/chokidar",
               "extracted_requirement": "^2.1.8",
               "scope": "dependencies",
               "is_runtime": null,
-              "is_optional": null,
+              "is_optional": true,
               "is_pinned": false,
               "is_direct": false,
               "resolved_package": null,
               "extra_data": null
             },
             {
-              "purl": "pkg:npm/source-map@%5E0.5.0",
+              "purl": "pkg:npm/source-map",
               "extracted_requirement": "^0.5.0",
               "scope": "dependencies",
               "is_runtime": null,
@@ -182,7 +184,7 @@
               "extra_data": null
             },
             {
-              "purl": "pkg:npm/%40babel/core@%5E7.0.0-0",
+              "purl": "pkg:npm/%40babel/core",
               "extracted_requirement": "^7.0.0-0",
               "scope": "peerDependencies",
               "is_runtime": null,
