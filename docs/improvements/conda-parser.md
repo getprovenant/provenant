@@ -31,8 +31,8 @@ Rust now intentionally differs from or improves on current Python ScanCode Conda
 
 ### Channel namespace vs repository URL disambiguation
 
-- Symbolic channel prefixes like `conda-forge::numpy` continue to become Conda PURL namespace.
-- URL-like channel prefixes such as `https://...::flask=1.0.2` are no longer treated as namespace.
+- Symbolic channel prefixes like `conda-forge::numpy` become the Conda PURL `channel` qualifier.
+- URL-like channel prefixes such as `https://...::flask=1.0.2` are not treated as a symbolic channel.
 - Instead, URL-like prefixes are preserved in dependency `extra_data.channel_url`, while symbolic prefixes are preserved in `extra_data.channel`.
 
 ### Environment dependency classification
@@ -40,6 +40,15 @@ Rust now intentionally differs from or improves on current Python ScanCode Conda
 - Top-level string entries under `dependencies:` in `environment.yml` / `conda.yaml` are now treated as Conda package specs by default.
 - Only entries explicitly nested under a `pip:` subsection are classified as PyPI dependencies.
 - This avoids misclassifying ordinary Conda environment entries such as `numpy`, `pandas>=2`, or `magma-cuda101` as `pkg:pypi/...` simply because they are also valid Python-style requirement strings.
+
+### Match specs in recipes and environment files
+
+- `meta.yaml`, `recipe.yaml`, and `environment.yml` requirements share one static reading of name, version, and build string.
+- An exact pin such as `==1.16.0`, `=1.19.2=py38h54f3933_0`, or `zlib 1.3.1 hb9d3cd8_2` puts the version in the PURL and the build string in its `build` qualifier.
+- A single `=` with a literal version is also treated as a pin, although Conda itself can match it as a prefix.
+- Ranges, wildcards, alternatives, and bare `name version` entries stay unversioned and unpinned, with the declared text kept in `extracted_requirement`.
+- A declared build string is kept in `extra_data.build_string`, also when the version is a range or wildcard (`libblas=*=*openblas`). Build globs and builds without an exact version are left out of the PURL.
+- Entries in the `pip:` subsection are pinned only by a single `==` or `===` clause without a wildcard; wildcards, clause lists, and URL references stay unversioned and unpinned.
 
 ### Environment filename alias parity
 

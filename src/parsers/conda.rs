@@ -125,28 +125,94 @@ fn extract_jinja_statement(trimmed_line: &str) -> Option<&str> {
     Some(trimmed_line[2..end].trim())
 }
 
-fn extract_conda_requirement_name(req: &str) -> Option<String> {
-    let req = req.trim();
-    if req.is_empty() {
+fn is_conda_name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-')
+}
+
+/// Splits a match spec, already stripped of any `channel::` prefix, into name and constraint.
+fn split_conda_match_spec(spec: &str) -> Option<(&str, &str)> {
+    let mut spec = spec.trim();
+    // Conda reads a single-colon `namespace:name` prefix as a legacy namespace and ignores it.
+    if let Some((prefix, rest)) = spec.split_once(':')
+        && !prefix.is_empty()
+        && prefix.chars().all(is_conda_name_char)
+        && rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+    {
+        spec = rest;
+    }
+
+    let name_end = spec
+        .find(|c: char| !is_conda_name_char(c))
+        .unwrap_or(spec.len());
+    let (name, requirement) = spec.split_at(name_end);
+    // A `:` or `/` right after the name means this is a URL or path, not a package name.
+    if name.is_empty() || requirement.starts_with([':', '/']) {
         return None;
     }
 
-    let req_without_ns = req.rsplit_once("::").map(|(_, rest)| rest).unwrap_or(req);
+    Some((name, requirement.trim()))
+}
 
-    let name = req_without_ns
-        .split_whitespace()
-        .next()
-        .unwrap_or(req_without_ns)
-        .split(['=', '<', '>', '!', '~'])
-        .next()
-        .unwrap_or(req_without_ns)
-        .trim();
-
-    if name.is_empty() {
-        None
-    } else {
-        Some(truncate_field(name.to_string()))
+/// Returns the version, if the constraint pins exactly one, and the declared build string.
+fn parse_conda_constraint(requirement: &str) -> (Option<String>, Option<String>) {
+    // Whitespace separates version from build, except around operators and version separators.
+    let mut tokens: Vec<String> = Vec::new();
+    for word in requirement.split_whitespace() {
+        match tokens.last_mut() {
+            Some(last)
+                if last.ends_with(['=', '<', '>', '!', '~', ',', '|'])
+                    || word.starts_with(['=', ',', '|']) =>
+            {
+                last.push_str(word);
+            }
+            _ => tokens.push(word.to_string()),
+        }
     }
+
+    let (spec, spaced_build) = match tokens.as_slice() {
+        [spec] => (spec.as_str(), None),
+        [spec, build] => (spec.as_str(), Some(build.as_str())),
+        _ => return (None, None),
+    };
+    let operand = spec.strip_prefix("==").or_else(|| spec.strip_prefix('='));
+    let body = operand.unwrap_or(spec);
+    // An `=` that completes an operator such as `>=` does not introduce a build string.
+    let (version, joined_build) = match body.split_once('=') {
+        Some((version, build))
+            if !version.is_empty() && !version.ends_with(['<', '>', '!', '~', ',', '|']) =>
+        {
+            (version, Some(build))
+        }
+        _ => (body, None),
+    };
+    if joined_build.is_some() && spaced_build.is_some() {
+        return (None, None);
+    }
+    let build = joined_build.or(spaced_build).filter(|b| !b.is_empty());
+
+    let is_build = build.is_none_or(|b| {
+        b.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '+' | '*'))
+    });
+    if !is_build {
+        return (None, None);
+    }
+    // Without an operator, only the `name version build` form is unambiguously exact.
+    let is_literal_version = version.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && version
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '+' | '!'));
+    let is_exact = is_literal_version && (operand.is_some() || build.is_some());
+
+    (
+        is_exact.then(|| truncate_field(version.to_string())),
+        build.map(|b| truncate_field(b.to_string())),
+    )
+}
+
+fn extract_conda_requirement_name(req: &str) -> Option<String> {
+    let (_, _, spec) = parse_conda_channel_prefix(req.trim());
+    split_conda_match_spec(spec).map(|(name, _)| truncate_field(name.to_string()))
 }
 
 /// Conda recipe manifest (meta.yaml) parser.
@@ -817,98 +883,16 @@ fn quote_plain_numeric_version_scalars(content: &str) -> String {
         .join("\n")
 }
 
-/// Parse a Conda requirement string into a Dependency
+/// Parse a Conda recipe requirement string into a Dependency
 ///
 /// Format examples:
-/// - `mccortex ==1.0` - Pinned version with space before operator
-/// - `python >=3.6` - Version constraint
-/// - `conda-forge::numpy=1.15.4` - Namespace and pinned version (no space)
+/// - `mccortex ==1.0` - Exact version with space before operator
+/// - `zlib 1.3.1 hb9d3cd8_2` - Exact version and build string
+/// - `python >=3.6` or `numpy>=1.19` - Version constraint
+/// - `conda-forge::numpy=1.15.4` - Channel and pinned version (no space)
 /// - `bwa` - No version specified
 pub fn parse_conda_requirement(req: &str, scope: &str) -> Option<Dependency> {
-    let req = req.trim();
-
-    // Handle namespace prefix (conda-forge::package)
-    let (namespace, channel_url, req_without_ns) = parse_conda_channel_prefix(req);
-
-    // Split on first space to separate name from version constraint
-    let (name_part, version_constraint) =
-        if let Some((name, constraint)) = req_without_ns.split_once(' ') {
-            (name.trim(), Some(constraint.trim()))
-        } else {
-            (req_without_ns, None)
-        };
-
-    // Check for pinned version with `=` (no space): package=1.0
-    let (name, version, is_pinned, extracted_requirement) = if name_part.contains('=') {
-        let parts: Vec<&str> = name_part.splitn(2, '=').collect();
-        let n = parts[0].trim();
-        let v = if parts.len() > 1 {
-            let parsed = parts[1].trim();
-            if parsed.is_empty() {
-                None
-            } else {
-                Some(truncate_field(parsed.to_string()))
-            }
-        } else {
-            None
-        };
-        let req = v
-            .as_ref()
-            .map(|ver| format!("={}", ver))
-            .unwrap_or_default();
-        (n, v, true, Some(truncate_field(req)))
-    } else if let Some(constraint) = version_constraint {
-        let version_opt = if constraint.starts_with("==") {
-            Some(truncate_field(
-                constraint.trim_start_matches("==").trim().to_string(),
-            ))
-        } else {
-            None
-        };
-        (
-            name_part.trim(),
-            version_opt,
-            false,
-            Some(truncate_field(constraint.to_string())),
-        )
-    } else {
-        (name_part.trim(), None, false, Some(String::new()))
-    };
-
-    // Build PURL
-    let purl = build_purl("conda", namespace, name, version.as_deref(), None);
-
-    // Determine is_runtime and is_optional based on scope
-    let (is_runtime, is_optional) = match scope {
-        "run" => (true, false),
-        _ => (false, true), // build, host, test are all optional
-    };
-
-    let mut extra_data = HashMap::new();
-    if let Some(namespace) = namespace {
-        extra_data.insert(
-            "channel".to_string(),
-            serde_json::json!(truncate_field(namespace.to_string())),
-        );
-    }
-    if let Some(channel_url) = channel_url {
-        extra_data.insert(
-            "channel_url".to_string(),
-            serde_json::json!(truncate_field(channel_url.to_string())),
-        );
-    }
-
-    Some(Dependency {
-        purl,
-        extracted_requirement,
-        scope: Some(truncate_field(scope.to_string())),
-        is_runtime: Some(is_runtime),
-        is_optional: Some(is_optional),
-        is_pinned: Some(is_pinned),
-        is_direct: Some(true),
-        resolved_package: None,
-        extra_data: (!extra_data.is_empty()).then_some(extra_data),
-    })
+    create_conda_dependency(req, scope, scope == "run")
 }
 
 fn extract_environment_dependencies(yaml: &Value) -> Vec<Dependency> {
@@ -932,30 +916,10 @@ fn extract_environment_dependencies(yaml: &Value) -> Vec<Dependency> {
 }
 
 fn parse_environment_string_dependency(dep_str: &str) -> Option<Dependency> {
-    let (namespace, channel_url, dep_without_ns) = parse_conda_channel_prefix(dep_str);
-    create_conda_dependency(namespace, channel_url, dep_without_ns, "dependencies")
-}
-
-fn parse_conda_exact_requirement(req_no_space: &str) -> (Option<String>, Option<String>) {
-    let exact = req_no_space
-        .strip_prefix("==")
-        .or_else(|| req_no_space.strip_prefix('='));
-
-    let Some(exact) = exact else {
-        return (None, None);
-    };
-
-    if exact.is_empty() {
-        return (None, None);
+    if extract_conda_requirement_name(dep_str).is_some_and(|n| n == "pip" || n == "python") {
+        return None;
     }
-
-    match exact.split_once('=') {
-        Some((version, build_string)) if !version.is_empty() => (
-            Some(truncate_field(version.to_string())),
-            (!build_string.is_empty()).then(|| truncate_field(build_string.to_string())),
-        ),
-        _ => (Some(truncate_field(exact.to_string())), None),
-    }
+    create_conda_dependency(dep_str, "dependencies", true)
 }
 
 fn parse_conda_channel_prefix(dep_str: &str) -> (Option<&str>, Option<&str>, &str) {
@@ -970,52 +934,22 @@ fn parse_conda_channel_prefix(dep_str: &str) -> (Option<&str>, Option<&str>, &st
     }
 }
 
-fn create_conda_dependency(
-    namespace: Option<&str>,
-    channel_url: Option<&str>,
-    dep_without_ns: &str,
-    scope: &str,
-) -> Option<Dependency> {
-    let dep = dep_without_ns.trim();
-    let name_re = match Regex::new(r"^([A-Za-z0-9_.\-]+)") {
-        Ok(re) => re,
-        Err(_) => return None,
-    };
+fn create_conda_dependency(req: &str, scope: &str, is_runtime: bool) -> Option<Dependency> {
+    let (namespace, channel_url, spec) = parse_conda_channel_prefix(req.trim());
+    let (name, requirement) = split_conda_match_spec(spec)?;
+    let name = truncate_field(name.to_string());
 
-    let caps = name_re.captures(dep)?;
-    let name_match = caps.get(1)?;
-    let name = name_match.as_str().trim();
-    let rest = dep[name_match.end()..].trim();
-
-    let (version, build_string, is_pinned, extracted_requirement) = if rest.is_empty() {
-        (None, None, false, Some(String::new()))
-    } else {
-        let req_no_space = rest.replace(' ', "");
-        let is_exact = req_no_space.starts_with("=") || req_no_space.starts_with("==");
-        let (parsed_version, parsed_build_string) = if is_exact {
-            parse_conda_exact_requirement(&req_no_space)
-        } else {
-            (None, None)
-        };
-
-        (
-            parsed_version,
-            parsed_build_string,
-            is_exact,
-            Some(truncate_field(rest.to_string())),
-        )
-    };
-
-    if name == "pip" || name == "python" {
-        return None;
-    }
+    let (version, build_string) = parse_conda_constraint(requirement);
 
     let purl = build_purl(
         "conda",
         namespace,
-        name,
+        &name,
         version.as_deref(),
-        build_string.as_deref(),
+        // A build glob, or a build without an exact version, does not identify one package.
+        build_string
+            .as_deref()
+            .filter(|b| version.is_some() && !b.contains('*')),
     );
     let mut extra_data = HashMap::new();
     if let Some(namespace) = namespace {
@@ -1036,11 +970,11 @@ fn create_conda_dependency(
 
     Some(Dependency {
         purl,
-        extracted_requirement,
+        extracted_requirement: Some(truncate_field(requirement.to_string())),
         scope: Some(truncate_field(scope.to_string())),
-        is_runtime: Some(true),
-        is_optional: Some(false),
-        is_pinned: Some(is_pinned),
+        is_runtime: Some(is_runtime),
+        is_optional: Some(!is_runtime),
+        is_pinned: Some(version.is_some()),
         is_direct: Some(true),
         resolved_package: None,
         extra_data: (!extra_data.is_empty()).then_some(extra_data),
@@ -1057,7 +991,7 @@ fn extract_pip_dependencies(pip_deps: &[Value]) -> Vec<Dependency> {
                 && let Some(parsed_req) =
                     crate::parsers::pep508::parse_pep508_requirement(pip_req_str)
             {
-                create_pip_dependency(parsed_req, "dependencies", Some(pip_req_str))
+                create_pip_dependency(parsed_req, "dependencies", pip_req_str)
             } else {
                 None
             }
@@ -1065,10 +999,22 @@ fn extract_pip_dependencies(pip_deps: &[Value]) -> Vec<Dependency> {
         .collect()
 }
 
+/// The version of a lone `==X` or `===X` clause; wildcards and clause lists select a range.
+fn pip_exact_version(specifiers: &str) -> Option<&str> {
+    let clause = specifiers
+        .strip_prefix('(')
+        .and_then(|inner| inner.strip_suffix(')'))
+        .unwrap_or(specifiers);
+    let version = clause
+        .strip_prefix("===")
+        .or_else(|| clause.strip_prefix("=="))?;
+    (!version.is_empty() && !version.contains([',', '*'])).then_some(version)
+}
+
 fn create_pip_dependency(
     parsed_req: crate::parsers::pep508::Pep508Requirement,
     scope: &str,
-    raw_requirement: Option<&str>,
+    raw_requirement: &str,
 ) -> Option<Dependency> {
     let name = truncate_field(parsed_req.name);
 
@@ -1076,43 +1022,19 @@ fn create_pip_dependency(
         return None;
     }
 
-    let specs = if parsed_req.is_name_at_url {
-        parsed_req
-            .url
-            .as_ref()
-            .map(|url| truncate_field(url.clone()))
-    } else {
-        parsed_req.specifiers.clone()
-    };
+    let raw = raw_requirement.trim();
+    let extracted_requirement = raw.strip_prefix(&name).unwrap_or(raw).trim().to_string();
 
-    let extracted_requirement = if let Some(raw) = raw_requirement {
-        let raw = raw.trim();
-        let suffix = raw.strip_prefix(&name).unwrap_or(raw).trim().to_string();
-        Some(truncate_field(suffix))
-    } else {
-        Some(truncate_field(specs.clone().unwrap_or_default()))
-    };
-
-    let version = specs.as_ref().and_then(|spec_str| {
-        if spec_str.starts_with("==") {
-            Some(truncate_field(
-                spec_str.trim_start_matches("==").to_string(),
-            ))
-        } else {
-            None
-        }
-    });
-
-    let is_pinned = specs.as_ref().map(|s| s.contains("==")).unwrap_or(false);
-    let purl = build_purl("pypi", None, &name, version.as_deref(), None);
+    let version = parsed_req.specifiers.as_deref().and_then(pip_exact_version);
+    let purl = build_purl("pypi", None, &name, version, None);
 
     Some(Dependency {
         purl,
-        extracted_requirement,
+        extracted_requirement: Some(truncate_field(extracted_requirement)),
         scope: Some(truncate_field(scope.to_string())),
         is_runtime: Some(true),
         is_optional: Some(false),
-        is_pinned: Some(is_pinned),
+        is_pinned: Some(version.is_some()),
         is_direct: Some(true),
         resolved_package: None,
         extra_data: None,

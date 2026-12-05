@@ -42,7 +42,11 @@ mod tests {
             pypi_package.purl.as_deref(),
             Some("pkg:pypi/requests@2.32.3")
         );
-        assert_dependency_present(&result.dependencies, "pkg:conda/zlib", "meta.yaml");
+        assert_dependency_present(
+            &result.dependencies,
+            "pkg:conda/zlib@1.2.13?build=h5eee18b_1",
+            "meta.yaml",
+        );
         assert_file_links_to_package(
             &files,
             "/requests-2.32.3-py312h06a4308_1.json",
@@ -181,5 +185,46 @@ about:
             &package.package_uid,
             DatasourceId::CondaMetaYaml,
         );
+    }
+
+    #[test]
+    fn test_conda_recipe_requirements_scan_to_clean_dependency_identities() {
+        let (_files, result) = scan_and_assemble(Path::new("testdata/conda/recipe-requirements"));
+
+        for datafile in ["legacy/meta.yaml", "recipe/recipe.yaml"] {
+            for (purl, is_pinned) in [
+                ("pkg:conda/numpy@1.19.2?build=py38h54f3933_0", true),
+                ("pkg:conda/libgcc@16.2.0?build=ha9f2e26_7", true),
+                ("pkg:conda/six@1.16.0", true),
+                ("pkg:conda/attrs", false),
+                ("pkg:conda/openssl", false),
+                ("pkg:conda/zlib?channel=conda-forge", false),
+            ] {
+                assert_dependency_present(&result.dependencies, purl, datafile);
+                assert!(
+                    result.dependencies.iter().any(|dep| {
+                        dep.purl.as_deref() == Some(purl)
+                            && dep.datafile_path.ends_with(datafile)
+                            && dep.is_pinned == Some(is_pinned)
+                    }),
+                    "{purl} from {datafile} should have is_pinned={is_pinned}"
+                );
+            }
+        }
+
+        for (purl, is_pinned) in [
+            ("pkg:pypi/attrs@23.2.0", true),
+            ("pkg:pypi/six", false),
+            ("pkg:pypi/idna", false),
+        ] {
+            assert!(
+                result.dependencies.iter().any(|dep| {
+                    dep.purl.as_deref() == Some(purl)
+                        && dep.datafile_path.ends_with("pip/conda.yaml")
+                        && dep.is_pinned == Some(is_pinned)
+                }),
+                "{purl} should have is_pinned={is_pinned}"
+            );
+        }
     }
 }
