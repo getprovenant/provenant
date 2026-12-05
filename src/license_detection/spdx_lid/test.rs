@@ -850,6 +850,27 @@ mod tests {
     }
 
     #[test]
+    fn test_recovery_classifies_exceptions_from_license_metadata() {
+        let engine = crate::license_detection::LicenseDetectionEngine::from_embedded()
+            .expect("required test dependency available");
+        let index = engine.index();
+
+        let named_like_exception =
+            find_matching_rule_for_expression(index, "MPL-2.0-no-copyleft-exception OR")
+                .expect("recovery should resolve");
+        assert!(
+            named_like_exception.contains("mpl-2.0-no-copyleft-exception"),
+            "got: {named_like_exception}"
+        );
+
+        assert_eq!(
+            find_matching_rule_for_expression(index, "LicenseRef-scancode-commons-clause OR")
+                .as_deref(),
+            Some("unknown-spdx")
+        );
+    }
+
+    #[test]
     fn test_spdx_expression_complex_or() {
         let engine = crate::license_detection::LicenseDetectionEngine::from_embedded()
             .expect("required test dependency available");

@@ -29,6 +29,7 @@ pub mod models;
 pub mod query;
 pub mod rules;
 pub mod seq_match;
+pub(crate) mod spdx_exceptions;
 pub mod spdx_key_canonicalization;
 pub mod spdx_lid;
 pub mod spdx_mapping;

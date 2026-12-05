@@ -67,6 +67,9 @@ SPDX_TAGVALUE_FIXTURES = [
     # regression guard for their placement relative to the file section and for
     # WITH-exception license handling. `spdx-simple` has neither.
     "spdx-dependencies-expected.tv",
+    # Exercise several analyzed packages, whose files bind to them by position.
+    "spdx-multi-package-expected.tv",
+    "spdx-licensed-expected.tv",
 ]
 
 CYCLONEDX_SPEC_VERSION = "1.7"
