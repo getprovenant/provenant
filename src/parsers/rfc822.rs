@@ -28,6 +28,7 @@
 
 use std::collections::HashMap;
 
+use crate::models::LineNumber;
 use crate::parser_warn as warn;
 use crate::parsers::utils::{MAX_ITERATION_COUNT, truncate_field};
 
@@ -124,6 +125,56 @@ pub fn parse_rfc822_content(content: &str) -> Rfc822Metadata {
     body = body.trim_end_matches(['\n', '\r']).to_string();
 
     Rfc822Metadata { headers, body }
+}
+
+/// One header field with the source lines it occupies, continuation lines included.
+pub struct Rfc822HeaderLines {
+    /// Lowercase field name.
+    pub name: String,
+    /// Value with continuation lines unfolded, as [`parse_rfc822_content`] reads it.
+    pub value: String,
+    pub start_line: LineNumber,
+    pub end_line: LineNumber,
+    /// The field's source lines, verbatim.
+    pub text: String,
+}
+
+/// Locates the header fields that [`parse_rfc822_content`] reads from `content`.
+pub fn locate_header_lines(content: &str) -> Vec<Rfc822HeaderLines> {
+    let mut fields: Vec<Rfc822HeaderLines> = Vec::new();
+    let mut in_field = false;
+
+    for (index, line) in content.lines().take(MAX_ITERATION_COUNT).enumerate() {
+        if line.is_empty() {
+            break;
+        }
+
+        let line_number = LineNumber::from_0_indexed(index);
+        if line.starts_with(' ') || line.starts_with('\t') {
+            if in_field && let Some(field) = fields.last_mut() {
+                if !field.value.is_empty() {
+                    field.value.push(' ');
+                }
+                field.value.push_str(line.trim_start());
+                field.end_line = line_number;
+                field.text.push('\n');
+                field.text.push_str(line);
+            }
+        } else if let Some((name, value)) = line.split_once(':') {
+            fields.push(Rfc822HeaderLines {
+                name: name.trim().to_ascii_lowercase(),
+                value: value.trim_start().to_string(),
+                start_line: line_number,
+                end_line: line_number,
+                text: line.to_string(),
+            });
+            in_field = true;
+        } else {
+            in_field = false;
+        }
+    }
+
+    fields
 }
 
 /// Parses multi-paragraph RFC822-style content (e.g., debian/control, dpkg/status).

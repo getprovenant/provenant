@@ -199,13 +199,10 @@ fn retag_camel_case_junk_before_company_suffix_in_copyright_context(tokens: &mut
         if tokens[i].tag != PosTag::Junk {
             continue;
         }
-        if tokens[i + 1].tag != PosTag::Comp {
-            continue;
-        }
-        if tokens[i].start_line != tokens[i + 1].start_line {
-            continue;
-        }
         if !is_camel_case_identifier_candidate(&tokens[i].value) {
+            continue;
+        }
+        if !leads_company_name(&tokens[i..]) {
             continue;
         }
 
@@ -226,6 +223,30 @@ fn retag_camel_case_junk_before_company_suffix_in_copyright_context(tokens: &mut
             tokens[i].tag = PosTag::Nnp;
         }
     }
+}
+
+/// Whether `tokens[0]` opens a name that ends in a company suffix on the same line.
+fn leads_company_name(tokens: &[Token]) -> bool {
+    // Only three-letter `MiG`-shaped brands may have name words before the suffix.
+    let max_name_words = if tokens[0].value.len() == 3 { 2 } else { 0 };
+
+    for (offset, token) in tokens.iter().enumerate().skip(1) {
+        if token.start_line != tokens[0].start_line {
+            return false;
+        }
+        if token.tag == PosTag::Comp {
+            return true;
+        }
+        let is_name_word = matches!(
+            token.tag,
+            PosTag::Nn | PosTag::Nnp | PosTag::Caps | PosTag::MixedCap
+        ) && token.value.starts_with(|c: char| c.is_ascii_uppercase());
+        if offset > max_name_words || !is_name_word {
+            return false;
+        }
+    }
+
+    false
 }
 
 fn is_camel_case_identifier_candidate(value: &str) -> bool {

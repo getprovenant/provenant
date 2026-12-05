@@ -127,6 +127,32 @@ mod tests {
     }
 
     #[test]
+    fn test_nuget_scan_reports_project_references_and_paired_nuspec_dependencies() {
+        let temp_dir = tempfile::TempDir::new().expect("create temp dir");
+        fs::write(
+            temp_dir.path().join("Demo.nuspec"),
+            r#"<package><metadata><id>Demo</id><version>1.0.0</version>
+<dependencies><dependency id="Paired" version="1.0"></dependency></dependencies>
+</metadata></package>"#,
+        )
+        .expect("write nuspec");
+        fs::write(
+            temp_dir.path().join("packages.lock.json"),
+            r#"{"version":2,"dependencies":{"net8.0":{"demo.core":{"type":"Project"}}}}"#,
+        )
+        .expect("write packages.lock.json");
+
+        let (_files, result) = scan_and_assemble(temp_dir.path());
+
+        assert_dependency_present(&result.dependencies, "pkg:nuget/Paired", "Demo.nuspec");
+        assert_dependency_present(
+            &result.dependencies,
+            "pkg:nuget/demo.core",
+            "packages.lock.json",
+        );
+    }
+
+    #[test]
     fn test_nuget_scan_derives_holder_from_copyright() {
         // The nuspec parser sets `copyright` but never `holder`. The central
         // post-extraction hook must derive the holder via the copyright detector

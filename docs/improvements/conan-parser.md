@@ -32,7 +32,8 @@ Extracts:
 - URLs (homepage, VCS)
 - License declarations
 - Topics/keywords
-- Dependencies from class-level `requires` attribute and `self.requires()` method calls
+- Dependencies from class-level `requires`, `tool_requires`, `build_requires`, and `test_requires` attributes and the matching `self.*()` method calls (scoped `install`, `build`, and `test`)
+- Recipe classes based on `ConanFile`, `conan.ConanFile`, or `conans.ConanFile`
 
 ### 2. ConanfileTxtParser (conanfile.txt) — NEW
 

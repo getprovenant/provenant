@@ -88,6 +88,25 @@ mod tests {
     }
 
     #[test]
+    fn test_lock_package_keeps_keywords_and_vcs_url() {
+        let content = r#"{"packages":[{"name":"acme/lib","version":"1.0.0","keywords":["logging","psr-3"],"source":{"type":"git","url":"https://example.com/acme/lib.git","reference":"abc123"}}]}"#;
+        let (_temp_dir, path) = create_temp_file("composer.lock", content);
+        let packages = ComposerLockParser::extract_packages(&path);
+
+        let vcs_url = Some("git+https://example.com/acme/lib.git@abc123");
+        let resolved = packages[0].dependencies[0]
+            .resolved_package
+            .as_deref()
+            .expect("lock dependency should carry a resolved package");
+        assert_eq!(resolved.keywords, ["logging", "psr-3"]);
+        assert_eq!(resolved.vcs_url.as_deref(), vcs_url);
+
+        let pkg = &packages[1];
+        assert_eq!(pkg.keywords, ["logging", "psr-3"]);
+        assert_eq!(pkg.vcs_url.as_deref(), vcs_url);
+    }
+
+    #[test]
     fn test_composer_json_is_match() {
         let valid_path = PathBuf::from("/some/path/composer.json");
         let alternate_prefix = PathBuf::from("/some/path/symfony.composer.json");

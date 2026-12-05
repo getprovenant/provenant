@@ -329,3 +329,65 @@ fn test_conan_lock_invalid_json_preserves_datasource() {
     assert_eq!(result.package_type, Some(PackageType::Conan));
     assert_eq!(result.datasource_id, Some(DatasourceId::ConanLock));
 }
+
+#[test]
+fn test_conanfile_py_module_qualified_base_class() {
+    for module in ["conan", "conans"] {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("conanfile.py");
+        std::fs::write(
+            &path,
+            format!("import {module}\nclass Pkg({module}.ConanFile):\n    name = \"demo\"\n"),
+        )
+        .unwrap();
+
+        let result = ConanFilePyParser::extract_first_package(&path);
+
+        assert_eq!(result.name.as_deref(), Some("demo"));
+    }
+}
+
+#[test]
+fn test_conanfile_py_build_and_test_requirements() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("conanfile.py");
+    std::fs::write(
+        &path,
+        r#"from conan import ConanFile
+class Pkg(ConanFile):
+    tool_requires = "cmake/3.27.0"
+    build_requires = ["ninja/1.11.1"]
+    test_requires = ("gtest/1.14.0",)
+
+    def build_requirements(self):
+        self.build_requires("m4/1.4.19")
+        self.test_requires("catch2/3.0.0")
+"#,
+    )
+    .unwrap();
+
+    let result = ConanFilePyParser::extract_first_package(&path);
+    let actual: Vec<_> = result
+        .dependencies
+        .iter()
+        .map(|dep| {
+            (
+                dep.purl.as_deref().unwrap_or_default(),
+                dep.scope.as_deref().unwrap_or_default(),
+                dep.is_runtime,
+                dep.is_optional,
+            )
+        })
+        .collect();
+
+    assert_eq!(
+        actual,
+        vec![
+            ("pkg:conan/cmake@3.27.0", "build", Some(false), Some(false)),
+            ("pkg:conan/ninja@1.11.1", "build", Some(false), Some(false)),
+            ("pkg:conan/m4@1.4.19", "build", Some(false), Some(false)),
+            ("pkg:conan/gtest@1.14.0", "test", Some(false), None),
+            ("pkg:conan/catch2@3.0.0", "test", Some(false), None),
+        ]
+    );
+}

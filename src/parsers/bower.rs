@@ -23,7 +23,7 @@
 //! # Implementation Notes
 //! - Uses serde_json for JSON parsing
 //! - Graceful error handling: logs warnings and returns default on parse failure
-//! - Authors field can be string, object, or array of either
+//! - Authors field can be string, object, or array of either; repository a URL string or object
 
 use crate::models::{DatasourceId, Dependency, PackageData, PackageType, Party, PartyType};
 use crate::parser_warn as warn;
@@ -263,75 +263,54 @@ fn extract_keywords(json: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Extracts parties (authors) from the authors field.
-/// Authors can be strings or objects with name, email, and homepage fields.
+/// Extracts author parties from a single string or object, or an array of them.
 fn extract_parties(json: &Value) -> Vec<Party> {
-    let mut parties = Vec::new();
+    let authors = match json.get(FIELD_AUTHORS) {
+        Some(Value::Array(authors)) => authors.as_slice(),
+        Some(author) => std::slice::from_ref(author),
+        None => &[],
+    };
 
-    if let Some(authors) = json.get(FIELD_AUTHORS).and_then(|v| v.as_array()) {
-        let limit = capped_iteration_limit(authors.len(), "bower authors");
-        for author in authors.iter().take(limit) {
-            if let Some(party) = extract_party_from_author(author) {
-                parties.push(party);
-            }
-        }
-    }
-
-    parties
+    let limit = capped_iteration_limit(authors.len(), "bower authors");
+    authors
+        .iter()
+        .take(limit)
+        .filter_map(extract_party_from_author)
+        .collect()
 }
 
 /// Extracts a single party from an author value (string or object).
 fn extract_party_from_author(author: &Value) -> Option<Party> {
-    match author {
+    let (name, email, url) = match author {
         Value::String(s) => {
             let (name, email) = parse_author_string(s);
-            Some(Party {
-                r#type: Some(PartyType::Person),
-                role: Some("author".to_string()),
-                name: name.map(truncate_field),
-                email: email.map(truncate_field),
-                url: None,
-                organization: None,
-                organization_url: None,
-                timezone: None,
-            })
+            (name, email, None)
         }
         Value::Object(obj) => {
-            let name = obj
-                .get("name")
-                .and_then(|v| v.as_str())
-                .map(|s| truncate_field(s.to_string()));
-            let email = obj
-                .get("email")
-                .and_then(|v| v.as_str())
-                .map(|s| truncate_field(s.to_string()));
-            let url = obj
-                .get("homepage")
-                .and_then(|v| v.as_str())
-                .map(|s| truncate_field(s.to_string()));
-
-            Some(Party {
-                r#type: Some(PartyType::Person),
-                role: Some("author".to_string()),
-                name,
-                email,
-                url,
-                organization: None,
-                organization_url: None,
-                timezone: None,
-            })
+            let field = |key: &str| {
+                obj.get(key)
+                    .and_then(|v| v.as_str())
+                    .map(|s| truncate_field(s.to_string()))
+            };
+            (field("name"), field("email"), field("homepage"))
         }
-        _ => Some(Party {
-            r#type: Some(PartyType::Person),
-            role: Some("author".to_string()),
-            name: Some(truncate_field(format!("{:?}", author))),
-            email: None,
-            url: None,
-            organization: None,
-            organization_url: None,
-            timezone: None,
-        }),
+        _ => return None,
+    };
+
+    if name.is_none() && email.is_none() && url.is_none() {
+        return None;
     }
+
+    Some(Party {
+        r#type: Some(PartyType::Person),
+        role: Some("author".to_string()),
+        name,
+        email,
+        url,
+        organization: None,
+        organization_url: None,
+        timezone: None,
+    })
 }
 
 /// Parses author string in "Name <email>" format.
@@ -366,24 +345,28 @@ fn parse_author_string(author_str: &str) -> (Option<String>, Option<String>) {
     }
 }
 
-/// Extracts VCS URL from the repository field.
-/// Repository can be an object with type and url fields.
+/// Extracts the VCS URL from a repository URL string or `{type?, url}` object.
 fn extract_vcs_url(json: &Value) -> Option<String> {
-    json.get(FIELD_REPOSITORY).and_then(|repo| {
-        if let Some(repo_obj) = repo.as_object() {
-            let repo_type = repo_obj.get("type").and_then(|v| v.as_str());
-            let repo_url = repo_obj.get("url").and_then(|v| v.as_str());
+    let (repo_type, repo_url) = match json.get(FIELD_REPOSITORY)? {
+        Value::String(url) => (None, url.as_str()),
+        Value::Object(repo) => (
+            repo.get("type").and_then(|v| v.as_str()),
+            repo.get("url").and_then(|v| v.as_str())?,
+        ),
+        _ => return None,
+    };
 
-            match (repo_type, repo_url) {
-                (Some(t), Some(u)) if !t.is_empty() && !u.is_empty() => {
-                    Some(truncate_field(format!("{}+{}", t, u)))
-                }
-                _ => None,
-            }
-        } else {
-            None
-        }
-    })
+    let repo_url = repo_url.trim();
+    if repo_url.is_empty() {
+        return None;
+    }
+
+    Some(truncate_field(
+        match repo_type.map(str::trim).filter(|t| !t.is_empty()) {
+            Some(repo_type) => format!("{repo_type}+{repo_url}"),
+            None => repo_url.to_string(),
+        },
+    ))
 }
 
 /// Extracts dependencies from a dependency field.

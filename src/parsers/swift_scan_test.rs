@@ -269,6 +269,44 @@ mod tests {
     }
 
     #[test]
+    fn test_swift_scan_keeps_local_dependency_identity_and_path() {
+        let temp_dir = TempDir::new().expect("create temp dir");
+        fs::write(
+            temp_dir.path().join("Package.swift.json"),
+            r#"{"name":"demo","dependencies":[{"sourceControl":[{
+                "identity":"local-lib",
+                "location":{"local":["/work/local-lib"]},
+                "requirement":{"branch":["main"]}}]},
+                {"fileSystem":[{"identity":"fs-lib","path":"/work/fs-lib"}]}]}"#,
+        )
+        .expect("write manifest");
+
+        let scanned = swift_scan_and_assemble(temp_dir.path());
+        let dependencies = scanned["dependencies"]
+            .as_array()
+            .expect("dependencies should be present");
+        let mut local: Vec<_> = dependencies
+            .iter()
+            .map(|dep| {
+                (
+                    dep["extra_data"]["identity"].as_str(),
+                    dep["extra_data"]["path"].as_str(),
+                    dep["extracted_requirement"].as_str(),
+                )
+            })
+            .collect();
+        local.sort();
+
+        assert_eq!(
+            local,
+            [
+                (Some("fs-lib"), Some("/work/fs-lib"), Some("/work/fs-lib")),
+                (Some("local-lib"), Some("/work/local-lib"), Some("main")),
+            ]
+        );
+    }
+
+    #[test]
     fn test_swift_scan_supports_manifest_and_resolved_alias_surfaces() {
         let temp_dir = TempDir::new().expect("create temp dir");
         fs::copy(

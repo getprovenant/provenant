@@ -244,7 +244,7 @@
           "matches": [
             {
               "from_file": "codebase/demo-1.0.dist-info/METADATA",
-              "matched_text": "license: MIT\n",
+              "matched_text": "License: MIT",
               "license_expression": "unknown-license-reference",
               "license_expression_spdx": "LicenseRef-scancode-unknown-license-reference",
               "rule_identifier": "parser-declared-license",
@@ -377,7 +377,7 @@
               "matches": [
                 {
                   "from_file": "codebase/demo-1.0.dist-info/METADATA",
-                  "matched_text": "license: MIT\n",
+                  "matched_text": "License: MIT",
                   "license_expression": "unknown-license-reference",
                   "license_expression_spdx": "LicenseRef-scancode-unknown-license-reference",
                   "rule_identifier": "parser-declared-license",

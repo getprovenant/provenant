@@ -199,23 +199,29 @@ fn parse_manifest_dependency(dependency: &Value) -> Option<Dependency> {
                 serde_json::Value::String(requirement_kind.to_string()),
             ),
         ]);
-        if let Some(remote) = source
-            .get("location")
-            .and_then(|loc| loc.get("remote"))
-            .and_then(|remote| remote.as_array())
-            .and_then(|arr| arr.first())
-            .and_then(|first| first.get("urlString"))
-            .and_then(|v| v.as_str())
-        {
+        if let Some(remote) = remote_url(source) {
             extra_data.insert(
                 "location".to_string(),
-                serde_json::Value::String(remote.to_string()),
+                serde_json::Value::String(truncate_field(remote.to_string())),
             );
         }
+        if let Some(path) = local_path(source) {
+            extra_data.insert(
+                "path".to_string(),
+                serde_json::Value::String(truncate_field(path.to_string())),
+            );
+        }
+        if purl.is_none() {
+            insert_identity(&mut extra_data, identity);
+        }
+
+        // A path is all a local dependency without a requirement declares.
+        let extracted_requirement =
+            version.or_else(|| local_path(source).map(|path| truncate_field(path.to_string())));
 
         return Some(Dependency {
             purl,
-            extracted_requirement: version,
+            extracted_requirement,
             scope: Some("dependencies".to_string()),
             is_runtime: None,
             is_optional: Some(false),
@@ -238,22 +244,23 @@ fn parse_manifest_dependency(dependency: &Value) -> Option<Dependency> {
             return None;
         }
 
-        let dep_name = truncate_field(identity.to_string());
-        let purl = create_dependency_purl(&None, &dep_name, &None, false).map(truncate_field);
         let mut extra_data = HashMap::from([(
             "dependency_kind".to_string(),
             serde_json::Value::String("fileSystem".to_string()),
         )]);
-        if let Some(path) = source.get("path").and_then(|v| v.as_str()) {
-            extra_data.insert(
-                "path".to_string(),
-                serde_json::Value::String(path.to_string()),
-            );
+        let path = source
+            .get("path")
+            .and_then(|v| v.as_str())
+            .map(|path| truncate_field(path.to_string()));
+        if let Some(path) = &path {
+            extra_data.insert("path".to_string(), serde_json::Value::String(path.clone()));
         }
+        insert_identity(&mut extra_data, identity);
 
+        // A path dependency declares no source host, which a swift purl requires.
         return Some(Dependency {
-            purl,
-            extracted_requirement: None,
+            purl: None,
+            extracted_requirement: path,
             scope: Some("dependencies".to_string()),
             is_runtime: None,
             is_optional: Some(false),
@@ -267,16 +274,35 @@ fn parse_manifest_dependency(dependency: &Value) -> Option<Dependency> {
     None
 }
 
-fn extract_namespace_and_name(source: &Value, identity: &str) -> (Option<String>, String) {
-    let url = source
-        .get("location")
-        .and_then(|loc| loc.get("remote"))
-        .and_then(|remote| remote.as_array())
-        .and_then(|arr| arr.first())
-        .and_then(|first| first.get("urlString"))
-        .and_then(|v| v.as_str());
+fn remote_url(source: &Value) -> Option<&str> {
+    source
+        .get("location")?
+        .get("remote")?
+        .as_array()?
+        .first()?
+        .get("urlString")?
+        .as_str()
+}
 
-    match url {
+fn local_path(source: &Value) -> Option<&str> {
+    let first = source.get("location")?.get("local")?.as_array()?.first()?;
+    first
+        .as_str()
+        .or_else(|| first.get("path").and_then(Value::as_str))
+}
+
+// A dependency without a purl is otherwise anonymous.
+fn insert_identity(extra_data: &mut HashMap<String, Value>, identity: &str) {
+    if !identity.is_empty() {
+        extra_data.insert(
+            "identity".to_string(),
+            Value::String(truncate_field(identity.to_string())),
+        );
+    }
+}
+
+fn extract_namespace_and_name(source: &Value, identity: &str) -> (Option<String>, String) {
+    match remote_url(source) {
         Some(url_str) => get_namespace_and_name(url_str),
         None => (None, identity.to_string()),
     }

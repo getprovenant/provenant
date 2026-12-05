@@ -57,6 +57,23 @@ mod tests {
     }
 
     #[test]
+    fn test_python_pkg_info_scan_keeps_license_header_lines_on_package() {
+        let temp_dir = tempfile::TempDir::new().expect("create temp dir");
+        std::fs::write(
+            temp_dir.path().join("PKG-INFO"),
+            "Metadata-Version: 2.3\nName: demo\nVersion: 1.0\nLicense: MIT\n",
+        )
+        .unwrap();
+
+        let (_files, result) = scan_and_assemble(temp_dir.path());
+
+        let license_match = &result.packages[0].license_detections[0].matches[0];
+        assert_eq!(license_match.start_line.get(), 4);
+        assert_eq!(license_match.end_line.get(), 4);
+        assert_eq!(license_match.matched_text.as_deref(), Some("License: MIT"));
+    }
+
+    #[test]
     fn test_python_metadata_scan_keeps_compound_marker_python_version() {
         let temp_dir = tempfile::TempDir::new().expect("create temp dir");
         let dist_info = temp_dir

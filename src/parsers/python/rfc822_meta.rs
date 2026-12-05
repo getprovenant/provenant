@@ -5,15 +5,18 @@
 // Derived from ScanCode Toolkit (Apache-2.0); modified. See NOTICE.
 
 use super::super::license_normalization::{
-    DeclaredLicenseMatchMetadata, build_declared_license_data, normalize_spdx_declared_license,
-    normalize_spdx_expression,
+    DeclaredLicenseMatchMetadata, build_declared_license_data,
+    finalize_package_declared_license_references, normalize_spdx_declared_license,
+    normalize_spdx_expression, populate_declared_license_and_holder,
 };
+use super::super::rfc822::locate_header_lines;
 use super::PythonParser;
 use super::archive::{parse_file_list, parse_record_csv};
 use super::utils::{
     ProjectUrls, apply_project_url_mappings, build_pypi_urls, extract_rfc822_dependencies,
     parse_requires_txt,
 };
+use crate::license_detection::MatcherKind;
 use crate::models::{DatasourceId, FileReference, PackageData, Party};
 use crate::parser_warn as warn;
 use crate::parsers::PackageParser;
@@ -51,7 +54,57 @@ pub(super) fn extract_from_rfc822_metadata(
     if datasource_id == DatasourceId::PypiWheelMetadata {
         merge_sibling_wheel_metadata(path, &mut package_data);
     }
+    locate_declared_license_matches(&content, &mut package_data);
     vec![package_data]
+}
+
+/// Points declared-license matches at their header lines; archive members have none in the scanned file.
+fn locate_declared_license_matches(content: &str, package_data: &mut PackageData) {
+    // The detections must exist before they can be located; both steps are idempotent.
+    populate_declared_license_and_holder(package_data);
+    finalize_package_declared_license_references(package_data);
+
+    let fields = locate_header_lines(content);
+    let first = |name: &str| {
+        fields
+            .iter()
+            .find(|field| field.name == name && !field.value.trim().is_empty())
+    };
+    let sources: Vec<_> = match first("license-expression") {
+        Some(expression) => vec![expression],
+        None => {
+            let license = first("license");
+            let classifiers = fields.iter().filter(|field| {
+                field.name == "classifier" && field.value.starts_with("License ::")
+            });
+            license.into_iter().chain(classifiers).collect()
+        }
+    };
+
+    let (Some(start_line), Some(end_line)) = (
+        sources.iter().map(|field| field.start_line).min(),
+        sources.iter().map(|field| field.end_line).max(),
+    ) else {
+        return;
+    };
+    let matched_text = truncate_field(
+        sources
+            .iter()
+            .map(|field| field.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    );
+
+    for detection in &mut package_data.license_detections {
+        for license_match in &mut detection.matches {
+            if license_match.matcher == MatcherKind::Declared {
+                license_match.start_line = start_line;
+                license_match.end_line = end_line;
+                license_match.matched_length = Some(matched_text.split_whitespace().count());
+                license_match.matched_text = Some(matched_text.clone());
+            }
+        }
+    }
 }
 
 fn merge_sibling_metadata_dependencies(path: &Path, package_data: &mut PackageData) {
