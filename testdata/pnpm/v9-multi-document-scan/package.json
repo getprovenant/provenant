@@ -1,0 +1,16 @@
+{
+  "name": "pnpm-scan-fixture",
+  "version": "1.0.0",
+  "dependencies": {
+    "@scope/widget": "1.0.0",
+    "ci-info": "github:watson/ci-info#f43f6a1",
+    "local-lib": "file:./local-lib",
+    "react-dom": "18.2.0"
+  },
+  "optionalDependencies": {
+    "native-addon": "1.0.0"
+  },
+  "devDependencies": {
+    "build-tool": "1.0.0"
+  }
+}

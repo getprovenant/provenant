@@ -14,28 +14,32 @@
 //!
 //! # Key Features
 //! - Multi-version format support (v5, v6, v9)
-//! - Direct dependency detection from `importers` section
+//! - Dev/runtime classification from `importers` and `snapshots` (v9)
+//! - Nested dependency edges and optional flags from `snapshots` (v9)
 //! - Development and optional dependency tracking
 //! - Integrity hash extraction (sha512, sha256, md5)
 //! - Package URL (purl) generation for scoped packages
 //! - Nested dependency resolution
 //!
 //! # Implementation Notes
-//! - v9: Uses `@scope+name@version` format in package keys
-//! - v6: Uses `/scope/name/version` format
-//! - v5: Similar to v6 but with different dependency structure
-//! - Direct dependencies tracked via `importers['.'].dependencies`
+//! - v9: `@scope/name@version` package keys; `snapshots` keys add peer/patch suffixes
+//! - v6: `/@scope/name@version(peers)` package keys
+//! - v5: `/@scope/name/version_peers` package keys
+//! - Non-registry packages (directory, tarball, git) carry a reference instead of a version
+//! - A leading package-manager lock document is skipped in favor of the project lock
 
 use crate::models::{
     DatasourceId, Dependency, Md5Digest, PackageData, PackageType, ResolvedPackage, Sha1Digest,
     Sha256Digest, Sha512Digest,
 };
 use crate::parsers::utils::{
-    MAX_ITERATION_COUNT, capped_iteration_limit, npm_purl, parse_sri, read_file_to_string,
-    truncate_field,
+    CappedIterExt, MAX_ITERATION_COUNT, capped_iteration_limit, npm_purl, parse_sri,
+    read_file_to_string, truncate_field,
 };
+use serde::Deserialize;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
-use yaml_serde::Value;
+use yaml_serde::{Mapping, Value};
 
 use super::PackageParser;
 use super::metadata::ParserMetadata;
@@ -75,7 +79,7 @@ impl PackageParser for PnpmLockParser {
             }
         };
 
-        let lock_data: Value = match yaml_serde::from_str(&content) {
+        let lock_data = match load_project_lockfile(&content) {
             Ok(data) => data,
             Err(e) => {
                 crate::parser_warn!("Failed to parse pnpm lockfile at {:?}: {}", path, e);
@@ -97,131 +101,289 @@ fn default_package_data() -> PackageData {
     }
 }
 
-/// Compute which packages are dev-only in pnpm v9 lockfiles
-///
-/// Strategy:
-/// 1. Parse importers section to get direct prod and dev dependencies
-/// 2. Build dependency graph from snapshots section
-/// 3. Traverse graph from prod roots to find all prod-reachable packages
-/// 4. Return packages NOT reachable from prod (= dev-only packages)
-fn compute_dev_only_packages_v9(lock_data: &Value) -> std::collections::HashSet<String> {
-    use std::collections::{HashMap, HashSet, VecDeque};
+/// Returns the project lock from a stream that may start with pnpm's package-manager lock.
+fn load_project_lockfile(content: &str) -> Result<Value, yaml_serde::Error> {
+    let mut project = Value::Null;
+    // `?` leaves at the first error: a failed stream keeps yielding the same failure.
+    for document in yaml_serde::Deserializer::from_str(content).capped("pnpm lockfile documents") {
+        let document = Value::deserialize(document)?;
+        if document.is_null() || is_package_manager_lockfile(&document) {
+            continue;
+        }
+        if project.get("packages").is_some() {
+            crate::parser_warn!(
+                "Multiple pnpm project lock documents found; only the last one is reported"
+            );
+        }
+        project = document;
+    }
+    Ok(project)
+}
 
+/// Whether a document locks only pnpm itself and its config dependencies, not the project.
+fn is_package_manager_lockfile(document: &Value) -> bool {
+    let Some(importers) = document.get("importers").and_then(Value::as_mapping) else {
+        return false;
+    };
+    !importers.is_empty()
+        && importers.iter().all(|(_, importer)| {
+            importer.as_mapping().is_some_and(|fields| {
+                !fields.is_empty()
+                    && fields.iter().all(|(field, _)| {
+                        matches!(
+                            field.as_str(),
+                            Some("configDependencies" | "packageManagerDependencies")
+                        )
+                    })
+            })
+        })
+}
+
+/// Maps v9 `packages` keys to whether they are dev-only; keys no importer reaches are absent.
+fn classify_dev_packages_v9(lock_data: &Value) -> HashMap<String, bool> {
+    let snapshots = lock_data.get("snapshots").and_then(Value::as_mapping);
     let mut prod_roots = HashSet::new();
     let mut dev_roots = HashSet::new();
 
-    // Step 1: Parse importers section to identify direct dependencies
-    if let Some(importers) = lock_data.get("importers").and_then(|v| v.as_mapping()) {
+    if let Some(importers) = lock_data.get("importers").and_then(Value::as_mapping) {
         let importer_limit = capped_iteration_limit(importers.len(), "pnpm lockfile importers");
-        for (_importer_path, importer_data) in importers.iter().take(importer_limit) {
-            if let Some(deps) = importer_data
-                .get("dependencies")
-                .and_then(|v| v.as_mapping())
-            {
-                let limit = capped_iteration_limit(deps.len(), "pnpm importer dependencies");
-                for (name, version_data) in deps.iter().take(limit) {
-                    if let Some(version) = version_data.get("version").and_then(|v| v.as_str()) {
-                        let pkg_key = format_package_key_v9(name.as_str().unwrap_or(""), version);
-                        prod_roots.insert(pkg_key);
-                    }
-                }
+        for (_importer_path, importer) in importers.iter().take(importer_limit) {
+            for section in ["dependencies", "optionalDependencies"] {
+                collect_importer_roots(importer, section, snapshots, &mut prod_roots);
             }
-
-            if let Some(dev_deps) = importer_data
-                .get("devDependencies")
-                .and_then(|v| v.as_mapping())
-            {
-                let limit = capped_iteration_limit(dev_deps.len(), "pnpm importer devDependencies");
-                for (name, version_data) in dev_deps.iter().take(limit) {
-                    if let Some(version) = version_data.get("version").and_then(|v| v.as_str()) {
-                        let pkg_key = format_package_key_v9(name.as_str().unwrap_or(""), version);
-                        dev_roots.insert(pkg_key);
-                    }
-                }
-            }
+            collect_importer_roots(importer, "devDependencies", snapshots, &mut dev_roots);
         }
     }
 
-    // Step 2: Build dependency graph from snapshots section
     let mut graph: HashMap<String, Vec<String>> = HashMap::new();
-
-    if let Some(snapshots) = lock_data.get("snapshots").and_then(|v| v.as_mapping()) {
-        let snapshot_limit = capped_iteration_limit(snapshots.len(), "pnpm lockfile snapshots");
-        for (pkg_key, pkg_data) in snapshots.iter().take(snapshot_limit) {
-            let pkg_key_str = pkg_key.as_str().unwrap_or("").to_string();
+    if let Some(snapshots_map) = snapshots {
+        let snapshot_limit = capped_iteration_limit(snapshots_map.len(), "pnpm lockfile snapshots");
+        for (key, data) in snapshots_map.iter().take(snapshot_limit) {
+            let Some(key) = key.as_str() else {
+                continue;
+            };
             let mut children = Vec::new();
-
-            if let Some(deps) = pkg_data.get("dependencies").and_then(|v| v.as_mapping()) {
-                let limit = capped_iteration_limit(deps.len(), "pnpm snapshot dependencies");
-                for (dep_name, dep_version) in deps.iter().take(limit) {
-                    let dep_name_str = dep_name.as_str().unwrap_or("");
-                    let dep_version_str = dep_version.as_str().unwrap_or("");
-                    let child_key = format!("{}@{}", dep_name_str, dep_version_str);
-                    children.push(child_key);
+            for section in ["dependencies", "optionalDependencies"] {
+                if let Some(deps) = data.get(section).and_then(Value::as_mapping) {
+                    let limit = capped_iteration_limit(deps.len(), "pnpm snapshot dependencies");
+                    for (name, version) in deps.iter().take(limit) {
+                        if let (Some(name), Some(version)) = (name.as_str(), version.as_str()) {
+                            children.push(snapshot_key_v9(snapshots, name, version));
+                        }
+                    }
                 }
             }
-
-            if let Some(opt_deps) = pkg_data
-                .get("optionalDependencies")
-                .and_then(|v| v.as_mapping())
-            {
-                let limit =
-                    capped_iteration_limit(opt_deps.len(), "pnpm snapshot optionalDependencies");
-                for (dep_name, dep_version) in opt_deps.iter().take(limit) {
-                    let dep_name_str = dep_name.as_str().unwrap_or("");
-                    let dep_version_str = dep_version.as_str().unwrap_or("");
-                    let child_key = format!("{}@{}", dep_name_str, dep_version_str);
-                    children.push(child_key);
-                }
-            }
-
-            graph.insert(pkg_key_str, children);
+            graph.insert(key.to_string(), children);
         }
     }
 
-    // Step 3: BFS from prod roots to find all prod-reachable packages
-    let mut prod_reachable = HashSet::new();
-    let mut queue = VecDeque::new();
-
-    for root in &prod_roots {
-        queue.push_back(root.clone());
-        prod_reachable.insert(root.clone());
+    let mut dev_status = HashMap::new();
+    let Some(packages) = lock_data.get("packages").and_then(Value::as_mapping) else {
+        return dev_status;
+    };
+    // Production runs last so that any production path overrides a dev one.
+    for (roots, is_dev) in [(dev_roots, true), (prod_roots, false)] {
+        for snapshot_key in reachable_snapshots(&graph, roots) {
+            dev_status.insert(package_key_v9(packages, &snapshot_key).to_string(), is_dev);
+        }
     }
 
-    let mut bfs_iterations: usize = 0;
+    dev_status
+}
+
+fn collect_importer_roots(
+    importer: &Value,
+    section: &str,
+    snapshots: Option<&Mapping>,
+    roots: &mut HashSet<String>,
+) {
+    if let Some(deps) = importer.get(section).and_then(Value::as_mapping) {
+        let limit = capped_iteration_limit(deps.len(), "pnpm importer dependencies");
+        for (name, data) in deps.iter().take(limit) {
+            if let (Some(name), Some(version)) =
+                (name.as_str(), data.get("version").and_then(Value::as_str))
+            {
+                roots.insert(snapshot_key_v9(snapshots, name, version));
+            }
+        }
+    }
+}
+
+/// The `snapshots` key a v9 dependency points at; an aliased value is already a full key.
+fn snapshot_key_v9(snapshots: Option<&Mapping>, name: &str, version: &str) -> String {
+    let key = format!("{name}@{version}");
+    match snapshots {
+        Some(map) if !map.contains_key(key.as_str()) && map.contains_key(version) => {
+            version.to_string()
+        }
+        _ => key,
+    }
+}
+
+/// The `packages` key a v9 `snapshots` key is a variant of.
+fn package_key_v9<'a>(packages: &Mapping, snapshot_key: &'a str) -> &'a str {
+    if packages.contains_key(snapshot_key) {
+        snapshot_key
+    } else {
+        strip_peer_suffix(snapshot_key)
+    }
+}
+
+/// Groups v9 `snapshots` entries, one per peer variant, under their `packages` key.
+fn group_snapshots_v9(lock_data: &Value) -> HashMap<&str, Vec<&Value>> {
+    let mut groups: HashMap<&str, Vec<&Value>> = HashMap::new();
+    if let (Some(packages), Some(snapshots)) = (
+        lock_data.get("packages").and_then(Value::as_mapping),
+        lock_data.get("snapshots").and_then(Value::as_mapping),
+    ) {
+        let limit = capped_iteration_limit(snapshots.len(), "pnpm lockfile snapshot variants");
+        for (key, data) in snapshots.iter().take(limit) {
+            if let Some(key) = key.as_str() {
+                groups
+                    .entry(package_key_v9(packages, key))
+                    .or_default()
+                    .push(data);
+            }
+        }
+    }
+    groups
+}
+
+/// What the dependency graph, rather than the `packages` entry, records about a v9 package.
+#[derive(Default)]
+pub struct GraphFacts {
+    pub is_dev: Option<bool>,
+    pub is_optional: Option<bool>,
+    pub dependencies: Vec<Dependency>,
+}
+
+fn graph_facts_v9(is_dev: Option<bool>, variants: &[&Value]) -> GraphFacts {
+    // A package is optional only when every one of its peer variants is.
+    let is_optional = (!variants.is_empty()).then(|| {
+        variants
+            .iter()
+            .all(|variant| variant.get("optional").and_then(Value::as_bool) == Some(true))
+    });
+    GraphFacts {
+        is_dev,
+        is_optional,
+        dependencies: merge_snapshot_dependencies(variants),
+    }
+}
+
+/// Unions the edges of all peer variants, marking those that only some variants have.
+fn merge_snapshot_dependencies(variants: &[&Value]) -> Vec<Dependency> {
+    struct Edge<'a> {
+        name: &'a str,
+        value: &'a str,
+        scope: Option<&'static str>,
+        values_differ: bool,
+        variant_count: usize,
+    }
+
+    let mut edges: Vec<Edge> = Vec::new();
+    let mut positions = HashMap::new();
+    for variant in variants {
+        for (section, scope) in [
+            ("dependencies", None),
+            ("optionalDependencies", Some("optional")),
+        ] {
+            let Some(deps) = variant.get(section).and_then(Value::as_mapping) else {
+                continue;
+            };
+            let limit = capped_iteration_limit(deps.len(), "pnpm snapshot nested dependencies");
+            for (name, value) in deps.iter().take(limit) {
+                let (Some(name), Some(value)) = (name.as_str(), value.as_str()) else {
+                    continue;
+                };
+                // Targets that differ only in their own peer suffix are the same edge.
+                let position = *positions
+                    .entry((section, name, strip_peer_suffix(value)))
+                    .or_insert_with(|| {
+                        edges.push(Edge {
+                            name,
+                            value,
+                            scope,
+                            values_differ: false,
+                            variant_count: 0,
+                        });
+                        edges.len() - 1
+                    });
+                let edge = &mut edges[position];
+                edge.values_differ |= edge.value != value;
+                edge.variant_count += 1;
+            }
+        }
+    }
+
+    edges
+        .into_iter()
+        .filter_map(|edge| {
+            let value = if edge.values_differ {
+                strip_peer_suffix(edge.value)
+            } else {
+                edge.value
+            };
+            let mut dependency = create_simple_dependency(
+                Some(edge.name),
+                Some(value),
+                edge.scope.map(str::to_string),
+                "9",
+            )?;
+            if edge.variant_count < variants.len() {
+                dependency.extra_data = Some(HashMap::from([(
+                    "peer_variant_specific".to_string(),
+                    serde_json::Value::Bool(true),
+                )]));
+            }
+            Some(dependency)
+        })
+        .collect()
+}
+
+fn reachable_snapshots(
+    graph: &HashMap<String, Vec<String>>,
+    roots: HashSet<String>,
+) -> HashSet<String> {
+    let mut queue: VecDeque<String> = roots.iter().cloned().collect();
+    let mut reachable = roots;
+    let mut iterations: usize = 0;
     while let Some(current) = queue.pop_front() {
-        bfs_iterations += 1;
-        if bfs_iterations > MAX_ITERATION_COUNT {
+        iterations += 1;
+        if iterations > MAX_ITERATION_COUNT {
             crate::parser_warn!(
                 "Truncated pnpm dev/prod reachability traversal at {} iterations (MAX_ITERATION_COUNT); dev classification may be incomplete",
                 MAX_ITERATION_COUNT
             );
             break;
         }
-        if let Some(children) = graph.get(&current) {
-            for child in children {
-                if prod_reachable.insert(child.clone()) {
-                    queue.push_back(child.clone());
-                }
+        for child in graph.get(&current).into_iter().flatten() {
+            if reachable.insert(child.clone()) {
+                queue.push_back(child.clone());
             }
         }
     }
-
-    // Step 4: Dev-only packages = all packages NOT reachable from prod
-    let mut dev_only = HashSet::new();
-    for pkg_key in graph.keys() {
-        if !prod_reachable.contains(pkg_key) {
-            dev_only.insert(pkg_key.clone());
-        }
-    }
-
-    dev_only
+    reachable
 }
 
-/// Format package key for v9 (name@version format)
-fn format_package_key_v9(name: &str, version: &str) -> String {
-    let clean_version = version.split('(').next().unwrap_or(version);
-    truncate_field(format!("{}@{}", name, clean_version))
+/// Drops the trailing balanced `(...)` peer and patch groups of a dependency key.
+fn strip_peer_suffix(key: &str) -> &str {
+    let mut depth = 0usize;
+    let mut end = key.len();
+    for (index, byte) in key.bytes().enumerate().rev() {
+        match byte {
+            b')' => depth += 1,
+            b'(' if depth > 0 => {
+                depth -= 1;
+                if depth == 0 {
+                    end = index;
+                }
+            }
+            _ if depth == 0 => break,
+            _ => {}
+        }
+    }
+    &key[..end]
 }
 
 /// Whether `parse_purl_fields` knows how to decode keys for this lockfile
@@ -240,12 +402,15 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
     let mut result = default_package_data();
     result.package_type = Some(PackageType::PnpmLock);
 
-    // For v9: Build dependency graph to determine dev status
-    // For v5/v6: Use dev flag from packages section
-    let dev_only_packages = if lockfile_version.starts_with('9') {
-        compute_dev_only_packages_v9(lock_data)
+    // v5/v6 record flags and edges per package; v9 keeps them in the dependency graph.
+    let is_v9 = lockfile_version.starts_with('9');
+    let (dev_status_v9, snapshots_v9) = if is_v9 {
+        (
+            classify_dev_packages_v9(lock_data),
+            group_snapshots_v9(lock_data),
+        )
     } else {
-        std::collections::HashSet::new()
+        (HashMap::new(), HashMap::new())
     };
 
     // Extract packages based on version
@@ -272,13 +437,18 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
             // Clean purl_fields based on version
             let clean_purl_fields = clean_purl_fields(purl_fields_str, &lockfile_version);
 
-            // For v9, check if package is in dev-only set
-            let is_dev_only_v9 = lockfile_version.starts_with('9')
-                && dev_only_packages.contains(&clean_purl_fields.to_string());
+            let graph = if is_v9 {
+                graph_facts_v9(
+                    dev_status_v9.get(purl_fields_str).copied(),
+                    snapshots_v9.get(purl_fields_str).map_or(&[], Vec::as_slice),
+                )
+            } else {
+                GraphFacts::default()
+            };
 
             // Extract package info and create dependency
             if let Some(dependency) =
-                extract_dependency(&clean_purl_fields, data, &lockfile_version, is_dev_only_v9)
+                extract_dependency(&clean_purl_fields, data, &lockfile_version, graph)
             {
                 result.dependencies.push(dependency);
             }
@@ -328,7 +498,10 @@ pub fn detect_pnpm_version(lock_data: &Value) -> String {
 
 /// Clean purl_fields based on lockfile version
 pub fn clean_purl_fields(purl_fields: &str, lockfile_version: &str) -> String {
-    let cleaned = if lockfile_version.starts_with('6') {
+    let cleaned = if lockfile_version.starts_with('6') && purl_fields.starts_with("file:") {
+        // Directory names may contain parentheses, so only trailing peer groups are dropped.
+        strip_peer_suffix(purl_fields).to_string()
+    } else if lockfile_version.starts_with('6') {
         purl_fields
             .split('(')
             .next()
@@ -425,13 +598,15 @@ fn is_likely_version(s: &str) -> bool {
     true
 }
 
-fn parse_nested_dependencies(data: &Value) -> Vec<Dependency> {
+fn parse_nested_dependencies(data: &Value, lockfile_version: &str) -> Vec<Dependency> {
     let mut all_dependencies = Vec::new();
 
     if let Some(deps) = data.get("dependencies").and_then(|v| v.as_mapping()) {
         let limit = capped_iteration_limit(deps.len(), "pnpm nested dependencies");
         for (name, version) in deps.iter().take(limit) {
-            if let Some(dep) = create_simple_dependency(name.as_str(), version.as_str(), None) {
+            if let Some(dep) =
+                create_simple_dependency(name.as_str(), version.as_str(), None, lockfile_version)
+            {
                 all_dependencies.push(dep);
             }
         }
@@ -440,20 +615,31 @@ fn parse_nested_dependencies(data: &Value) -> Vec<Dependency> {
     if let Some(dev_deps) = data.get("devDependencies").and_then(|v| v.as_mapping()) {
         let limit = capped_iteration_limit(dev_deps.len(), "pnpm nested devDependencies");
         for (name, version) in dev_deps.iter().take(limit) {
-            if let Some(dep) =
-                create_simple_dependency(name.as_str(), version.as_str(), Some("dev".to_string()))
-            {
+            if let Some(dep) = create_simple_dependency(
+                name.as_str(),
+                version.as_str(),
+                Some("dev".to_string()),
+                lockfile_version,
+            ) {
                 all_dependencies.push(dep);
             }
         }
     }
 
     if let Some(peer_deps) = data.get("peerDependencies").and_then(|v| v.as_mapping()) {
+        let meta = data.get("peerDependenciesMeta");
         let limit = capped_iteration_limit(peer_deps.len(), "pnpm nested peerDependencies");
         for (name, version) in peer_deps.iter().take(limit) {
-            if let Some(dep) =
-                create_simple_dependency(name.as_str(), version.as_str(), Some("peer".to_string()))
-            {
+            if let Some(mut dep) = create_simple_dependency(
+                name.as_str(),
+                version.as_str(),
+                Some("peer".to_string()),
+                lockfile_version,
+            ) {
+                let is_optional = name
+                    .as_str()
+                    .and_then(|name| meta?.get(name)?.get("optional")?.as_bool());
+                dep.is_optional = Some(is_optional == Some(true));
                 all_dependencies.push(dep);
             }
         }
@@ -469,6 +655,7 @@ fn parse_nested_dependencies(data: &Value) -> Vec<Dependency> {
                 name.as_str(),
                 version.as_str(),
                 Some("optional".to_string()),
+                lockfile_version,
             ) {
                 all_dependencies.push(dep);
             }
@@ -480,35 +667,145 @@ fn parse_nested_dependencies(data: &Value) -> Vec<Dependency> {
 
 fn create_simple_dependency(
     name: Option<&str>,
-    version: Option<&str>,
+    value: Option<&str>,
     scope: Option<String>,
+    lockfile_version: &str,
 ) -> Option<Dependency> {
     let name = name?;
-    let version = version?;
+    let value = value?;
 
-    let (namespace_str, pkg_name) = extract_namespace_and_name(name);
-    let namespace = if !namespace_str.is_empty() {
-        Some(truncate_field(namespace_str))
+    let (namespace, pkg_name, version) = if scope.as_deref() == Some("peer") {
+        // A peer value is a declared range, so only a complete version pins it.
+        declared_reference(name, is_exact_version(value).then_some(value))
     } else {
-        None
+        resolve_nested_reference(name, value, lockfile_version)
     };
-    let pkg_name = truncate_field(pkg_name.to_string());
-    let version = truncate_field(version.to_string());
-    let purl = create_purl(&namespace, &pkg_name, &version);
+    let namespace = namespace.map(truncate_field);
+    let pkg_name = truncate_field(pkg_name);
+    let version = version.map(truncate_field);
+    let purl = create_purl(&namespace, &pkg_name, version.as_deref());
 
     let is_runtime = scope.as_deref() != Some("dev");
     let is_optional = scope.as_deref() == Some("optional");
 
     Some(Dependency {
         purl,
-        extracted_requirement: Some(version),
+        extracted_requirement: Some(truncate_field(value.to_string())),
         scope,
         is_runtime: Some(is_runtime),
         is_optional: Some(is_optional),
-        is_pinned: Some(true),
+        is_pinned: Some(version.is_some()),
         is_direct: Some(false),
         resolved_package: None,
         extra_data: None,
+    })
+}
+
+/// The namespace, name and version of a dependency under its declared name.
+fn declared_reference(
+    name: &str,
+    version: Option<&str>,
+) -> (Option<String>, String, Option<String>) {
+    let (namespace, pkg_name) = extract_namespace_and_name(name);
+    (
+        (!namespace.is_empty()).then_some(namespace),
+        pkg_name,
+        version.map(str::to_string),
+    )
+}
+
+/// Whether `value` is a complete `major.minor.patch` version rather than a range.
+fn is_exact_version(value: &str) -> bool {
+    let core = value.split(['-', '+']).next().unwrap_or(value);
+    is_likely_version(value)
+        && core.split('.').count() == 3
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'+'))
+}
+
+/// Identifies the namespace, name and version a dependency value points at, following aliases.
+fn resolve_nested_reference(
+    name: &str,
+    value: &str,
+    lockfile_version: &str,
+) -> (Option<String>, String, Option<String>) {
+    if let Some(version) = registry_version(value, lockfile_version) {
+        return declared_reference(name, Some(version));
+    }
+
+    // An alias is written as the target's package key, which starts with `/` before v9.
+    let is_v9 = lockfile_version.starts_with('9');
+    if is_v9 || value.starts_with('/') {
+        let key = clean_purl_fields(value, lockfile_version);
+        if let Some((namespace, pkg_name, reference)) = parse_purl_fields(&key, lockfile_version)
+            && !pkg_name.contains(':')
+        {
+            let version = registry_version(&reference, lockfile_version);
+            // A v9 alias names its target even when the target has no registry version.
+            if is_v9 || version.is_some() {
+                return (namespace, pkg_name, version.map(str::to_string));
+            }
+        }
+    }
+
+    declared_reference(name, None)
+}
+
+/// The version in `value` without its peer or patch suffix, unless it is a path, URL or alias.
+fn registry_version<'a>(value: &'a str, lockfile_version: &str) -> Option<&'a str> {
+    let suffix_start = if lockfile_version.starts_with('5') {
+        '_'
+    } else {
+        '('
+    };
+    let version = value.split(suffix_start).next().unwrap_or(value);
+    (!version.is_empty() && !version.contains([':', '/', '@'])).then_some(version)
+}
+
+struct EntryIdentity {
+    namespace: Option<String>,
+    name: String,
+    version: Option<String>,
+    requirement: String,
+}
+
+fn identify_entry(key: &str, data: &Value, lockfile_version: &str) -> Option<EntryIdentity> {
+    let recorded_version = data.get("version").and_then(Value::as_str);
+    let is_v9 = lockfile_version.starts_with('9');
+
+    // Before v9, pnpm records `name` on entries whose key is not a `/name/version` path.
+    if !is_v9 && let Some(recorded_name) = data.get("name").and_then(Value::as_str) {
+        let (namespace, name) = extract_namespace_and_name(recorded_name);
+        return Some(EntryIdentity {
+            namespace: (!namespace.is_empty()).then_some(namespace),
+            name,
+            version: recorded_version.map(str::to_string),
+            requirement: key.to_string(),
+        });
+    }
+
+    let (namespace, name, reference) = parse_purl_fields(key, lockfile_version)?;
+    if name.contains(':') {
+        return None;
+    }
+    // `clean_purl_fields` already removed any suffix from v5/v6 keys.
+    let registry = if is_v9 {
+        registry_version(&reference, lockfile_version)
+    } else {
+        (!reference.contains([':', '/'])).then_some(reference.as_str())
+    };
+    let (version, requirement) = match registry {
+        Some(version) => (Some(version.to_string()), version.to_string()),
+        None if is_v9 => (recorded_version.map(str::to_string), reference),
+        None => return None,
+    };
+
+    Some(EntryIdentity {
+        namespace,
+        name,
+        version,
+        requirement,
     })
 }
 
@@ -517,10 +814,10 @@ pub fn extract_dependency(
     clean_purl_fields: &str,
     data: &Value,
     lockfile_version: &str,
-    is_dev_only_v9: bool,
+    graph: GraphFacts,
 ) -> Option<Dependency> {
-    let (namespace, name, version) = match parse_purl_fields(clean_purl_fields, lockfile_version) {
-        Some(parsed) => parsed,
+    let identity = match identify_entry(clean_purl_fields, data, lockfile_version) {
+        Some(identity) => identity,
         None => {
             // Only warn per entry for a supported version, where a None means a
             // genuinely malformed key. Unsupported versions are reported once
@@ -535,12 +832,13 @@ pub fn extract_dependency(
             return None;
         }
     };
-    let namespace = namespace.map(truncate_field);
-    let name = truncate_field(name);
-    let version = truncate_field(version);
+    let namespace = identity.namespace.map(truncate_field);
+    let name = truncate_field(identity.name);
+    let version = identity.version.map(truncate_field);
+    let requirement = truncate_field(identity.requirement);
 
     // Create PURL
-    let purl = create_purl(&namespace, &name, &version);
+    let purl = create_purl(&namespace, &name, version.as_deref());
 
     // Extract integrity hash from resolution
     let (sha1, sha256, sha512, md5) = if let Some(resolution) = data.get("resolution") {
@@ -571,45 +869,50 @@ pub fn extract_dependency(
         extra_data.insert("requiresBuild".to_string(), serde_json::Value::Bool(true));
     }
 
-    // Check if this is an optional dependency
-    let is_optional = data
-        .get("optional")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-    if is_optional {
+    // v9 has no per-package flags, so what the graph does not prove stays unknown.
+    let flag = |name: &str| data.get(name).and_then(Value::as_bool);
+    let (is_dev, is_optional) = if lockfile_version.starts_with('9') {
+        (graph.is_dev, graph.is_optional.or_else(|| flag("optional")))
+    } else {
+        (
+            Some(flag("dev").unwrap_or(false)),
+            Some(flag("optional").unwrap_or(false)),
+        )
+    };
+
+    if is_optional == Some(true) {
         extra_data.insert("optional".to_string(), serde_json::Value::Bool(true));
     }
 
-    // Check if this is a dev dependency
-    // For v5/v6: Use the dev flag from packages section
-    // For v9: Use the is_dev_only_v9 parameter (computed from graph traversal)
-    let is_dev = if lockfile_version.starts_with('9') {
-        is_dev_only_v9
-    } else {
-        data.get("dev").and_then(|v| v.as_bool()).unwrap_or(false)
-    };
-
-    if is_dev {
+    if is_dev == Some(true) {
         extra_data.insert("dev".to_string(), serde_json::Value::Bool(true));
     }
 
     // Determine scope based on dev/optional flags
-    let scope = if is_dev {
+    let scope = if is_dev == Some(true) {
         Some("dev".to_string())
-    } else if is_optional {
+    } else if is_optional == Some(true) {
         Some("optional".to_string())
     } else {
         None
     };
 
     // Dev dependencies are not runtime dependencies
-    let is_runtime = !is_dev;
+    let is_runtime = is_dev.map(|dev| !dev);
 
-    let all_dependencies = parse_nested_dependencies(data);
+    let mut all_dependencies = parse_nested_dependencies(data, lockfile_version);
+    all_dependencies.extend(graph.dependencies);
+
+    let download_url = data
+        .get("resolution")
+        .and_then(|resolution| resolution.get("tarball"))
+        .and_then(Value::as_str)
+        .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
+        .map(|url| truncate_field(url.to_string()));
 
     let resolved_package = ResolvedPackage {
         primary_language: Some("JavaScript".to_string()),
-        download_url: None,
+        download_url,
         sha1: sha1.and_then(|h| Sha1Digest::from_hex(&h).ok()),
         sha256: sha256.and_then(|h| Sha256Digest::from_hex(&h).ok()),
         sha512: sha512.and_then(|h| Sha512Digest::from_hex(&h).ok()),
@@ -626,17 +929,17 @@ pub fn extract_dependency(
             PackageType::Npm,
             namespace.clone().unwrap_or_default(),
             name.clone(),
-            version.clone(),
+            version.clone().unwrap_or_default(),
         )
     };
 
     let dependency = Dependency {
         purl,
-        extracted_requirement: Some(version),
+        extracted_requirement: Some(requirement),
         scope,
-        is_runtime: Some(is_runtime),
-        is_optional: Some(is_optional),
-        is_pinned: Some(true),
+        is_runtime,
+        is_optional,
+        is_pinned: Some(version.is_some()),
         is_direct: Some(false),
         resolved_package: Some(Box::new(resolved_package)),
         extra_data: if extra_data.is_empty() {
@@ -685,17 +988,29 @@ pub fn parse_purl_fields(
             Some((None, name_part.to_string(), version))
         }
     } else if lockfile_version.starts_with('9') {
-        let last_at_pos = clean_purl_fields.rfind('@')?;
-        let name_part = &clean_purl_fields[..last_at_pos];
-        let version = clean_purl_fields[last_at_pos + 1..].to_string();
+        // The reference may itself contain `@`, so split at the first one after a scope marker.
+        let (separator, _) = clean_purl_fields
+            .match_indices('@')
+            .find(|(index, _)| *index > 0)?;
+        let name_part = &clean_purl_fields[..separator];
+        let version = clean_purl_fields[separator + 1..].to_string();
+        if version.is_empty() {
+            return None;
+        }
 
         if let Some(stripped) = name_part.strip_prefix('@') {
             let parts: Vec<&str> = stripped.split('/').collect();
             if parts.len() == 2 {
-                Some((Some(parts[0].to_string()), parts[1].to_string(), version))
+                Some((
+                    Some(format!("@{}", parts[0])),
+                    parts[1].to_string(),
+                    version,
+                ))
             } else {
                 None
             }
+        } else if name_part.contains(['/', ':']) {
+            None
         } else {
             Some((None, name_part.to_string(), version))
         }
@@ -728,7 +1043,11 @@ pub fn parse_purl_fields(
 
 /// Builds the npm PURL for a lockfile entry, or `None` when the components
 /// cannot form one.
-pub fn create_purl(namespace: &Option<String>, name: &str, version: &str) -> Option<String> {
+pub fn create_purl(
+    namespace: &Option<String>,
+    name: &str,
+    version: Option<&str>,
+) -> Option<String> {
     let full_name = match namespace {
         Some(ns) if !ns.is_empty() => {
             let ns_with_at = if ns.starts_with('@') {
@@ -740,7 +1059,7 @@ pub fn create_purl(namespace: &Option<String>, name: &str, version: &str) -> Opt
         }
         _ => name.to_string(),
     };
-    npm_purl(&full_name, Some(version))
+    npm_purl(&full_name, version)
 }
 
 fn parse_integrity(
@@ -840,7 +1159,7 @@ mod tests {
     fn test_parse_purl_fields_v9_scoped() {
         let (namespace, name, version) =
             parse_purl_fields("@babel/helper-string-parser@7.24.8", "9.0").unwrap();
-        assert_eq!(namespace, Some("babel".to_string()));
+        assert_eq!(namespace, Some("@babel".to_string()));
         assert_eq!(name, "helper-string-parser".to_string());
         assert_eq!(version, "7.24.8".to_string());
     }
