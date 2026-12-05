@@ -239,6 +239,7 @@ mod oci_scan_test;
 #[cfg(test)]
 mod oci_test;
 mod opam;
+mod opam_filter;
 #[cfg(test)]
 mod opam_scan_test;
 mod os_release;

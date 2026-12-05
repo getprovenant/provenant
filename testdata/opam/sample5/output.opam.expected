@@ -20,8 +20,8 @@
       {
         "type": "person",
         "role": "maintainer",
-        "name": null,
-        "email": "Ivan Gotovchits <ivg@ieee.org>",
+        "name": "Ivan Gotovchits",
+        "email": "ivg@ieee.org",
         "url": null
       }
     ],

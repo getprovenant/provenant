@@ -1,0 +1,11 @@
+opam-version: "2.0"
+version: "1.0.0"
+depends: [ "dune" {>= "2.0.0"} ]
+authors: ["Jane Doe"]
+homepage: "https://example.org"
+license: "MIT"
+depopts: [ "unrelated" ]
+url {
+  src: "https://example.org/inline-lists-1.0.0.tar.gz"
+  checksum: ["md5=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+}

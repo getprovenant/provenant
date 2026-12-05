@@ -13,15 +13,15 @@
       {
         "type": "person",
         "role": "author",
-        "name": "Romain Beauxis <toots@rastageeks.org>",
-        "email": null,
+        "name": "Romain Beauxis",
+        "email": "toots@rastageeks.org",
         "url": null
       },
       {
         "type": "person",
         "role": "maintainer",
-        "name": null,
-        "email": "The Savonet Team <savonet-users@lists.sourceforge.net>",
+        "name": "The Savonet Team",
+        "email": "savonet-users@lists.sourceforge.net",
         "url": null
       }
     ],

@@ -1,0 +1,14 @@
+opam-version: "2.0"
+version: "1.0.0" # first release
+maintainer: "team@example.org"
+authors: "Jane Doe <jane@example.org>"
+(*
+homepage: "https://commented.example.org"
+*)
+depends: [
+  "dune" {>= "3.0"}
+  "ocamlfind" {build}
+  "alcotest" {with-test}
+  "autoconf" {dev}
+]
+url { archive: "https://example.org/filtered.tar.gz" }
