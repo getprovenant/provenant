@@ -1,0 +1,18 @@
+[package]
+name = "solo"
+version.workspace = true
+license.workspace = true
+
+[workspace]
+
+[workspace.package]
+version = "2.0.0"
+license = "MIT"
+
+[workspace.dependencies]
+re = { version = "=1.0.1", package = "regex" }
+log = "0.4.20"
+
+[dependencies]
+re.workspace = true
+log.workspace = true

@@ -1,0 +1,10 @@
+[workspace]
+members = ["crates/app"]
+
+[workspace.dependencies]
+exact = "=1.0.1"
+caret = "1.0.1"
+remote = { git = "https://example.com/remote.git", rev = "abc123" }
+util = { path = "crates/util", version = "0.1.0", default-features = false, features = ["a"] }
+lean = { version = "2", default-features = false }
+full = "3"

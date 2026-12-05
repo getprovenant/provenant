@@ -138,6 +138,8 @@ pub fn assemble(files: &mut [FileInfo]) -> AssemblyResult {
     let mut packages = Vec::new();
     let mut dependencies = Vec::new();
 
+    cargo_workspace_merge::apply_cargo_root_self_inheritance(files);
+
     let dir_files = group_files_by_directory(files);
     let topology_plan = topology::TopologyPlan::build(files, &dir_files);
 
