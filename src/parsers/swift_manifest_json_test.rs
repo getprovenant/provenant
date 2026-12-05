@@ -297,6 +297,10 @@ mod tests {
         assert_eq!(data.dependencies.len(), 2);
         // file-system dependency has no source host, so no spec-valid PURL.
         assert_eq!(data.dependencies[0].purl, None);
+        assert_eq!(
+            data.dependencies[0].extracted_requirement.as_deref(),
+            Some("/local")
+        );
         assert_eq!(data.dependencies[0].is_runtime, None);
         assert_eq!(
             data.dependencies[0]
@@ -345,6 +349,51 @@ mod tests {
         // No remote URL means no namespace, so the PURL is omitted.
         assert_eq!(dep.purl, None);
         assert_eq!(dep.is_pinned, Some(true));
+        let extra = dep.extra_data.as_ref().expect("extra_data should exist");
+        assert_eq!(extra["identity"], "local-dependency");
+        assert_eq!(extra["path"], "/some/path");
+    }
+
+    #[test]
+    fn test_path_dependencies_keep_identity_and_path() {
+        let temp_dir = TempDir::new().expect("Failed to create temp dir");
+        let path = temp_dir.path().join("Package.swift.json");
+        fs::write(
+            &path,
+            r#"{
+                "name": "TestPkg",
+                "dependencies": [
+                    {"fileSystem": [{"identity": "fs-dep", "path": "/work/fs-dep"}]},
+                    {"sourceControl": [{
+                        "identity": "object-local",
+                        "location": {"local": [{"path": "../object-local"}]},
+                        "requirement": null
+                    }]}
+                ]
+            }"#,
+        )
+        .expect("Failed to write");
+
+        let data = SwiftManifestJsonParser::extract_first_package(&path);
+        let identities: Vec<_> = data
+            .dependencies
+            .iter()
+            .map(|dep| {
+                let extra = dep.extra_data.as_ref().expect("extra_data should exist");
+                (extra["identity"].clone(), extra["path"].clone())
+            })
+            .collect();
+        assert_eq!(
+            identities,
+            [
+                ("fs-dep".into(), "/work/fs-dep".into()),
+                ("object-local".into(), "../object-local".into()),
+            ]
+        );
+        assert_eq!(
+            data.dependencies[1].extracted_requirement.as_deref(),
+            Some("../object-local")
+        );
     }
 
     #[test]

@@ -501,6 +501,8 @@ fn build_lock_dependency(
 
     let resolved_package = ResolvedPackage {
         primary_language: Some("PHP".to_string()),
+        keywords: extract_keywords(package),
+        vcs_url: extract_source_vcs_url(package),
         declared_license_expression,
         declared_license_expression_spdx,
         extracted_license_statement,

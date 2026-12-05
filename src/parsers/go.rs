@@ -1093,6 +1093,11 @@ impl PackageParser for GodepsParser {
     }
 }
 
+fn godeps_import_path(entry: &serde_json::Value) -> Option<&str> {
+    let path = entry.get("ImportPath")?.as_str()?.trim();
+    (!path.is_empty()).then_some(path)
+}
+
 pub fn parse_godeps_json(content: &str) -> PackageData {
     let json: serde_json::Value = match serde_json::from_str(content) {
         Ok(j) => j,
@@ -1102,10 +1107,7 @@ pub fn parse_godeps_json(content: &str) -> PackageData {
         }
     };
 
-    let import_path = json
-        .get("ImportPath")
-        .and_then(|v| v.as_str())
-        .map(|s| truncate_field(s.to_string()));
+    let import_path = godeps_import_path(&json).map(|s| truncate_field(s.to_string()));
 
     let go_version = json
         .get("GoVersion")
@@ -1129,7 +1131,7 @@ pub fn parse_godeps_json(content: &str) -> PackageData {
     if let Some(deps) = json.get("Deps").and_then(|v| v.as_array()) {
         let limit = capped_iteration_limit(deps.len(), "go list Deps");
         for dep in deps.iter().take(limit) {
-            let dep_import_path = dep.get("ImportPath").and_then(|v| v.as_str());
+            let dep_import_path = godeps_import_path(dep);
             let rev = dep.get("Rev").and_then(|v| v.as_str());
 
             if let Some(path) = dep_import_path {

@@ -7,6 +7,20 @@
 use super::*;
 
 #[test]
+fn test_holder_keeps_company_with_trailing_cap_brand_after_person() {
+    let input = "Copyright (c) 2004, Jane Doe, ZiP DataCom AB.";
+    let (c, h, _a) = detect_copyrights_from_text(input);
+    assert!(
+        c.iter().any(|cr| cr.copyright == input),
+        "copyrights: {c:?}"
+    );
+    assert!(
+        h.iter().any(|hh| hh.holder == "Jane Doe, ZiP DataCom AB."),
+        "holders: {h:?}"
+    );
+}
+
+#[test]
 fn test_academy_copyright() {
     let input = "Academy Copyright 2008 by the VideoLAN team";
     let (c, _h, _a) = detect_copyrights_from_text(input);

@@ -40,6 +40,7 @@
         "namespace": "phpunit",
         "primary_language": "PHP",
         "type": "composer",
+        "vcs_url": "git+https://github.com/sebastianbergmann/phpunit.git@abc123",
         "version": "10.0.0"
       },
       "scope": "require-dev"
@@ -84,6 +85,7 @@
         "namespace": "symfony",
         "primary_language": "PHP",
         "type": "composer",
+        "vcs_url": "git+https://github.com/symfony/console.git@xyz789",
         "version": "v6.0.0"
       },
       "scope": "require"

@@ -1274,6 +1274,45 @@ Example metadata.
     }
 
     #[test]
+    fn test_metadata_license_matches_point_at_their_header_lines() {
+        let cases = [
+            (
+                "Metadata-Version: 2.3\nName: demo\nLicense: Apache-2.0\nClassifier: Intended Audience :: Developers\nClassifier: License :: OSI Approved :: Apache Software License\n",
+                (3, 5),
+                "License: Apache-2.0\nClassifier: License :: OSI Approved :: Apache Software License",
+            ),
+            (
+                "Metadata-Version: 2.3\nName: demo\nClassifier: License\n :: OSI Approved :: MIT License\n",
+                (3, 4),
+                "Classifier: License\n :: OSI Approved :: MIT License",
+            ),
+            (
+                "Metadata-Version: 2.4\r\nName: demo\r\nLicense-Expression: MIT\r\n",
+                (3, 3),
+                "License-Expression: MIT",
+            ),
+            (
+                "Metadata-Version: 2.4\nName: demo\nSummary: s\nLicense: MIT\nLicense-File: LICENSE\n",
+                (4, 4),
+                "License: MIT",
+            ),
+        ];
+
+        for (content, (start, end), text) in cases {
+            let (_temp_dir, file_path) = create_temp_dist_info_metadata_file(content);
+            let package_data = PythonParser::extract_first_package(&file_path);
+
+            let license_match = &package_data.license_detections[0].matches[0];
+            assert_eq!(
+                (license_match.start_line.get(), license_match.end_line.get()),
+                (start, end),
+                "{content}"
+            );
+            assert_eq!(license_match.matched_text.as_deref(), Some(text));
+        }
+    }
+
+    #[test]
     fn test_extract_project_urls_with_mapping() {
         let content = r#"Metadata-Version: 2.2
 Name: trimesh

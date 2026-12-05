@@ -21,7 +21,7 @@
 //! - Lockfile dependency graph parsing
 //!
 //! # Implementation Notes
-//! - conanfile.py: AST extracts class attributes and self.requires() calls
+//! - conanfile.py: AST extracts class attributes and self.*requires() calls
 //! - conanfile.txt sections: [requires] = runtime, [build_requires] = build-time
 //! - conan.lock uses JSON format with graph_lock.nodes structure
 //! - Version constraints use Conan-specific operators: [>, <, ranges]
@@ -102,12 +102,17 @@ fn parse_conanfile_py(statements: &[ast::Stmt]) -> PackageData {
 
 /// Check if class inherits from ConanFile
 fn has_conanfile_base(class_def: &ast::StmtClassDef) -> bool {
-    class_def.bases().iter().any(|base| {
-        if let ast::Expr::Name(ast::ExprName { id, .. }) = base {
-            id.as_str() == "ConanFile"
-        } else {
-            false
+    class_def.bases().iter().any(|base| match base {
+        ast::Expr::Name(ast::ExprName { id, .. }) => id.as_str() == "ConanFile",
+        ast::Expr::Attribute(ast::ExprAttribute { value, attr, .. }) => {
+            attr.as_str() == "ConanFile"
+                && matches!(
+                    value.as_ref(),
+                    ast::Expr::Name(ast::ExprName { id, .. })
+                        if matches!(id.as_str(), "conan" | "conans")
+                )
         }
+        _ => false,
     })
 }
 
@@ -121,8 +126,13 @@ fn extract_conanfile_data(class_def: &ast::StmtClassDef) -> PackageData {
     let mut vcs_url = None;
     let mut license_list = Vec::new();
     let mut keywords = Vec::new();
+    let mut requires_attr = Vec::new();
+    let mut tool_requires_attr = Vec::new();
+    let mut build_requires_attr = Vec::new();
+    let mut test_requires_attr = Vec::new();
     let mut requires_list = Vec::new();
-    let mut tool_requires_list = Vec::new();
+    let mut build_requires_list = Vec::new();
+    let mut test_requires_list = Vec::new();
 
     let limit = capped_iteration_limit(class_def.body.len(), "conanfile.py class body");
     for stmt in class_def.body.iter().take(limit) {
@@ -148,39 +158,54 @@ fn extract_conanfile_data(class_def: &ast::StmtClassDef) -> PackageData {
                                 .map(truncate_field)
                                 .collect()
                         }
-                        "requires" => {
-                            requires_list = get_list_values(value)
-                                .into_iter()
-                                .map(truncate_field)
-                                .collect()
-                        }
+                        "requires" => requires_attr = get_reference_list(value),
+                        "tool_requires" => tool_requires_attr = get_reference_list(value),
+                        "build_requires" => build_requires_attr = get_reference_list(value),
+                        "test_requires" => test_requires_attr = get_reference_list(value),
                         _ => {}
                     }
                 }
             }
             ast::Stmt::FunctionDef(ast::StmtFunctionDef { body, .. }) => {
-                if let Some(requires) = extract_self_requires_calls(body, "requires") {
-                    requires_list.extend(requires);
+                requires_list.extend(extract_self_requires_calls(body, "requires"));
+                for method in ["tool_requires", "build_requires"] {
+                    build_requires_list.extend(extract_self_requires_calls(body, method));
                 }
-                if let Some(tool_requires) = extract_self_requires_calls(body, "tool_requires") {
-                    tool_requires_list.extend(tool_requires);
-                }
+                test_requires_list.extend(extract_self_requires_calls(body, "test_requires"));
             }
             _ => {}
         }
     }
+
+    requires_list.splice(0..0, requires_attr);
+    build_requires_list.splice(
+        0..0,
+        tool_requires_attr.into_iter().chain(build_requires_attr),
+    );
+    test_requires_list.splice(0..0, test_requires_attr);
 
     let mut dependencies = requires_list
         .into_iter()
         .filter_map(|req| parse_conan_reference(&req))
         .collect::<Vec<_>>();
     dependencies.extend(
-        tool_requires_list
+        build_requires_list
             .into_iter()
             .filter_map(|req| parse_conan_reference(&req))
             .map(|dep| Dependency {
                 scope: Some("build".to_string()),
                 is_runtime: Some(false),
+                ..dep
+            }),
+    );
+    dependencies.extend(
+        test_requires_list
+            .into_iter()
+            .filter_map(|req| parse_conan_reference(&req))
+            .map(|dep| Dependency {
+                scope: Some("test".to_string()),
+                is_runtime: Some(false),
+                is_optional: None,
                 ..dep
             }),
     );
@@ -266,8 +291,15 @@ fn get_list_values(expr: &ast::Expr) -> Vec<String> {
     }
 }
 
+fn get_reference_list(expr: &ast::Expr) -> Vec<String> {
+    get_list_values(expr)
+        .into_iter()
+        .map(truncate_field)
+        .collect()
+}
+
 /// Extract self.requires() method calls from function body
-fn extract_self_requires_calls(body: &[ast::Stmt], method_name: &str) -> Option<Vec<String>> {
+fn extract_self_requires_calls(body: &[ast::Stmt], method_name: &str) -> Vec<String> {
     let mut requires = Vec::new();
     let mut node_count = 0usize;
 
@@ -282,11 +314,7 @@ fn extract_self_requires_calls(body: &[ast::Stmt], method_name: &str) -> Option<
         }
     }
 
-    if requires.is_empty() {
-        None
-    } else {
-        Some(requires)
-    }
+    requires
 }
 
 fn collect_self_method_calls(

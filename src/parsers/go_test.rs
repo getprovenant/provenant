@@ -1440,6 +1440,24 @@ github.com/foo/bar v1.1.0/go.mod h1:jkl=
     }
 
     #[test]
+    fn test_godeps_json_skips_blank_import_paths() {
+        let result = parse_godeps_json(
+            r#"{"ImportPath":"  ","Deps":[{"ImportPath":"  ","Rev":"1"},{"ImportPath":"","Rev":"2"},{"ImportPath":" example.com/demo ","Rev":"3"}]}"#,
+        );
+
+        assert_eq!(result.name, None);
+        assert_eq!(result.purl, None);
+        assert_eq!(result.homepage_url, None);
+        assert_eq!(result.vcs_url, None);
+        let purls: Vec<_> = result
+            .dependencies
+            .iter()
+            .map(|dep| dep.purl.as_deref())
+            .collect();
+        assert_eq!(purls, [Some("pkg:golang/example.com/demo")]);
+    }
+
+    #[test]
     fn test_godeps_json_deep_import_path() {
         let content = r#"{
     "ImportPath": "github.com/cloudfoundry/gunk/natsrunner",
