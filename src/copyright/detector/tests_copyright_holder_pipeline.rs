@@ -553,3 +553,34 @@ fn test_holder_contributor_clause_stripped_to_primary_holder() {
         h.iter().map(|hh| &hh.holder).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn test_holder_keeps_mixed_case_brand_before_collective_noun() {
+    let cases = [
+        ("Copyright 2019 The AbC Authors.", "The AbC Authors"),
+        ("Copyright 2019 The AbC Authors", "The AbC Authors"),
+        (
+            "Copyright (c) 2019 The AbC Contributors",
+            "The AbC Contributors",
+        ),
+        ("Copyright 2019 The ZoY Developers", "The ZoY Developers"),
+        ("Copyright 2019 AbC Project", "AbC Project"),
+        ("Copyright 2019 The ABC Authors.", "The ABC Authors"),
+        ("Copyright 2019 The AbcDef Authors.", "The AbcDef Authors"),
+        ("Copyright 2019 The gRPC Authors.", "The gRPC Authors"),
+    ];
+    for (input, holder) in cases {
+        let (c, h, _a) = detect_copyrights_from_text(input);
+        let expected = input.trim_end_matches('.');
+        assert_eq!(
+            c.iter().map(|cr| cr.copyright.as_str()).collect::<Vec<_>>(),
+            vec![expected],
+            "input: {input}"
+        );
+        assert_eq!(
+            h.iter().map(|hh| hh.holder.as_str()).collect::<Vec<_>>(),
+            vec![holder],
+            "input: {input}"
+        );
+    }
+}
