@@ -3,7 +3,7 @@ SPDXVersion: SPDX-2.2
 DataLicense: CC0-1.0
 SPDXID: SPDXRef-DOCUMENT
 DocumentName: SPDX Document created by Provenant
-DocumentNamespace: http://spdx.org/spdxdocs/ripgrep
+DocumentNamespace: http://spdx.org/spdxdocs/ripgrep-0d33ff54-951b-51e7-b9a5-e98911f0c89d
 DocumentComment: <text>Generated with Provenant and provided on an "AS IS" BASIS, WITHOUT WARRANTIES
 OR CONDITIONS OF ANY KIND, either express or implied. No content created from
 Provenant should be considered or used as legal advice. Consult an attorney
@@ -12,8 +12,8 @@ Provenant is a free software code scanning tool.
 Visit https://github.com/getprovenant/provenant/ for support and download.
 SPDX License List: 3.27</text>
 ## Creation Information
-Creator: Tool: Provenant-1.0.5
-Created: 2026-08-12T06:10:05Z
+Creator: Tool: Provenant-1.0.19
+Created: 2026-12-06T20:55:21Z
 ## Package Information
 PackageName: fuzz
 SPDXID: SPDXRef-Package-1
@@ -26,6 +26,35 @@ PackageLicenseInfoFromFiles: NONE
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/fuzz@0.0.1
+## File Information
+FileName: ./fuzz/Cargo.lock
+SPDXID: SPDXRef-192
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./fuzz/Cargo.toml
+SPDXID: SPDXRef-193
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./fuzz/README.md
+SPDXID: SPDXRef-194
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./fuzz/fuzz_targets/fuzz_glob.rs
+SPDXID: SPDXRef-195
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: globset
 SPDXID: SPDXRef-Package-2
@@ -39,6 +68,87 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/globset@0.4.19
+## File Information
+FileName: ./crates/globset/COPYING
+SPDXID: SPDXRef-95
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/Cargo.toml
+SPDXID: SPDXRef-96
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/LICENSE-MIT
+SPDXID: SPDXRef-97
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/globset/README.md
+SPDXID: SPDXRef-98
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/UNLICENSE
+SPDXID: SPDXRef-99
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/benches/bench.rs
+SPDXID: SPDXRef-100
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/src/fnv.rs
+SPDXID: SPDXRef-101
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/src/glob.rs
+SPDXID: SPDXRef-102
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/src/lib.rs
+SPDXID: SPDXRef-103
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/src/pathutil.rs
+SPDXID: SPDXRef-104
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/globset/src/serde_impl.rs
+SPDXID: SPDXRef-105
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep-cli
 SPDXID: SPDXRef-Package-3
@@ -52,6 +162,93 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep-cli@0.1.12
+## File Information
+FileName: ./crates/cli/Cargo.toml
+SPDXID: SPDXRef-56
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/LICENSE-MIT
+SPDXID: SPDXRef-57
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/cli/README.md
+SPDXID: SPDXRef-58
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/UNLICENSE
+SPDXID: SPDXRef-59
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/decompress.rs
+SPDXID: SPDXRef-60
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/escape.rs
+SPDXID: SPDXRef-61
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/hostname.rs
+SPDXID: SPDXRef-62
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/human.rs
+SPDXID: SPDXRef-63
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/lib.rs
+SPDXID: SPDXRef-64
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/pattern.rs
+SPDXID: SPDXRef-65
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/process.rs
+SPDXID: SPDXRef-66
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/cli/src/wtr.rs
+SPDXID: SPDXRef-67
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep-matcher
 SPDXID: SPDXRef-Package-4
@@ -65,6 +262,72 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep-matcher@0.1.9
+## File Information
+FileName: ./crates/matcher/Cargo.toml
+SPDXID: SPDXRef-131
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/LICENSE-MIT
+SPDXID: SPDXRef-132
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/matcher/README.md
+SPDXID: SPDXRef-133
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/UNLICENSE
+SPDXID: SPDXRef-134
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/src/interpolate.rs
+SPDXID: SPDXRef-135
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/src/lib.rs
+SPDXID: SPDXRef-136
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/tests/test_matcher.rs
+SPDXID: SPDXRef-137
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/tests/tests.rs
+SPDXID: SPDXRef-138
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/matcher/tests/util.rs
+SPDXID: SPDXRef-139
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep-pcre2
 SPDXID: SPDXRef-Package-5
@@ -78,6 +341,58 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep-pcre2@0.1.10
+## File Information
+FileName: ./crates/pcre2/Cargo.toml
+SPDXID: SPDXRef-140
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/pcre2/LICENSE-MIT
+SPDXID: SPDXRef-141
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/pcre2/README.md
+SPDXID: SPDXRef-142
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/pcre2/UNLICENSE
+SPDXID: SPDXRef-143
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/pcre2/src/error.rs
+SPDXID: SPDXRef-144
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/pcre2/src/lib.rs
+SPDXID: SPDXRef-145
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/pcre2/src/matcher.rs
+SPDXID: SPDXRef-146
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep-printer
 SPDXID: SPDXRef-Package-6
@@ -91,6 +406,128 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep-printer@0.3.1
+## File Information
+FileName: ./crates/printer/Cargo.toml
+SPDXID: SPDXRef-147
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/LICENSE-MIT
+SPDXID: SPDXRef-148
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/printer/README.md
+SPDXID: SPDXRef-149
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/UNLICENSE
+SPDXID: SPDXRef-150
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/color.rs
+SPDXID: SPDXRef-151
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/counter.rs
+SPDXID: SPDXRef-152
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/hyperlink/aliases.rs
+SPDXID: SPDXRef-153
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/hyperlink/mod.rs
+SPDXID: SPDXRef-154
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/json.rs
+SPDXID: SPDXRef-155
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/jsont.rs
+SPDXID: SPDXRef-156
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/lib.rs
+SPDXID: SPDXRef-157
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/macros.rs
+SPDXID: SPDXRef-158
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/path.rs
+SPDXID: SPDXRef-159
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/standard.rs
+SPDXID: SPDXRef-160
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/stats.rs
+SPDXID: SPDXRef-161
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/summary.rs
+SPDXID: SPDXRef-162
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/printer/src/util.rs
+SPDXID: SPDXRef-163
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep-regex
 SPDXID: SPDXRef-Package-7
@@ -104,6 +541,100 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep-regex@0.1.14
+## File Information
+FileName: ./crates/regex/Cargo.toml
+SPDXID: SPDXRef-164
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/LICENSE-MIT
+SPDXID: SPDXRef-165
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/regex/README.md
+SPDXID: SPDXRef-166
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/UNLICENSE
+SPDXID: SPDXRef-167
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/ast.rs
+SPDXID: SPDXRef-168
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/ban.rs
+SPDXID: SPDXRef-169
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/config.rs
+SPDXID: SPDXRef-170
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/error.rs
+SPDXID: SPDXRef-171
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/lib.rs
+SPDXID: SPDXRef-172
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/literal.rs
+SPDXID: SPDXRef-173
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/matcher.rs
+SPDXID: SPDXRef-174
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/non_matching.rs
+SPDXID: SPDXRef-175
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/regex/src/strip.rs
+SPDXID: SPDXRef-176
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep-searcher
 SPDXID: SPDXRef-Package-8
@@ -117,6 +648,114 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep-searcher@0.1.17
+## File Information
+FileName: ./crates/searcher/Cargo.toml
+SPDXID: SPDXRef-177
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/LICENSE-MIT
+SPDXID: SPDXRef-178
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/searcher/README.md
+SPDXID: SPDXRef-179
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/UNLICENSE
+SPDXID: SPDXRef-180
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/examples/search-stdin.rs
+SPDXID: SPDXRef-181
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/lib.rs
+SPDXID: SPDXRef-182
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/line_buffer.rs
+SPDXID: SPDXRef-183
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/lines.rs
+SPDXID: SPDXRef-184
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/macros.rs
+SPDXID: SPDXRef-185
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/searcher/core.rs
+SPDXID: SPDXRef-186
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/searcher/glue.rs
+SPDXID: SPDXRef-187
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/searcher/mmap.rs
+SPDXID: SPDXRef-188
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/searcher/mod.rs
+SPDXID: SPDXRef-189
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/sink.rs
+SPDXID: SPDXRef-190
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/searcher/src/testutil.rs
+SPDXID: SPDXRef-191
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: grep
 SPDXID: SPDXRef-Package-9
@@ -130,6 +769,59 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/grep@0.4.1
+## File Information
+FileName: ./crates/grep/COPYING
+SPDXID: SPDXRef-106
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/grep/Cargo.toml
+SPDXID: SPDXRef-107
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/grep/LICENSE-MIT
+SPDXID: SPDXRef-108
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/grep/README.md
+SPDXID: SPDXRef-109
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/grep/UNLICENSE
+SPDXID: SPDXRef-110
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/grep/examples/simplegrep.rs
+SPDXID: SPDXRef-111
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/grep/src/lib.rs
+SPDXID: SPDXRef-112
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: ignore
 SPDXID: SPDXRef-Package-10
@@ -147,19 +839,150 @@ PackageLicenseInfoFromFiles: Unlicense
 PackageLicenseDeclared: MIT OR Unlicense
 PackageCopyrightText: Copyright (c) 2015 Andrew Gallant
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/ignore@0.4.29
+## File Information
+FileName: ./crates/ignore/COPYING
+SPDXID: SPDXRef-113
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/Cargo.toml
+SPDXID: SPDXRef-114
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/LICENSE-MIT
+SPDXID: SPDXRef-115
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT
+LicenseInfoInFile: MIT
+FileCopyrightText: Copyright (c) 2015 Andrew Gallant
+
+FileName: ./crates/ignore/README.md
+SPDXID: SPDXRef-116
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: MIT OR Unlicense
+LicenseInfoInFile: MIT
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/UNLICENSE
+SPDXID: SPDXRef-117
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: Unlicense
+LicenseInfoInFile: Unlicense
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/examples/walk.rs
+SPDXID: SPDXRef-118
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/default_types.rs
+SPDXID: SPDXRef-119
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: BSD-2-Clause AND LGPL-2.0-or-later AND Apache-2.0 AND CC-BY-4.0
+LicenseInfoInFile: Apache-2.0
+LicenseInfoInFile: BSD-2-Clause
+LicenseInfoInFile: CC-BY-4.0
+LicenseInfoInFile: LGPL-2.0-or-later
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/dir.rs
+SPDXID: SPDXRef-120
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/gitignore.rs
+SPDXID: SPDXRef-121
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/lib.rs
+SPDXID: SPDXRef-122
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/overrides.rs
+SPDXID: SPDXRef-123
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/pathutil.rs
+SPDXID: SPDXRef-124
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/types.rs
+SPDXID: SPDXRef-125
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/src/walk.rs
+SPDXID: SPDXRef-126
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/tests/gitignore_matched_path_or_any_parents_tests.gitignore
+SPDXID: SPDXRef-127
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/tests/gitignore_matched_path_or_any_parents_tests.rs
+SPDXID: SPDXRef-128
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/tests/gitignore_skip_bom.gitignore
+SPDXID: SPDXRef-129
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./crates/ignore/tests/gitignore_skip_bom.rs
+SPDXID: SPDXRef-130
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
 ## Package Information
 PackageName: ripgrep
 SPDXID: SPDXRef-Package-11
 PackageVersion: 15.2.0
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: true
-PackageVerificationCode: 5da12ee7757ca1904c357805da062b8b7da23282
+PackageVerificationCode: 2da6e73deffb52038a040ec181b2dae0dd88cdb6
 PackageLicenseConcluded: MIT OR Unlicense
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: BSD-2-Clause
 PackageLicenseInfoFromFiles: BSD-3-Clause
-PackageLicenseInfoFromFiles: CC-BY-4.0
 PackageLicenseInfoFromFiles: LGPL-2.0-or-later
+PackageLicenseInfoFromFiles: LicenseRef-provenant-unattached-scancode-generic-exception
 PackageLicenseInfoFromFiles: LicenseRef-scancode-gutenberg-2020
 PackageLicenseInfoFromFiles: LicenseRef-scancode-other-copyleft
 PackageLicenseInfoFromFiles: LicenseRef-scancode-unknown-license-reference
@@ -286,7 +1109,8 @@ FileCopyrightText: NONE
 FileName: ./GUIDE.md
 SPDXID: SPDXRef-16
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT AND Unlicense
+LicenseConcluded: MIT AND Unlicense AND LicenseRef-provenant-unattached-scancode-generic-exception
+LicenseInfoInFile: LicenseRef-provenant-unattached-scancode-generic-exception
 LicenseInfoInFile: MIT
 LicenseInfoInFile: Unlicense
 FileCopyrightText: NONE
@@ -565,92 +1389,6 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
-FileName: ./crates/cli/Cargo.toml
-SPDXID: SPDXRef-56
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/LICENSE-MIT
-SPDXID: SPDXRef-57
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/cli/README.md
-SPDXID: SPDXRef-58
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/UNLICENSE
-SPDXID: SPDXRef-59
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/decompress.rs
-SPDXID: SPDXRef-60
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/escape.rs
-SPDXID: SPDXRef-61
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/hostname.rs
-SPDXID: SPDXRef-62
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/human.rs
-SPDXID: SPDXRef-63
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/lib.rs
-SPDXID: SPDXRef-64
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/pattern.rs
-SPDXID: SPDXRef-65
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/process.rs
-SPDXID: SPDXRef-66
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/cli/src/wtr.rs
-SPDXID: SPDXRef-67
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
 FileName: ./crates/core/README.md
 SPDXID: SPDXRef-68
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -705,7 +1443,8 @@ SPDXID: SPDXRef-75
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: BSD-3-Clause
 LicenseInfoInFile: BSD-3-Clause
-FileCopyrightText: Copyright (c) 2011 Github\nCopyright (c) 2011 Github zsh-users - http://github.com/zsh-users
+FileCopyrightText: <text>Copyright (c) 2011 Github
+Copyright (c) 2011 Github zsh-users - http://github.com/zsh-users</text>
 
 FileName: ./crates/core/flags/complete/zsh.rs
 SPDXID: SPDXRef-76
@@ -835,735 +1574,6 @@ FileCopyrightText: NONE
 
 FileName: ./crates/core/search.rs
 SPDXID: SPDXRef-94
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/COPYING
-SPDXID: SPDXRef-95
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/Cargo.toml
-SPDXID: SPDXRef-96
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/LICENSE-MIT
-SPDXID: SPDXRef-97
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/globset/README.md
-SPDXID: SPDXRef-98
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/UNLICENSE
-SPDXID: SPDXRef-99
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/benches/bench.rs
-SPDXID: SPDXRef-100
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/src/fnv.rs
-SPDXID: SPDXRef-101
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/src/glob.rs
-SPDXID: SPDXRef-102
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/src/lib.rs
-SPDXID: SPDXRef-103
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/src/pathutil.rs
-SPDXID: SPDXRef-104
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/globset/src/serde_impl.rs
-SPDXID: SPDXRef-105
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/grep/COPYING
-SPDXID: SPDXRef-106
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/grep/Cargo.toml
-SPDXID: SPDXRef-107
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/grep/LICENSE-MIT
-SPDXID: SPDXRef-108
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/grep/README.md
-SPDXID: SPDXRef-109
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/grep/UNLICENSE
-SPDXID: SPDXRef-110
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/grep/examples/simplegrep.rs
-SPDXID: SPDXRef-111
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/grep/src/lib.rs
-SPDXID: SPDXRef-112
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/COPYING
-SPDXID: SPDXRef-113
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/Cargo.toml
-SPDXID: SPDXRef-114
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/LICENSE-MIT
-SPDXID: SPDXRef-115
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/ignore/README.md
-SPDXID: SPDXRef-116
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/UNLICENSE
-SPDXID: SPDXRef-117
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/examples/walk.rs
-SPDXID: SPDXRef-118
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/default_types.rs
-SPDXID: SPDXRef-119
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: BSD-2-Clause AND LGPL-2.0-or-later AND Apache-2.0 AND CC-BY-4.0
-LicenseInfoInFile: Apache-2.0
-LicenseInfoInFile: BSD-2-Clause
-LicenseInfoInFile: CC-BY-4.0
-LicenseInfoInFile: LGPL-2.0-or-later
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/dir.rs
-SPDXID: SPDXRef-120
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/gitignore.rs
-SPDXID: SPDXRef-121
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/lib.rs
-SPDXID: SPDXRef-122
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/overrides.rs
-SPDXID: SPDXRef-123
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/pathutil.rs
-SPDXID: SPDXRef-124
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/types.rs
-SPDXID: SPDXRef-125
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/src/walk.rs
-SPDXID: SPDXRef-126
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/tests/gitignore_matched_path_or_any_parents_tests.gitignore
-SPDXID: SPDXRef-127
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/tests/gitignore_matched_path_or_any_parents_tests.rs
-SPDXID: SPDXRef-128
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/tests/gitignore_skip_bom.gitignore
-SPDXID: SPDXRef-129
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/ignore/tests/gitignore_skip_bom.rs
-SPDXID: SPDXRef-130
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/Cargo.toml
-SPDXID: SPDXRef-131
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/LICENSE-MIT
-SPDXID: SPDXRef-132
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/matcher/README.md
-SPDXID: SPDXRef-133
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/UNLICENSE
-SPDXID: SPDXRef-134
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/src/interpolate.rs
-SPDXID: SPDXRef-135
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/src/lib.rs
-SPDXID: SPDXRef-136
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/tests/test_matcher.rs
-SPDXID: SPDXRef-137
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/tests/tests.rs
-SPDXID: SPDXRef-138
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/matcher/tests/util.rs
-SPDXID: SPDXRef-139
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/pcre2/Cargo.toml
-SPDXID: SPDXRef-140
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/pcre2/LICENSE-MIT
-SPDXID: SPDXRef-141
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/pcre2/README.md
-SPDXID: SPDXRef-142
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/pcre2/UNLICENSE
-SPDXID: SPDXRef-143
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/pcre2/src/error.rs
-SPDXID: SPDXRef-144
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/pcre2/src/lib.rs
-SPDXID: SPDXRef-145
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/pcre2/src/matcher.rs
-SPDXID: SPDXRef-146
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/Cargo.toml
-SPDXID: SPDXRef-147
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/LICENSE-MIT
-SPDXID: SPDXRef-148
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/printer/README.md
-SPDXID: SPDXRef-149
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/UNLICENSE
-SPDXID: SPDXRef-150
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/color.rs
-SPDXID: SPDXRef-151
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/counter.rs
-SPDXID: SPDXRef-152
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/hyperlink/aliases.rs
-SPDXID: SPDXRef-153
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/hyperlink/mod.rs
-SPDXID: SPDXRef-154
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/json.rs
-SPDXID: SPDXRef-155
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/jsont.rs
-SPDXID: SPDXRef-156
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/lib.rs
-SPDXID: SPDXRef-157
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/macros.rs
-SPDXID: SPDXRef-158
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/path.rs
-SPDXID: SPDXRef-159
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/standard.rs
-SPDXID: SPDXRef-160
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/stats.rs
-SPDXID: SPDXRef-161
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/summary.rs
-SPDXID: SPDXRef-162
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/printer/src/util.rs
-SPDXID: SPDXRef-163
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/Cargo.toml
-SPDXID: SPDXRef-164
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/LICENSE-MIT
-SPDXID: SPDXRef-165
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/regex/README.md
-SPDXID: SPDXRef-166
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/UNLICENSE
-SPDXID: SPDXRef-167
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/ast.rs
-SPDXID: SPDXRef-168
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/ban.rs
-SPDXID: SPDXRef-169
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/config.rs
-SPDXID: SPDXRef-170
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/error.rs
-SPDXID: SPDXRef-171
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/lib.rs
-SPDXID: SPDXRef-172
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/literal.rs
-SPDXID: SPDXRef-173
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/matcher.rs
-SPDXID: SPDXRef-174
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/non_matching.rs
-SPDXID: SPDXRef-175
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/regex/src/strip.rs
-SPDXID: SPDXRef-176
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/Cargo.toml
-SPDXID: SPDXRef-177
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/LICENSE-MIT
-SPDXID: SPDXRef-178
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT
-LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2015 Andrew Gallant
-
-FileName: ./crates/searcher/README.md
-SPDXID: SPDXRef-179
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: MIT OR Unlicense
-LicenseInfoInFile: MIT
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/UNLICENSE
-SPDXID: SPDXRef-180
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: Unlicense
-LicenseInfoInFile: Unlicense
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/examples/search-stdin.rs
-SPDXID: SPDXRef-181
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/lib.rs
-SPDXID: SPDXRef-182
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/line_buffer.rs
-SPDXID: SPDXRef-183
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/lines.rs
-SPDXID: SPDXRef-184
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/macros.rs
-SPDXID: SPDXRef-185
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/searcher/core.rs
-SPDXID: SPDXRef-186
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/searcher/glue.rs
-SPDXID: SPDXRef-187
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/searcher/mmap.rs
-SPDXID: SPDXRef-188
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/searcher/mod.rs
-SPDXID: SPDXRef-189
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/sink.rs
-SPDXID: SPDXRef-190
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./crates/searcher/src/testutil.rs
-SPDXID: SPDXRef-191
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./fuzz/Cargo.lock
-SPDXID: SPDXRef-192
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./fuzz/Cargo.toml
-SPDXID: SPDXRef-193
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./fuzz/README.md
-SPDXID: SPDXRef-194
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./fuzz/fuzz_targets/fuzz_glob.rs
-SPDXID: SPDXRef-195
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
@@ -2135,6 +2145,15 @@ ExternalRef: PACKAGE-MANAGER purl pkg:cargo/lexopt@0.3.2
 ## Package Information
 PackageName: libc
 SPDXID: SPDXRef-Package-Dependency-42
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/libc
+## Package Information
+PackageName: libc
+SPDXID: SPDXRef-Package-Dependency-43
 PackageVersion: 0.2.152
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2144,7 +2163,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/libc@0.2.152
 ## Package Information
 PackageName: libc
-SPDXID: SPDXRef-Package-Dependency-43
+SPDXID: SPDXRef-Package-Dependency-44
 PackageVersion: 0.2.186
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2154,7 +2173,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/libc@0.2.186
 ## Package Information
 PackageName: libfuzzer-sys
-SPDXID: SPDXRef-Package-Dependency-44
+SPDXID: SPDXRef-Package-Dependency-45
 PackageVersion: 0.4.7
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2164,7 +2183,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/libfuzzer-sys@0.4.7
 ## Package Information
 PackageName: log
-SPDXID: SPDXRef-Package-Dependency-45
+SPDXID: SPDXRef-Package-Dependency-46
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2173,7 +2192,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/log
 ## Package Information
 PackageName: log
-SPDXID: SPDXRef-Package-Dependency-46
+SPDXID: SPDXRef-Package-Dependency-47
 PackageVersion: 0.4.33
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2183,7 +2202,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/log@0.4.33
 ## Package Information
 PackageName: log
-SPDXID: SPDXRef-Package-Dependency-47
+SPDXID: SPDXRef-Package-Dependency-48
 PackageVersion: 0.4.20
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2193,7 +2212,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/log@0.4.20
 ## Package Information
 PackageName: memchr
-SPDXID: SPDXRef-Package-Dependency-48
+SPDXID: SPDXRef-Package-Dependency-49
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2202,7 +2221,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/memchr
 ## Package Information
 PackageName: memchr
-SPDXID: SPDXRef-Package-Dependency-49
+SPDXID: SPDXRef-Package-Dependency-50
 PackageVersion: 2.7.1
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2212,7 +2231,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/memchr@2.7.1
 ## Package Information
 PackageName: memchr
-SPDXID: SPDXRef-Package-Dependency-50
+SPDXID: SPDXRef-Package-Dependency-51
 PackageVersion: 2.8.3
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2221,17 +2240,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/memchr@2.8.3
 ## Package Information
-PackageName: memmap
-SPDXID: SPDXRef-Package-Dependency-51
+PackageName: memmap2
+SPDXID: SPDXRef-Package-Dependency-52
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/memmap
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/memmap2
 ## Package Information
 PackageName: memmap2
-SPDXID: SPDXRef-Package-Dependency-52
+SPDXID: SPDXRef-Package-Dependency-53
 PackageVersion: 0.9.11
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2241,7 +2260,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/memmap2@0.9.11
 ## Package Information
 PackageName: once_cell
-SPDXID: SPDXRef-Package-Dependency-53
+SPDXID: SPDXRef-Package-Dependency-54
 PackageVersion: 1.19.0
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2251,7 +2270,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/once_cell@1.19.0
 ## Package Information
 PackageName: pcre2
-SPDXID: SPDXRef-Package-Dependency-54
+SPDXID: SPDXRef-Package-Dependency-55
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2260,7 +2279,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/pcre2
 ## Package Information
 PackageName: pcre2-sys
-SPDXID: SPDXRef-Package-Dependency-55
+SPDXID: SPDXRef-Package-Dependency-56
 PackageVersion: 0.2.10
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2270,7 +2289,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/pcre2-sys@0.2.10
 ## Package Information
 PackageName: pcre2
-SPDXID: SPDXRef-Package-Dependency-56
+SPDXID: SPDXRef-Package-Dependency-57
 PackageVersion: 0.2.11
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2280,7 +2299,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/pcre2@0.2.11
 ## Package Information
 PackageName: pkg-config
-SPDXID: SPDXRef-Package-Dependency-57
+SPDXID: SPDXRef-Package-Dependency-58
 PackageVersion: 0.3.33
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2290,7 +2309,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/pkg-config@0.3.33
 ## Package Information
 PackageName: proc-macro2
-SPDXID: SPDXRef-Package-Dependency-58
+SPDXID: SPDXRef-Package-Dependency-59
 PackageVersion: 1.0.106
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2300,7 +2319,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/proc-macro2@1.0.106
 ## Package Information
 PackageName: proc-macro2
-SPDXID: SPDXRef-Package-Dependency-59
+SPDXID: SPDXRef-Package-Dependency-60
 PackageVersion: 1.0.78
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2310,7 +2329,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/proc-macro2@1.0.78
 ## Package Information
 PackageName: quote
-SPDXID: SPDXRef-Package-Dependency-60
+SPDXID: SPDXRef-Package-Dependency-61
 PackageVersion: 1.0.35
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2320,7 +2339,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/quote@1.0.35
 ## Package Information
 PackageName: quote
-SPDXID: SPDXRef-Package-Dependency-61
+SPDXID: SPDXRef-Package-Dependency-62
 PackageVersion: 1.0.46
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2330,7 +2349,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/quote@1.0.46
 ## Package Information
 PackageName: r-efi
-SPDXID: SPDXRef-Package-Dependency-62
+SPDXID: SPDXRef-Package-Dependency-63
 PackageVersion: 6.0.0
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2340,7 +2359,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/r-efi@6.0.0
 ## Package Information
 PackageName: regex
-SPDXID: SPDXRef-Package-Dependency-63
+SPDXID: SPDXRef-Package-Dependency-64
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2349,7 +2368,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex
 ## Package Information
 PackageName: regex-automata
-SPDXID: SPDXRef-Package-Dependency-64
+SPDXID: SPDXRef-Package-Dependency-65
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2358,7 +2377,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex-automata
 ## Package Information
 PackageName: regex-automata
-SPDXID: SPDXRef-Package-Dependency-65
+SPDXID: SPDXRef-Package-Dependency-66
 PackageVersion: 0.4.15
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2368,7 +2387,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex-automata@0.4.15
 ## Package Information
 PackageName: regex-automata
-SPDXID: SPDXRef-Package-Dependency-66
+SPDXID: SPDXRef-Package-Dependency-67
 PackageVersion: 0.4.4
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2378,7 +2397,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex-automata@0.4.4
 ## Package Information
 PackageName: regex-syntax
-SPDXID: SPDXRef-Package-Dependency-67
+SPDXID: SPDXRef-Package-Dependency-68
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2387,7 +2406,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex-syntax
 ## Package Information
 PackageName: regex-syntax
-SPDXID: SPDXRef-Package-Dependency-68
+SPDXID: SPDXRef-Package-Dependency-69
 PackageVersion: 0.8.11
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2397,7 +2416,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex-syntax@0.8.11
 ## Package Information
 PackageName: regex-syntax
-SPDXID: SPDXRef-Package-Dependency-69
+SPDXID: SPDXRef-Package-Dependency-70
 PackageVersion: 0.8.2
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2407,7 +2426,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex-syntax@0.8.2
 ## Package Information
 PackageName: regex
-SPDXID: SPDXRef-Package-Dependency-70
+SPDXID: SPDXRef-Package-Dependency-71
 PackageVersion: 1.13.0
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2417,7 +2436,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/regex@1.13.0
 ## Package Information
 PackageName: same-file
-SPDXID: SPDXRef-Package-Dependency-71
+SPDXID: SPDXRef-Package-Dependency-72
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2426,7 +2445,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/same-file
 ## Package Information
 PackageName: same-file
-SPDXID: SPDXRef-Package-Dependency-72
+SPDXID: SPDXRef-Package-Dependency-73
 PackageVersion: 1.0.6
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2436,7 +2455,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/same-file@1.0.6
 ## Package Information
 PackageName: serde
-SPDXID: SPDXRef-Package-Dependency-73
+SPDXID: SPDXRef-Package-Dependency-74
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2445,7 +2464,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde
 ## Package Information
 PackageName: serde
-SPDXID: SPDXRef-Package-Dependency-74
+SPDXID: SPDXRef-Package-Dependency-75
 PackageVersion: 1.0.228
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2455,7 +2474,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde@1.0.228
 ## Package Information
 PackageName: serde
-SPDXID: SPDXRef-Package-Dependency-75
+SPDXID: SPDXRef-Package-Dependency-76
 PackageVersion: 1.0.195
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2465,7 +2484,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde@1.0.195
 ## Package Information
 PackageName: serde_core
-SPDXID: SPDXRef-Package-Dependency-76
+SPDXID: SPDXRef-Package-Dependency-77
 PackageVersion: 1.0.228
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2475,7 +2494,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_core@1.0.228
 ## Package Information
 PackageName: serde_derive
-SPDXID: SPDXRef-Package-Dependency-77
+SPDXID: SPDXRef-Package-Dependency-78
 PackageVersion: 1.0.228
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2485,7 +2504,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_derive@1.0.228
 ## Package Information
 PackageName: serde_derive
-SPDXID: SPDXRef-Package-Dependency-78
+SPDXID: SPDXRef-Package-Dependency-79
 PackageVersion: 1.0.195
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2495,7 +2514,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_derive@1.0.195
 ## Package Information
 PackageName: serde_json
-SPDXID: SPDXRef-Package-Dependency-79
+SPDXID: SPDXRef-Package-Dependency-80
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2504,7 +2523,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_json
 ## Package Information
 PackageName: serde_json
-SPDXID: SPDXRef-Package-Dependency-80
+SPDXID: SPDXRef-Package-Dependency-81
 PackageVersion: 1.0.150
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2514,7 +2533,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_json@1.0.150
 ## Package Information
 PackageName: shlex
-SPDXID: SPDXRef-Package-Dependency-81
+SPDXID: SPDXRef-Package-Dependency-82
 PackageVersion: 2.0.1
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2524,7 +2543,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/shlex@2.0.1
 ## Package Information
 PackageName: syn
-SPDXID: SPDXRef-Package-Dependency-82
+SPDXID: SPDXRef-Package-Dependency-83
 PackageVersion: 2.0.119
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2534,7 +2553,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/syn@2.0.119
 ## Package Information
 PackageName: syn
-SPDXID: SPDXRef-Package-Dependency-83
+SPDXID: SPDXRef-Package-Dependency-84
 PackageVersion: 2.0.48
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2544,7 +2563,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/syn@2.0.48
 ## Package Information
 PackageName: termcolor
-SPDXID: SPDXRef-Package-Dependency-84
+SPDXID: SPDXRef-Package-Dependency-85
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2553,7 +2572,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/termcolor
 ## Package Information
 PackageName: termcolor
-SPDXID: SPDXRef-Package-Dependency-85
+SPDXID: SPDXRef-Package-Dependency-86
 PackageVersion: 1.4.1
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2563,7 +2582,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/termcolor@1.4.1
 ## Package Information
 PackageName: textwrap
-SPDXID: SPDXRef-Package-Dependency-86
+SPDXID: SPDXRef-Package-Dependency-87
 PackageVersion: 0.16.2
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2573,7 +2592,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/textwrap@0.16.2
 ## Package Information
 PackageName: tikv-jemalloc-sys
-SPDXID: SPDXRef-Package-Dependency-87
+SPDXID: SPDXRef-Package-Dependency-88
 PackageVersion: 0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2583,7 +2602,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tikv-jemalloc-sys@0.7.1%2B5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8
 ## Package Information
 PackageName: tikv-jemallocator
-SPDXID: SPDXRef-Package-Dependency-88
+SPDXID: SPDXRef-Package-Dependency-89
 PackageVersion: 0.7.0
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2593,7 +2612,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tikv-jemallocator@0.7.0
 ## Package Information
 PackageName: unicode-ident
-SPDXID: SPDXRef-Package-Dependency-89
+SPDXID: SPDXRef-Package-Dependency-90
 PackageVersion: 1.0.12
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2603,7 +2622,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/unicode-ident@1.0.12
 ## Package Information
 PackageName: unicode-ident
-SPDXID: SPDXRef-Package-Dependency-90
+SPDXID: SPDXRef-Package-Dependency-91
 PackageVersion: 1.0.24
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2613,7 +2632,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/unicode-ident@1.0.24
 ## Package Information
 PackageName: walkdir
-SPDXID: SPDXRef-Package-Dependency-91
+SPDXID: SPDXRef-Package-Dependency-92
 PackageVersion: 2.5.0
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2623,7 +2642,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/walkdir@2.5.0
 ## Package Information
 PackageName: walkdir
-SPDXID: SPDXRef-Package-Dependency-92
+SPDXID: SPDXRef-Package-Dependency-93
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -2632,7 +2651,16 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/walkdir
 ## Package Information
 PackageName: winapi-util
-SPDXID: SPDXRef-Package-Dependency-93
+SPDXID: SPDXRef-Package-Dependency-94
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/winapi-util
+## Package Information
+PackageName: winapi-util
+SPDXID: SPDXRef-Package-Dependency-95
 PackageVersion: 0.1.11
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2642,7 +2670,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/winapi-util@0.1.11
 ## Package Information
 PackageName: windows-link
-SPDXID: SPDXRef-Package-Dependency-94
+SPDXID: SPDXRef-Package-Dependency-96
 PackageVersion: 0.2.1
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2652,7 +2680,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/windows-link@0.2.1
 ## Package Information
 PackageName: windows-sys
-SPDXID: SPDXRef-Package-Dependency-95
+SPDXID: SPDXRef-Package-Dependency-97
 PackageVersion: 0.61.2
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2662,7 +2690,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/windows-sys@0.61.2
 ## Package Information
 PackageName: zmij
-SPDXID: SPDXRef-Package-Dependency-96
+SPDXID: SPDXRef-Package-Dependency-98
 PackageVersion: 1.0.23
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
@@ -2850,18 +2878,6 @@ Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-52
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-53
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-54
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-55
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-56
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-57
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-58
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-59
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-60
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-61
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-62
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-63
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-64
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-65
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-66
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-67
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-68
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-69
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-70
@@ -2889,103 +2905,6 @@ Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-91
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-92
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-93
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-94
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-95
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-96
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-97
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-98
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-99
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-100
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-101
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-102
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-103
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-104
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-105
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-106
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-107
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-108
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-109
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-110
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-111
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-112
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-113
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-114
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-115
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-116
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-117
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-118
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-119
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-120
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-121
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-122
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-123
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-124
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-125
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-126
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-127
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-128
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-129
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-130
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-131
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-132
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-133
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-134
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-135
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-136
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-137
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-138
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-139
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-140
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-141
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-142
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-143
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-144
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-145
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-146
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-147
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-148
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-149
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-150
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-151
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-152
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-153
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-154
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-155
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-156
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-157
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-158
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-159
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-160
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-161
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-162
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-163
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-164
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-165
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-166
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-167
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-168
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-169
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-170
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-171
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-172
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-173
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-174
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-175
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-176
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-177
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-178
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-179
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-180
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-181
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-182
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-183
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-184
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-185
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-186
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-187
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-188
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-189
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-190
-Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-191
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-192
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-193
 Relationship: SPDXRef-Package-11 CONTAINS SPDXRef-194
@@ -3020,29 +2939,30 @@ Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-2
 Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-20
 Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-30
 Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-39
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-42
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-44
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-47
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-49
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-53
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-59
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-48
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-50
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-54
 Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-6
 Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-60
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-66
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-69
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-75
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-78
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-83
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-89
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-61
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-67
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-70
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-76
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-79
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-84
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-90
 Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-14
 Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-16
 Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-31
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-45
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-48
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-64
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-71
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-49
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-65
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-72
 Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-8
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-92
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-93
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-94
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-10
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-2
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-3
@@ -3069,77 +2989,79 @@ Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-38
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-4
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-40
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-41
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-43
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-46
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-50
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-52
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-55
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-44
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-47
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-51
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-53
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-56
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-57
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-58
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-61
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-59
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-62
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-65
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-68
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-63
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-66
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-69
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-7
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-70
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-72
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-74
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-76
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-71
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-73
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-75
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-77
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-80
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-78
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-81
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-82
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-85
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-83
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-86
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-87
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-88
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-89
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-9
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-90
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-91
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-93
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-94
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-92
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-95
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-96
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-97
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-98
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-1
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-28
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-46
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-5
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-64
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-67
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-73
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-79
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-65
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-68
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-74
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-8
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-80
 Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-31
-Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-42
+Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-46
 Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-8
-Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-84
-Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-48
-Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-63
+Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-85
+Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-94
+Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-49
+Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-64
 Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-33
-Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-45
-Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-54
+Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-55
 Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-33
 Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-36
 Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-37
-Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-45
-Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-73
-Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-79
+Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-74
 Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-8
-Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-84
+Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-80
+Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-85
 Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-33
-Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-45
-Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-64
-Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-67
+Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-65
+Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-68
 Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-8
 Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-22
 Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-24
 Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-33
 Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-36
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-45
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-48
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-51
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-63
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-49
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-52
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-64
 Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-8
 Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-32
 Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-33
@@ -3147,8 +3069,8 @@ Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-34
 Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-35
 Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-36
 Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-37
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-84
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-92
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-85
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-93
 ## License Information
 LicenseID: LicenseRef-scancode-unknown-license-reference
 ExtractedText: <text>See details at https://github.com/aboutcode-org/scancode-toolkit/tree/develop/src/licensedcode/data/rules/lead-in_unknown_30.RULE
@@ -3161,6 +3083,12 @@ ExtractedText: <text>See details at https://github.com/aboutcode-org/scancode-to
 </text>
 LicenseName: LicenseRef-scancode-other-copyleft
 LicenseComment: <text>See details at https://github.com/aboutcode-org/scancode-toolkit/tree/develop/src/licensedcode/data/rules/other-copyleft_16.RULE
+</text>
+LicenseID: LicenseRef-provenant-unattached-scancode-generic-exception
+ExtractedText: <text>See details at https://github.com/aboutcode-org/scancode-toolkit/tree/develop/src/licensedcode/data/rules/license-intro_8.RULE
+</text>
+LicenseName: LicenseRef-scancode-generic-exception
+LicenseComment: <text>License exception LicenseRef-scancode-generic-exception found without a license it applies to. See details at https://github.com/aboutcode-org/scancode-toolkit/tree/develop/src/licensedcode/data/rules/license-intro_8.RULE
 </text>
 LicenseID: LicenseRef-scancode-gutenberg-2020
 ExtractedText: <text>See details at https://github.com/aboutcode-org/scancode-toolkit/tree/develop/src/licensedcode/data/rules/gutenberg-2020_3.RULE

@@ -3,7 +3,7 @@ SPDXVersion: SPDX-2.2
 DataLicense: CC0-1.0
 SPDXID: SPDXRef-DOCUMENT
 DocumentName: SPDX Document created by Provenant
-DocumentNamespace: http://spdx.org/spdxdocs/express
+DocumentNamespace: http://spdx.org/spdxdocs/express-ca42ea59-4525-5f57-a37d-b0f4bd2dfb85
 DocumentComment: <text>Generated with Provenant and provided on an "AS IS" BASIS, WITHOUT WARRANTIES
 OR CONDITIONS OF ANY KIND, either express or implied. No content created from
 Provenant should be considered or used as legal advice. Consult an attorney
@@ -12,8 +12,8 @@ Provenant is a free software code scanning tool.
 Visit https://github.com/getprovenant/provenant/ for support and download.
 SPDX License List: 3.27</text>
 ## Creation Information
-Creator: Tool: Provenant-1.0.5
-Created: 2026-08-12T06:10:08Z
+Creator: Tool: Provenant-1.0.19
+Created: 2026-12-06T20:55:23Z
 ## Package Information
 PackageName: express
 SPDXID: SPDXRef-Package-1
@@ -107,7 +107,9 @@ SPDXID: SPDXRef-11
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>\nCopyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>\nCopyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>
+FileCopyrightText: <text>Copyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>
+Copyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>
+Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com></text>
 
 FileName: ./Readme.md
 SPDXID: SPDXRef-12
@@ -716,49 +718,61 @@ SPDXID: SPDXRef-98
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2013 Roman Shtylman\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2013 Roman Shtylman
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./lib/application.js
 SPDXID: SPDXRef-99
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2013 Roman Shtylman\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2013 Roman Shtylman
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./lib/express.js
 SPDXID: SPDXRef-100
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2013 Roman Shtylman\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2013 Roman Shtylman
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./lib/request.js
 SPDXID: SPDXRef-101
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2013 Roman Shtylman\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2013 Roman Shtylman
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./lib/response.js
 SPDXID: SPDXRef-102
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./lib/utils.js
 SPDXID: SPDXRef-103
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./lib/view.js
 SPDXID: SPDXRef-104
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright(c) 2009-2013 TJ Holowaychuk\nCopyright(c) 2013 Roman Shtylman\nCopyright(c) 2014-2015 Douglas Christopher Wilson
+FileCopyrightText: <text>Copyright(c) 2009-2013 TJ Holowaychuk
+Copyright(c) 2013 Roman Shtylman
+Copyright(c) 2014-2015 Douglas Christopher Wilson</text>
 
 FileName: ./package.json
 SPDXID: SPDXRef-105
