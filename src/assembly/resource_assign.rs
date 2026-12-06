@@ -98,7 +98,7 @@ pub(super) static RESOURCE_ASSIGNERS: &[ContainmentResourceAssigner] = &[
         package_type: PackageType::Cargo,
         find_root: super::cargo_resource_assign::cargo_package_root,
         excluded_root_children: &["target"],
-        skip_nested_roots: false,
+        skip_nested_roots: true,
     },
     ContainmentResourceAssigner {
         package_type: PackageType::Composer,
