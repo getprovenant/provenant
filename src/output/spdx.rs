@@ -678,6 +678,7 @@ fn spdx_validated_expression(expression: &str) -> Option<String> {
     crate::utils::spdx::combine_license_expressions_preserving_structure_strict([
         expression.to_string()
     ])
+    .and_then(|expression| crate::utils::spdx::distribute_with_over_groups(&expression))
 }
 
 /// The best honest SPDX conclusion for a file: reuses the same three-tier
@@ -686,6 +687,7 @@ fn spdx_validated_expression(expression: &str) -> Option<String> {
 /// expression). `None` (rendered as NOASSERTION) when nothing was detected.
 fn spdx_file_license_concluded(file: &FileInfo, exceptions: &SpdxExceptions) -> Option<String> {
     file.detected_license_expression_spdx()
+        .and_then(|expression| crate::utils::spdx::distribute_with_over_groups(&expression))
         .map(|expression| exceptions.render(&expression))
 }
 
@@ -1366,6 +1368,26 @@ mod tests {
         });
         assert_eq!(spdx_package_license_declared(Some(&undeclared)), None);
         assert_eq!(spdx_package_license_declared(None), None);
+    }
+
+    #[test]
+    fn spdx_package_license_declared_applies_an_exception_to_each_license_of_a_group() {
+        let package = output_package_with(PackageData {
+            package_type: Some(PackageType::Cargo),
+            declared_license_expression_spdx: Some(
+                "(Apache-2.0 OR MIT) WITH LLVM-exception".to_string(),
+            ),
+            ..Default::default()
+        });
+        let expected = "Apache-2.0 WITH LLVM-exception OR MIT WITH LLVM-exception";
+        assert_eq!(
+            spdx_package_license_declared(Some(&package)).as_deref(),
+            Some(expected)
+        );
+        assert_eq!(
+            spdx_package_license_concluded(Some(&package)).as_deref(),
+            Some(expected)
+        );
     }
 
     #[test]

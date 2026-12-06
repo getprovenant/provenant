@@ -1292,13 +1292,26 @@ fn render_canonical_expression(expression: &LicenseExpression) -> String {
         LicenseExpression::LicenseRef(key) => key.clone(),
         LicenseExpression::With { left, right } => format!(
             "{} WITH {}",
-            render_canonical_expression(left),
-            render_canonical_expression(right)
+            render_with_operand(left, render_canonical_expression),
+            render_with_operand(right, render_canonical_expression)
         ),
         LicenseExpression::And { .. } => {
             render_flat_boolean_chain(expression, BooleanOperator::And)
         }
         LicenseExpression::Or { .. } => render_flat_boolean_chain(expression, BooleanOperator::Or),
+    }
+}
+
+/// `WITH` binds tighter than `AND`/`OR`, so a boolean operand needs parentheses.
+fn render_with_operand(
+    expression: &LicenseExpression,
+    render: fn(&LicenseExpression) -> String,
+) -> String {
+    match expression {
+        LicenseExpression::And { .. } | LicenseExpression::Or { .. } => {
+            format!("({})", render(expression))
+        }
+        _ => render(expression),
     }
 }
 
@@ -1308,8 +1321,8 @@ fn render_canonical_spdx_expression(expression: &LicenseExpression) -> String {
         LicenseExpression::LicenseRef(key) => render_spdx_license_ref(key),
         LicenseExpression::With { left, right } => format!(
             "{} WITH {}",
-            render_canonical_spdx_expression(left),
-            render_canonical_spdx_expression(right)
+            render_with_operand(left, render_canonical_spdx_expression),
+            render_with_operand(right, render_canonical_spdx_expression)
         ),
         LicenseExpression::And { .. } => {
             render_flat_boolean_chain_spdx(expression, BooleanOperator::And)
@@ -1520,6 +1533,21 @@ mod tests {
         assert_eq!(
             detections[0].matches[0].matcher,
             crate::license_detection::MatcherKind::Declared
+        );
+    }
+
+    #[test]
+    fn test_normalize_spdx_declared_license_keeps_with_scope_over_a_group() {
+        let (declared, declared_spdx, _) =
+            normalize_spdx_declared_license(Some("(MIT OR Apache-2.0) WITH LLVM-exception"));
+
+        assert_eq!(
+            declared.as_deref(),
+            Some("(apache-2.0 OR mit) WITH llvm-exception")
+        );
+        assert_eq!(
+            declared_spdx.as_deref(),
+            Some("(Apache-2.0 OR MIT) WITH LLVM-exception")
         );
     }
 

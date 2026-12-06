@@ -451,10 +451,20 @@ pub fn expression_to_string(expr: &LicenseExpression) -> String {
         LicenseExpression::And { .. } => render_flat_boolean_chain(expr, BooleanOperator::And),
         LicenseExpression::Or { .. } => render_flat_boolean_chain(expr, BooleanOperator::Or),
         LicenseExpression::With { left, right } => {
-            let left_str = expression_to_string(left);
-            let right_str = expression_to_string(right);
+            let left_str = render_with_operand(left);
+            let right_str = render_with_operand(right);
             format!("{} WITH {}", left_str, right_str)
         }
+    }
+}
+
+/// `WITH` binds tighter than `AND`/`OR`, so a boolean operand needs parentheses.
+fn render_with_operand(expr: &LicenseExpression) -> String {
+    match expr {
+        LicenseExpression::And { .. } | LicenseExpression::Or { .. } => {
+            format!("({})", expression_to_string(expr))
+        }
+        _ => expression_to_string(expr),
     }
 }
 
@@ -501,11 +511,7 @@ fn render_boolean_operand(expr: &LicenseExpression, parent_operator: BooleanOper
             BooleanOperator::Or => expression_to_string(expr),
             BooleanOperator::And => format!("({})", expression_to_string(expr)),
         },
-        LicenseExpression::With { left, right } => {
-            let left_str = expression_to_string(left);
-            let right_str = expression_to_string(right);
-            format!("{} WITH {}", left_str, right_str)
-        }
+        LicenseExpression::With { .. } => expression_to_string(expr),
     }
 }
 
@@ -684,6 +690,18 @@ mod tests {
             super::super::parse::parse_expression("fsf-free AND fsf-free AND fsf-free").unwrap();
         let simplified = simplify_expression(&expr);
         assert_eq!(expression_to_string(&simplified), "fsf-free");
+    }
+
+    #[test]
+    fn test_expression_to_string_parenthesizes_boolean_with_operands() {
+        for expression in [
+            "(mit OR apache-2.0) WITH llvm-exception",
+            "(mit AND apache-2.0) WITH llvm-exception",
+            "gpl-2.0 WITH (classpath-exception-2.0 OR gcc-exception-3.1)",
+        ] {
+            let parsed = super::super::parse::parse_expression(expression).unwrap();
+            assert_eq!(expression_to_string(&parsed), expression);
+        }
     }
 
     #[test]
