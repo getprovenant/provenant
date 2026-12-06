@@ -695,7 +695,12 @@ fn populate_declared_license_fields(package_data: &mut PackageData) {
         let rewritten = rewrite_version_range_or_later_idiom(statement);
         let effective_statement = rewritten.as_deref().unwrap_or(statement);
 
-        let normalized = normalize_spdx_declared_license(Some(effective_statement));
+        let mut normalized = normalize_spdx_declared_license(Some(effective_statement));
+        if normalized.0.is_none()
+            && let Some(named) = strip_see_pointer_parenthetical(effective_statement)
+        {
+            normalized = normalize_spdx_declared_license(Some(named));
+        }
         if normalized.0.is_some() {
             normalized
         } else if rewritten.is_some() || looks_like_multi_license_composite(statement) {
@@ -775,6 +780,20 @@ fn derive_holder_from_copyright(copyright: &str) -> String {
     }
 
     copyright.to_string()
+}
+
+/// The license name in front of a trailing `(see <file or url>)` pointer, as in
+/// `MIT (see LICENSE.txt)`: the parenthetical locates the text, it names no license.
+fn strip_see_pointer_parenthetical(statement: &str) -> Option<&str> {
+    let trimmed = statement.trim();
+    let inner_and_head = trimmed.strip_suffix(')')?.rsplit_once('(')?;
+    let (head, inner) = inner_and_head;
+    let is_pointer = inner
+        .trim_start()
+        .get(..4)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("see "));
+    let head = head.trim();
+    (is_pointer && !head.is_empty()).then_some(head)
 }
 
 /// Returns true when a statement looks like it carries several licenses. Such
@@ -2164,6 +2183,25 @@ mod tests {
         let (declared, declared_spdx) = declared_for("http://www.apache.org/licenses/LICENSE-2.0");
         assert_eq!(declared.as_deref(), Some("apache-2.0"));
         assert_eq!(declared_spdx.as_deref(), Some("Apache-2.0"));
+    }
+
+    #[test]
+    fn test_see_pointer_parenthetical_keeps_the_named_license() {
+        for statement in [
+            "MIT (see LICENSE.txt)",
+            "MIT (See LICENSE)",
+            "MIT (see https://example.com/license)",
+        ] {
+            let (declared, declared_spdx) = declared_for(statement);
+            assert_eq!(declared.as_deref(), Some("mit"), "{statement:?}");
+            assert_eq!(declared_spdx.as_deref(), Some("MIT"), "{statement:?}");
+        }
+        assert_eq!(
+            strip_see_pointer_parenthetical("MIT (see LICENSE.txt)"),
+            Some("MIT")
+        );
+        assert_eq!(strip_see_pointer_parenthetical("(see LICENSE)"), None);
+        assert_eq!(strip_see_pointer_parenthetical("MIT (>= 2)"), None);
     }
 
     #[test]
