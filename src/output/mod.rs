@@ -302,6 +302,34 @@ mod tests {
         assert!(!is_sbom_format(OutputFormat::Json));
     }
 
+    fn render_spdx(format: OutputFormat, output: &Output) -> String {
+        let mut bytes = Vec::new();
+        writer_for_format(format)
+            .write(
+                output,
+                &mut bytes,
+                &OutputWriteConfig {
+                    format,
+                    custom_template: None,
+                    scanned_path: Some("scan".to_string()),
+                },
+            )
+            .expect("spdx write should succeed");
+        String::from_utf8(bytes).expect("spdx should be utf-8")
+    }
+
+    #[test]
+    fn test_spdx_rdf_download_location_is_a_noassertion_literal() {
+        let rdf = render_spdx(
+            OutputFormat::SpdxRdf,
+            &Output::from(&sample_internal_output()),
+        );
+        assert!(rdf.contains(
+            "<spdx:downloadLocation rdf:datatype=\"http://www.w3.org/2001/XMLSchema#anyURI\">NOASSERTION</spdx:downloadLocation>"
+        ));
+        assert!(!rdf.contains("<spdx:downloadLocation rdf:resource"));
+    }
+
     #[test]
     fn test_yaml_writer_outputs_yaml() {
         let output = Output::from(&sample_internal_output());

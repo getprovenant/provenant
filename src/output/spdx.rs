@@ -348,7 +348,7 @@ pub(crate) fn write_spdx_rdf_xml(
         xml.push_str(if files_analyzed { "true" } else { "false" });
         xml.push_str("</spdx:filesAnalyzed>\n");
         xml.push_str(
-            "    <spdx:downloadLocation rdf:resource=\"http://spdx.org/rdf/terms#noassertion\"/>\n",
+            "    <spdx:downloadLocation rdf:datatype=\"http://www.w3.org/2001/XMLSchema#anyURI\">NOASSERTION</spdx:downloadLocation>\n",
         );
         xml.push_str("    <spdx:licenseConcluded rdf:resource=\"");
         xml.push_str(&xml_escape(&spdx_rdf_license_resource(

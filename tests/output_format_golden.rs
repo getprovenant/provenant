@@ -737,7 +737,10 @@ fn test_spdx_rdf_contract_contains_python_semantic_markers() {
     let expected_package_about = package["@rdf:about"]
         .as_str()
         .expect("fixture must contain package about id");
-    let expected_download_location = package["spdx:downloadLocation"]["@rdf:resource"]
+    let expected_download_location_datatype = package["spdx:downloadLocation"]["@rdf:datatype"]
+        .as_str()
+        .expect("fixture must contain download location datatype");
+    let expected_download_location = package["spdx:downloadLocation"]["#text"]
         .as_str()
         .expect("fixture must contain download location");
     let expected_package_license_concluded = package["spdx:licenseConcluded"]["@rdf:resource"]
@@ -822,8 +825,8 @@ fn test_spdx_rdf_contract_contains_python_semantic_markers() {
         expected_files_analyzed_datatype, expected_files_analyzed_text
     )));
     assert!(rendered.contains(&format!(
-        "<spdx:downloadLocation rdf:resource=\"{}\"/>",
-        expected_download_location
+        "<spdx:downloadLocation rdf:datatype=\"{}\">{}</spdx:downloadLocation>",
+        expected_download_location_datatype, expected_download_location
     )));
     assert!(rendered.contains(&format!(
         "<spdx:licenseConcluded rdf:resource=\"{}\"/>",
@@ -1632,8 +1635,10 @@ fn extract_spdx_rdf_semantics(xml: &str) -> BTreeMap<String, String> {
             .expect("filesAnalyzed regex should compile");
     let package_about_re =
         Regex::new(r#"<spdx:Package rdf:about=\"([^\"]+)\">"#).expect("package about regex");
-    let download_location_re = Regex::new(r#"<spdx:downloadLocation rdf:resource=\"([^\"]+)\"/>"#)
-        .expect("download location regex should compile");
+    let download_location_re = Regex::new(
+        r#"<spdx:downloadLocation rdf:datatype=\"[^\"]+\">([^<]+)</spdx:downloadLocation>"#,
+    )
+    .expect("download location regex should compile");
     let relationship_type_re = Regex::new(r#"<spdx:relationshipType rdf:resource=\"([^\"]+)\"/>"#)
         .expect("relationship type regex should compile");
     let file_about_re =
@@ -1861,7 +1866,7 @@ fn expected_spdx_rdf_semantics(expected: &Value) -> BTreeMap<String, String> {
     );
     semantics.insert(
         "download_location".to_string(),
-        package["spdx:downloadLocation"]["@rdf:resource"]
+        package["spdx:downloadLocation"]["#text"]
             .as_str()
             .expect("fixture must contain download location")
             .to_string(),
