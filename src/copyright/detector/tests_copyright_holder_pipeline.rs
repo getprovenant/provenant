@@ -584,3 +584,75 @@ fn test_holder_keeps_mixed_case_brand_before_collective_noun() {
         );
     }
 }
+
+#[test]
+fn test_email_in_parentheses_yields_one_copyright() {
+    let cases = [
+        (
+            "Copyright (c) 2010 Foo Bar (a@b.com)\nAll rights reserved.",
+            "Copyright (c) 2010 Foo Bar (a@b.com)",
+            "Foo Bar",
+        ),
+        (
+            "/*\n * Copyright 2010 Foo Bar, Inc. (a@b.com)\n * All rights reserved.\n */",
+            "Copyright 2010 Foo Bar, Inc. (a@b.com)",
+            "Foo Bar, Inc.",
+        ),
+        (
+            "Copyright (c) 2004, Jane Doe, ZiP DataCom AB. (a@b.com)\nAll rights reserved.",
+            "Copyright (c) 2004, Jane Doe, ZiP DataCom AB. (a@b.com)",
+            "Jane Doe, ZiP DataCom AB.",
+        ),
+        (
+            "Copyright (c) 2010 Foo Bar <a@b.com>\nAll rights reserved.",
+            "Copyright (c) 2010 Foo Bar <a@b.com>",
+            "Foo Bar",
+        ),
+        (
+            "Copyright (c) 2010 Foo Bar (a@b.com)",
+            "Copyright (c) 2010 Foo Bar (a@b.com)",
+            "Foo Bar",
+        ),
+    ];
+    for (input, copyright, holder) in cases {
+        let (c, h, _a) = detect_copyrights_from_text(input);
+        assert_eq!(
+            c.iter().map(|cr| cr.copyright.as_str()).collect::<Vec<_>>(),
+            vec![copyright],
+            "input: {input}"
+        );
+        assert_eq!(
+            h.iter().map(|hh| hh.holder.as_str()).collect::<Vec<_>>(),
+            vec![holder],
+            "input: {input}"
+        );
+    }
+}
+
+#[test]
+fn test_year_then_email_without_name_is_not_a_username_copyright() {
+    for input in [
+        "Copyright 2010 (a@b.com)",
+        "Copyright (c) 2010 (john.doe@example.com)",
+        "Copyright (c) 2010-2012 (a@b.com)",
+    ] {
+        let (c, h, _a) = detect_copyrights_from_text(input);
+        assert_eq!(c.len(), 1, "input: {input}, copyrights: {c:?}");
+        assert!(
+            c[0].copyright.starts_with("Copyright"),
+            "input: {input}, copyrights: {c:?}"
+        );
+        assert!(
+            h.iter()
+                .all(|hh| !hh.holder.chars().all(|ch| ch.is_ascii_digit() || ch == '-')),
+            "input: {input}, holders: {h:?}"
+        );
+    }
+
+    let (c, h, _a) = detect_copyrights_from_text("Copyright 2010 foo (a@b.com)");
+    assert!(
+        c.iter().any(|cr| cr.copyright.ends_with("foo (a@b.com)")),
+        "{c:?}"
+    );
+    assert!(h.iter().any(|hh| hh.holder == "foo"), "{h:?}");
+}
