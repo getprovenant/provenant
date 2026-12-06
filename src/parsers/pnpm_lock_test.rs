@@ -110,7 +110,7 @@ fn runtime_facts() -> GraphFacts {
     GraphFacts {
         is_dev: Some(false),
         is_optional: Some(false),
-        dependencies: Vec::new(),
+        ..GraphFacts::default()
     }
 }
 
@@ -905,6 +905,148 @@ packages:
             ("pkg:npm/local", "file:packages/my_local", false),
         ],
     );
+}
+
+#[test]
+fn test_v5_and_v6_file_edges_name_the_package_their_lock_entry_records() {
+    for (lockfile_version, host) in [("5.4", "/host/1.0.0"), ("'6.0'", "/host@1.0.0")] {
+        let data = parse_without_diagnostics(&format!(
+            r#"lockfileVersion: {lockfile_version}
+packages:
+  {host}:
+    dependencies:
+      dep-a: file:playground/preload/dep-a
+      dep-b: file:playground/preload/dep-b
+      dep-c: file:playground/preload/dep-c
+  file:playground/preload/dep-a:
+    resolution: {{directory: playground/preload/dep-a, type: directory}}
+    name: '@vitejs/test-dep-a'
+    version: 0.0.0
+  file:playground/preload/dep-b:
+    resolution: {{directory: playground/preload/dep-b, type: directory}}
+    name: test-dep-b
+"#
+        ));
+        let edges = nested(&data.dependencies, "pkg:npm/host@1.0.0");
+        let purls: Vec<_> = edges.iter().map(|edge| edge.purl.as_deref()).collect();
+        assert_eq!(
+            purls,
+            [
+                Some("pkg:npm/%40vitejs/test-dep-a@0.0.0"),
+                Some("pkg:npm/test-dep-b"),
+                Some("pkg:npm/dep-c"),
+            ],
+            "{lockfile_version}"
+        );
+        assert_eq!(edges[0].is_pinned, Some(true));
+        assert_eq!(edges[1].is_pinned, Some(false));
+        assert_eq!(
+            edges[0].extracted_requirement.as_deref(),
+            Some("file:playground/preload/dep-a")
+        );
+    }
+}
+
+fn direct_flags(content: &str) -> Vec<(String, Option<bool>)> {
+    let data = parse_without_diagnostics(content);
+    data.dependencies
+        .iter()
+        .map(|dep| (dep.purl.clone().unwrap_or_default(), dep.is_direct))
+        .collect()
+}
+
+#[test]
+fn test_is_direct_follows_importer_declarations() {
+    let expected = vec![
+        ("pkg:npm/direct@1.0.0".to_string(), Some(true)),
+        ("pkg:npm/dev-direct@2.0.0".to_string(), Some(true)),
+        ("pkg:npm/transitive@3.0.0".to_string(), Some(false)),
+    ];
+
+    let v5 = direct_flags(
+        r#"lockfileVersion: 5.4
+importers:
+  .:
+    specifiers: {direct: ^1.0.0, dev-direct: ^2.0.0}
+    dependencies:
+      direct: 1.0.0_peer@1.0.0
+    devDependencies:
+      dev-direct: 2.0.0
+packages:
+  /direct/1.0.0_peer@1.0.0: {}
+  /dev-direct/2.0.0: {}
+  /transitive/3.0.0: {}
+"#,
+    );
+    assert_eq!(v5, expected);
+
+    let v5_root = direct_flags(
+        r#"lockfileVersion: 5.3
+dependencies:
+  direct: 1.0.0
+devDependencies:
+  dev-direct: 2.0.0
+packages:
+  /direct/1.0.0: {}
+  /dev-direct/2.0.0: {}
+  /transitive/3.0.0: {}
+"#,
+    );
+    assert_eq!(v5_root, expected);
+
+    let v6 = direct_flags(
+        r#"lockfileVersion: '6.0'
+dependencies:
+  direct:
+    specifier: ^1.0.0
+    version: 1.0.0(peer@1.0.0)
+devDependencies:
+  dev-direct:
+    specifier: ^2.0.0
+    version: 2.0.0
+packages:
+  /direct@1.0.0(peer@1.0.0): {}
+  /dev-direct@2.0.0: {}
+  /transitive@3.0.0: {}
+"#,
+    );
+    assert_eq!(v6, expected);
+
+    let v9 = direct_flags(
+        r#"lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      direct:
+        specifier: ^1.0.0
+        version: 1.0.0(peer@1.0.0)
+  packages/app:
+    devDependencies:
+      dev-direct:
+        specifier: ^2.0.0
+        version: 2.0.0
+packages:
+  direct@1.0.0: {}
+  dev-direct@2.0.0: {}
+  transitive@3.0.0: {}
+snapshots:
+  direct@1.0.0(peer@1.0.0): {}
+  dev-direct@2.0.0: {}
+  transitive@3.0.0: {}
+"#,
+    );
+    assert_eq!(v9, expected);
+}
+
+#[test]
+fn test_is_direct_is_unset_without_importer_declarations() {
+    let flags = direct_flags(
+        r#"lockfileVersion: 5.4
+packages:
+  /left-pad/1.3.0: {}
+"#,
+    );
+    assert_eq!(flags, [("pkg:npm/left-pad@1.3.0".to_string(), None)]);
 }
 
 #[test]

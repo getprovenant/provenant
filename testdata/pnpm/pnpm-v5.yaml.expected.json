@@ -425,7 +425,7 @@
         "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
-        "is_direct": false,
+        "is_direct": true,
         "resolved_package": {
           "type": "npm",
           "name": "nextra",
@@ -572,7 +572,7 @@
         "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
-        "is_direct": false,
+        "is_direct": true,
         "resolved_package": {
           "type": "npm",
           "name": "react-spring",

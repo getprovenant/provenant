@@ -212,7 +212,7 @@
         "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
-        "is_direct": false,
+        "is_direct": true,
         "resolved_package": {
           "type": "npm",
           "name": "anve-upload-upyun",
@@ -1079,7 +1079,7 @@
         "is_runtime": true,
         "is_optional": false,
         "is_pinned": true,
-        "is_direct": false,
+        "is_direct": true,
         "resolved_package": {
           "type": "npm",
           "name": "vue-i18n",
