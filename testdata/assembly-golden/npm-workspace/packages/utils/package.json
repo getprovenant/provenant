@@ -13,5 +13,8 @@
   },
   "devDependencies": {
     "jest": "^29.0.0"
+  },
+  "optionalDependencies": {
+    "@myorg/core": "workspace:^1.0.0"
   }
 }
