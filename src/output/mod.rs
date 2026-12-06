@@ -351,6 +351,73 @@ mod tests {
     }
 
     #[test]
+    fn test_spdx_defines_every_license_ref_created_by_distributing_a_group_exception() {
+        let spdx_match = |expression: &str| Match {
+            license_expression: expression.to_string(),
+            license_expression_spdx: expression.to_string(),
+            from_file: Some("src/main.rs".to_string()),
+            start_line: LineNumber::ONE,
+            end_line: LineNumber::ONE,
+            matcher: MatcherKind::Aho,
+            score: MatchScore::MAX,
+            matched_length: Some(4),
+            match_coverage: Some(100.0),
+            rule_relevance: Some(100),
+            rule_identifier: "rule".to_string(),
+            rule_url: None,
+            matched_text: Some(format!("text of {expression}")),
+            referenced_filenames: None,
+            matched_text_diagnostics: None,
+        };
+        let expression = "(MIT OR Apache-2.0) WITH LicenseRef-acme-exception";
+        for matches in [
+            vec![],
+            ["MIT", "Apache-2.0", "LicenseRef-acme-exception"]
+                .map(spdx_match)
+                .to_vec(),
+        ] {
+            let mut internal = sample_internal_output();
+            internal.files[0].license_detections = vec![LicenseDetection {
+                license_expression: String::new(),
+                license_expression_spdx: expression.to_string(),
+                matches,
+                detection_log: vec![],
+                identifier: "group-with-ref".to_string(),
+            }];
+            let tv = render_spdx(OutputFormat::SpdxTv, &Output::from(&internal));
+
+            let pairs = [
+                "LicenseRef-provenant-MIT-WITH-LicenseRef-acme-exception",
+                "LicenseRef-provenant-Apache-2.0-WITH-LicenseRef-acme-exception",
+            ];
+            for id in pairs {
+                assert!(
+                    tv.contains(&format!("LicenseID: {id}")),
+                    "{id} undefined:\n{tv}"
+                );
+            }
+            let license_fields = tv
+                .lines()
+                .filter(|line| {
+                    ["LicenseConcluded:", "LicenseInfoInFile:", "PackageLicense"]
+                        .iter()
+                        .any(|field| line.starts_with(field))
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            for used in license_fields
+                .split(|ch: char| !(ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.' | '_')))
+                .filter(|token| token.starts_with("LicenseRef-"))
+            {
+                assert!(
+                    tv.contains(&format!("LicenseID: {used}")),
+                    "{used} is used but not defined:\n{tv}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn test_spdx_rdf_download_location_is_a_noassertion_literal() {
         let rdf = render_spdx(
             OutputFormat::SpdxRdf,
