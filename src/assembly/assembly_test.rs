@@ -3902,6 +3902,89 @@ mod tests {
     }
 
     #[test]
+    fn test_assemble_cargo_workspace_honours_exclude_paths_and_globs() {
+        let mut root = create_test_file_info(
+            "workspace/Cargo.toml",
+            DatasourceId::CargoToml,
+            None,
+            None,
+            None,
+            vec![],
+        );
+        root.package_data[0].package_type = Some(PackageType::Cargo);
+        root.package_data[0].extra_data = Some(HashMap::from([(
+            "workspace".to_string(),
+            json!({
+                "members": ["crates/**"],
+                "exclude": ["crates/legacy", "./crates/old-*", "crates/vendored"],
+                "package": { "license": "MIT" },
+            }),
+        )]));
+
+        let manifest_paths = [
+            "workspace/crates/app/Cargo.toml",
+            "workspace/crates/legacy/Cargo.toml",
+            "workspace/crates/old-tool/Cargo.toml",
+            "workspace/crates/vendored/inner/Cargo.toml",
+            "workspace/crates/legacy-ish/Cargo.toml",
+        ];
+        let mut files = vec![root];
+        for path in manifest_paths {
+            let name = path.split('/').nth_back(1).expect("crate dir").to_string();
+            let mut manifest = create_test_file_info(
+                path,
+                DatasourceId::CargoToml,
+                Some(&format!("pkg:cargo/{name}@0.1.0")),
+                Some(&name),
+                Some("0.1.0"),
+                vec![],
+            );
+            manifest.package_data[0].package_type = Some(PackageType::Cargo);
+            manifest.package_data[0].extra_data =
+                Some(HashMap::from([("license".to_string(), json!("workspace"))]));
+            files.push(manifest);
+        }
+
+        assemble(&mut files);
+
+        let inherited: Vec<&str> = files[1..]
+            .iter()
+            .filter(|file| file.package_data[0].declared_license_expression.is_some())
+            .map(|file| file.path.as_str())
+            .collect();
+        assert_eq!(
+            inherited,
+            vec![
+                "workspace/crates/app/Cargo.toml",
+                "workspace/crates/legacy-ish/Cargo.toml"
+            ],
+            "excluded paths, globs and nested paths must not join the workspace"
+        );
+    }
+
+    #[test]
+    fn test_assemble_conda_environment_reports_each_dependency_once() {
+        let mut env = create_test_file_info(
+            "proj/environment.yml",
+            DatasourceId::CondaYaml,
+            Some("pkg:conda/demo"),
+            Some("demo"),
+            None,
+            vec![create_test_dependency("pkg:conda/numpy", None, None)],
+        );
+        env.package_data[0].package_type = Some(PackageType::Conda);
+        let mut files = vec![env];
+
+        let result = assemble(&mut files);
+
+        assert_eq!(result.dependencies.len(), 1);
+        assert_eq!(
+            result.packages[0].datafile_paths,
+            vec!["proj/environment.yml".to_string()]
+        );
+    }
+
+    #[test]
     fn test_assemble_cargo_workspace_resolves_member_inherited_authors() {
         let mut root = create_test_file_info(
             "workspace/Cargo.toml",

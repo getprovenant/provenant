@@ -58,10 +58,15 @@ pub(super) fn assemble_single_sibling_package(
     let mut package: Option<Package> = None;
     let mut pending_dependencies = Vec::new();
     let mut affected_indices = Vec::new();
+    let mut merged_files: HashSet<usize> = HashSet::new();
     let mut saw_unpackageable_npm_manifest = false;
 
     for &pattern in config.sibling_file_patterns {
         for &idx in file_indices {
+            // A file matching several overlapping patterns is merged once, at its first.
+            if merged_files.contains(&idx) {
+                continue;
+            }
             let file = &files[idx];
             let file_name = Path::new(&file.path)
                 .file_name()
@@ -129,6 +134,7 @@ pub(super) fn assemble_single_sibling_package(
             }
 
             if file_used {
+                merged_files.insert(idx);
                 affected_indices.push(idx);
             }
         }

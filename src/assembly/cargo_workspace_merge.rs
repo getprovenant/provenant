@@ -20,6 +20,7 @@ pub(super) struct CargoWorkspaceRootHint {
     pub(super) root_cargo_toml_idx: usize,
     pub(super) root_cargo_lock_idx: Option<usize>,
     pub(super) members: Vec<String>,
+    pub(super) exclude: Vec<String>,
     pub(super) workspace_data: WorkspaceData,
 }
 
@@ -70,6 +71,7 @@ pub(super) fn collect_cargo_workspace_hints(files: &[FileInfo]) -> Vec<CargoWork
                     root_cargo_toml_idx: idx,
                     root_cargo_lock_idx: find_cargo_lock_index(files, parent),
                     members: workspace_info.members,
+                    exclude: workspace_info.exclude,
                     workspace_data: workspace_info.data,
                 });
             }
@@ -142,22 +144,26 @@ fn find_cargo_lock_index(files: &[FileInfo], dir: &Path) -> Option<usize> {
 
 struct WorkspaceInfo {
     members: Vec<String>,
+    exclude: Vec<String>,
     data: WorkspaceData,
 }
 
 fn extract_workspace_info(pkg_data: &PackageData) -> Option<WorkspaceInfo> {
     let workspace_value = pkg_data.extra_data.as_ref()?.get("workspace")?;
 
-    let members: Vec<String> = workspace_value
-        .get("members")
-        .and_then(|v| v.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|v| v.as_str())
-                .map(|s| s.to_string())
-                .collect()
-        })
-        .unwrap_or_default();
+    let string_array = |key: &str| -> Vec<String> {
+        workspace_value
+            .get(key)
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str())
+                    .map(|s| s.to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let members = string_array("members");
 
     if members.is_empty() {
         return None;
@@ -165,6 +171,7 @@ fn extract_workspace_info(pkg_data: &PackageData) -> Option<WorkspaceInfo> {
 
     Some(WorkspaceInfo {
         members,
+        exclude: string_array("exclude"),
         data: workspace_data_from(workspace_value),
     })
 }
@@ -387,7 +394,12 @@ fn discover_members(files: &[FileInfo], workspace_root: &CargoWorkspaceRootHint)
             }
         }
 
-        if matched {
+        if matched
+            && !workspace_root
+                .exclude
+                .iter()
+                .any(|pattern| matches_exclude_pattern(relative_path, pattern))
+        {
             member_indices.push(idx);
         }
     }
@@ -414,6 +426,23 @@ fn matches_member_pattern(path: &Path, pattern: &str) -> bool {
     }
 
     false
+}
+
+/// Whether the manifest's directory, or any directory above it, is named by an `exclude` entry.
+fn matches_exclude_pattern(manifest_path: &Path, pattern: &str) -> bool {
+    let pattern = super::path_identity::strip_declared_dot_slash(pattern).trim_end_matches('/');
+    if pattern.is_empty() {
+        return false;
+    }
+    let glob_pattern = glob::Pattern::new(pattern).ok();
+    manifest_path
+        .ancestors()
+        .skip(1)
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .any(|dir| match &glob_pattern {
+            Some(glob) if pattern.contains(['*', '?', '[']) => glob.matches_path(dir),
+            _ => dir == Path::new(pattern),
+        })
 }
 
 fn remove_root_package(
@@ -1196,6 +1225,18 @@ mod matches_member_pattern_tests {
             matches_member_pattern(path, "./crates/*"),
             "declared `./crates/*` must match the same members as `crates/*`"
         );
+    }
+
+    #[test]
+    fn exclude_matches_literal_ancestors_and_globs_but_not_siblings() {
+        let path = Path::new("crates/legacy/inner/Cargo.toml");
+        assert!(matches_exclude_pattern(path, "crates/legacy"));
+        assert!(matches_exclude_pattern(path, "./crates/legacy/"));
+        assert!(matches_exclude_pattern(path, "crates/legacy/inner"));
+        assert!(matches_exclude_pattern(path, "crates/leg*"));
+        assert!(!matches_exclude_pattern(path, "crates/leg"));
+        assert!(!matches_exclude_pattern(path, "crates/other"));
+        assert!(!matches_exclude_pattern(path, ""));
     }
 }
 
