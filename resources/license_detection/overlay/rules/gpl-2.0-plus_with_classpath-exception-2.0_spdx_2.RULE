@@ -1,0 +1,9 @@
+---
+license_expression: gpl-2.0-plus WITH classpath-exception-2.0
+is_license_tag: yes
+is_continuous: yes
+relevance: 100
+minimum_coverage: 100
+---
+
+license: GPL-2.0-or-later WITH Classpath-exception-2.0
