@@ -77,21 +77,54 @@ impl PackageParser for OpamParser {
     }
 
     fn extract_packages(path: &Path) -> Vec<PackageData> {
-        // opam convention: a `<name>.opam` file names its package after the file
-        // stem when the manifest body omits an explicit `name:` field.
-        let name_fallback = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .and_then(|name| name.strip_suffix(".opam"))
-            .filter(|stem| !stem.is_empty());
+        let identity = PathIdentity::from_path(path);
         vec![match read_file_to_string(path, None) {
-            Ok(text) => parse_opam(&text, name_fallback),
+            Ok(text) => parse_opam(&text, identity),
             Err(e) => {
                 warn!("Failed to read OPAM file {:?}: {}", path, e);
                 default_package_data()
             }
         }]
     }
+}
+
+/// The package a manifest's location names, for manifests that omit `name:` and `version:`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PathIdentity<'a> {
+    name: &'a str,
+    version: Option<&'a str>,
+}
+
+impl<'a> PathIdentity<'a> {
+    /// Read `<name>.opam`, or `<name>/<name>.<version>/opam` as laid out by opam repositories.
+    fn from_path(path: &'a Path) -> Option<Self> {
+        let file_name = path.file_name()?.to_str()?;
+        if let Some(stem) = file_name.strip_suffix(".opam") {
+            return (!stem.is_empty()).then_some(Self {
+                name: stem,
+                version: None,
+            });
+        }
+        if file_name != "opam" {
+            return None;
+        }
+        let mut ancestors = path.parent()?.ancestors();
+        let package_dir = ancestors.next()?.file_name()?.to_str()?;
+        let name_dir = ancestors.next()?.file_name()?.to_str()?;
+        // Package names hold no dot, so the first one starts the version.
+        let (name, version) = package_dir.split_once('.')?;
+        (name == name_dir && !version.is_empty() && is_package_name(name)).then_some(Self {
+            name,
+            version: Some(version),
+        })
+    }
+}
+
+/// Opam package names: letters, digits, `-`, `_` and `+`, with at least one letter.
+fn is_package_name(name: &str) -> bool {
+    name.chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '+'))
+        && name.chars().any(|c| c.is_ascii_alphabetic())
 }
 
 /// Parsed OPAM file data
@@ -125,14 +158,19 @@ fn default_package_data() -> PackageData {
 }
 
 /// Parse an OPAM file from text content
-fn parse_opam(text: &str, name_fallback: Option<&str>) -> PackageData {
-    let opam_data = parse_opam_data(text);
+fn parse_opam(text: &str, identity: Option<PathIdentity>) -> PackageData {
+    let mut opam_data = parse_opam_data(text);
 
-    // Most opam manifests omit `name:` and rely on the `<name>.opam` filename.
+    // Most opam manifests omit `name:` and `version:`; their location names the package.
     let name = opam_data
         .name
         .clone()
-        .or_else(|| name_fallback.map(str::to_string));
+        .or_else(|| identity.map(|identity| identity.name.to_string()));
+    if opam_data.version.is_none() && name.as_deref() == identity.map(|identity| identity.name) {
+        opam_data.version = identity
+            .and_then(|identity| identity.version)
+            .map(str::to_string);
+    }
 
     let description = build_description(&opam_data.synopsis, &opam_data.description);
     let parties = extract_parties(&opam_data.authors, &opam_data.maintainers);
@@ -344,10 +382,11 @@ fn read_field(line: &str, lines: &[Line], i: &mut usize, data: &mut OpamData) {
         "homepage" => data.homepage = parse_string(lines, i, &value),
         "dev-repo" => data.dev_repo = parse_string(lines, i, &value),
         "bug-reports" => data.bug_reports = parse_string(lines, i, &value),
-        // `archive` is the other spelling the manual allows for `src`.
-        "src" | "archive" => data.src = parse_string(lines, i, &value),
+        // `archive` and `http` are spellings of `src` that opam still reads.
+        "src" | "archive" | "http" => data.src = parse_string(lines, i, &value),
         "license" => data.licenses = parse_string_list(lines, i, &value),
-        "authors" => data.authors = parse_string_list(lines, i, &value),
+        // opam reads `author` as an alias of `authors`.
+        "authors" | "author" => data.authors = parse_string_list(lines, i, &value),
         "maintainer" => data.maintainers = parse_string_list(lines, i, &value),
         "depends" => data.dependencies = parse_dependencies(lines, i, &value),
         "checksum" => parse_checksums(lines, i, &value, data),
@@ -415,7 +454,7 @@ fn strip_comments(text: &str) -> (Cow<'_, str>, Vec<bool>) {
     }
 }
 
-const URL_SECTION_KEYS: [&str; 4] = ["src", "archive", "checksum", "mirrors"];
+const URL_SECTION_KEYS: [&str; 5] = ["src", "archive", "http", "checksum", "mirrors"];
 
 /// Split a line of the `url` section into its fields, which may all share that line.
 fn split_url_fields(line: &str) -> Vec<&str> {
@@ -430,7 +469,9 @@ fn split_url_fields(line: &str) -> Vec<&str> {
         .unwrap_or(trimmed)
         .trim_start();
     let body = body.strip_prefix('{').map_or(body, str::trim_start);
-    if !starts_url_key(body) {
+    // A line opening with a string may be the value of a key on the line before.
+    let continues_value = body.starts_with('"');
+    if !starts_url_key(body) && !continues_value {
         return vec![line];
     }
 
@@ -461,6 +502,9 @@ fn split_url_fields(line: &str) -> Vec<&str> {
             _ => {}
         }
         separated = ch.is_whitespace() || ch == ']';
+    }
+    if continues_value && fields.is_empty() {
+        return vec![line];
     }
     fields.push(&body[start..]);
     fields
@@ -857,8 +901,16 @@ fn build_party(entry: &str, role: &str) -> Option<Party> {
     let entry = entry.trim();
     let one_contact =
         entry.ends_with('>') && entry.matches('<').count() == 1 && entry.matches('>').count() == 1;
+    // Bracketed text that is no address, such as `<then at Inria>`, stays part of the name.
+    let is_contact = |contact: &str| {
+        let contact = contact.trim();
+        contact.is_empty() || is_bare_email(contact) || is_web_url(contact)
+    };
     let (name, contact) = if one_contact {
-        split_name_email(entry)
+        match split_name_email(entry) {
+            (name, Some(contact)) if is_contact(&contact) => (name, Some(contact)),
+            _ => (Some(entry.to_string()), None),
+        }
     } else if is_bare_email(entry) || is_web_url(entry) {
         (None, Some(entry.to_string()))
     } else {
@@ -1325,6 +1377,7 @@ license: [
                 "C <c@example.com> and others".to_string(),
                 "D <d@example.com".to_string(),
                 "<>".to_string(),
+                "Name <then at Inria>".to_string(),
             ],
             &[
                 "<team@example.com>".to_string(),
@@ -1353,6 +1406,7 @@ license: [
                 (Some("A <a@example.com>, B <b@example.com>"), None, None),
                 (Some("C <c@example.com> and others"), None, None),
                 (Some("D <d@example.com"), None, None),
+                (Some("Name <then at Inria>"), None, None),
                 (None, Some("team@example.com"), None),
                 (None, Some("solo@example.com"), None),
                 (Some("The Demo Team"), None, None),
@@ -1360,6 +1414,97 @@ license: [
                 (Some("Bot"), None, Some("https://example.org/bot")),
             ]
         );
+    }
+
+    #[test]
+    fn test_path_identity_reads_opam_repository_layout() {
+        for (path, expected) in [
+            ("sample.opam", Some(("sample", None))),
+            (".opam", None),
+            ("opam", None),
+            ("packages/foo/foo.1.2.3/opam", Some(("foo", Some("1.2.3")))),
+            (
+                "/repo/packages/conf-g++/conf-g++.1.0/opam",
+                Some(("conf-g++", Some("1.0"))),
+            ),
+            ("packages/foo/bar.1.0/opam", None),
+            ("foo.1.0/opam", None),
+            ("packages/foo/foo/opam", None),
+            ("packages/foo/foo./opam", None),
+            ("packages/1.0/1.0.1/opam", None),
+            ("packages/foo/foo.1.2.3/other", None),
+        ] {
+            let identity = PathIdentity::from_path(Path::new(path));
+            assert_eq!(
+                identity.map(|identity| (identity.name, identity.version)),
+                expected,
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_parse_opam_names_package_after_repository_directory() {
+        let identity = PathIdentity::from_path(Path::new("packages/foo/foo.1.2.3/opam"));
+        let package = parse_opam("synopsis: \"A foo\"\n", identity);
+        assert_eq!(package.name.as_deref(), Some("foo"));
+        assert_eq!(package.version.as_deref(), Some("1.2.3"));
+        assert_eq!(package.purl.as_deref(), Some("pkg:opam/foo@1.2.3"));
+
+        let package = parse_opam("version: \"2.0\"\n", identity);
+        assert_eq!(package.version.as_deref(), Some("2.0"));
+
+        let package = parse_opam("name: \"other\"\n", identity);
+        assert_eq!(package.name.as_deref(), Some("other"));
+        assert_eq!(package.version, None);
+    }
+
+    #[test]
+    fn test_parse_opam_reads_singular_author_and_http_source() {
+        let package = parse_opam(
+            r#"author: "Jane Doe <jane@example.com>"
+url {
+  http: "https://example.org/pkg.tbz"
+  checksum: "md5=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}
+"#,
+            None,
+        );
+
+        assert_eq!(author_names(&package), ["Jane Doe"]);
+        assert_eq!(
+            package.download_url.as_deref(),
+            Some("https://example.org/pkg.tbz")
+        );
+        assert_eq!(
+            package.md5,
+            Md5Digest::from_hex("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").ok()
+        );
+    }
+
+    #[test]
+    fn test_parse_opam_reads_fields_following_a_value_on_the_next_line() {
+        let md5 = "b".repeat(32);
+        for text in [
+            format!(
+                "url {{\n  src:\n    \"https://example.org/a.tgz\" checksum: [\"md5={md5}\"]\n}}\n"
+            ),
+            format!(
+                "url {{\n  src:\n    \"https://example.org/a.tgz\"\n  checksum: [\"md5={md5}\"]\n}}\n"
+            ),
+            format!(
+                "url {{\n  http:\n    \"https://example.org/a.tgz\" checksum: \"md5={md5}\"\n}}\n"
+            ),
+        ] {
+            let package = parse_opam(&text, None);
+
+            assert_eq!(
+                package.download_url.as_deref(),
+                Some("https://example.org/a.tgz"),
+                "{text}"
+            );
+            assert_eq!(package.md5, Md5Digest::from_hex(&md5).ok(), "{text}");
+        }
     }
 
     #[test]
