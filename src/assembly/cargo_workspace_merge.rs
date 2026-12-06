@@ -35,6 +35,7 @@ pub(super) struct CargoWorkspaceDomain {
     pub(super) root_cargo_toml_idx: usize,
     pub(super) root_cargo_lock_idx: Option<usize>,
     pub(super) members: Vec<CargoWorkspaceMemberDomain>,
+    pub(super) exclude: Vec<String>,
     pub(super) workspace_data: WorkspaceData,
 }
 
@@ -120,6 +121,7 @@ pub(super) fn plan_cargo_workspace_domains(
             root_cargo_toml_idx: workspace_hint.root_cargo_toml_idx,
             root_cargo_lock_idx: workspace_hint.root_cargo_lock_idx,
             members,
+            exclude: workspace_hint.exclude.clone(),
             workspace_data: WorkspaceData {
                 package: workspace_hint.workspace_data.package.clone(),
                 dependencies: workspace_hint.workspace_data.dependencies.clone(),
@@ -1171,7 +1173,16 @@ fn assign_for_packages(
 
     for file in files.iter_mut() {
         let path = Path::new(&file.path);
-        if !path.starts_with(&workspace_root.root_dir) {
+        let Ok(relative) = path.strip_prefix(&workspace_root.root_dir) else {
+            continue;
+        };
+
+        // Excluded trees are not part of the workspace, so their ownership stays as assembled.
+        if workspace_root
+            .exclude
+            .iter()
+            .any(|pattern| matches_exclude_pattern(relative, pattern))
+        {
             continue;
         }
 
@@ -1190,8 +1201,7 @@ fn assign_for_packages(
             continue;
         }
 
-        if let Ok(rel) = path.strip_prefix(&workspace_root.root_dir)
-            && let Some(first_component) = rel.components().next()
+        if let Some(first_component) = relative.components().next()
             && first_component.as_os_str() == "target"
         {
             continue;

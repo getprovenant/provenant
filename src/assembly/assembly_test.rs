@@ -3902,6 +3902,75 @@ mod tests {
     }
 
     #[test]
+    fn test_assemble_cargo_workspace_exclude_keeps_excluded_tree_out_of_ownership() {
+        let manifest = |path: &str, name: &str| {
+            let mut file = create_test_file_info(
+                path,
+                DatasourceId::CargoToml,
+                Some(&format!("pkg:cargo/{name}@0.1.0")),
+                Some(name),
+                Some("0.1.0"),
+                vec![],
+            );
+            file.package_data[0].package_type = Some(PackageType::Cargo);
+            file
+        };
+        let source = |path: &str| {
+            let mut file =
+                create_test_file_info(path, DatasourceId::CargoToml, None, None, None, vec![]);
+            file.package_data.clear();
+            file
+        };
+
+        let mut root = create_test_file_info(
+            "workspace/Cargo.toml",
+            DatasourceId::CargoToml,
+            None,
+            None,
+            None,
+            vec![],
+        );
+        root.package_data[0].package_type = Some(PackageType::Cargo);
+        root.package_data[0].extra_data = Some(HashMap::from([(
+            "workspace".to_string(),
+            json!({ "members": ["crates/*"], "exclude": ["crates/legacy"] }),
+        )]));
+        let mut files = vec![
+            root,
+            manifest("workspace/crates/app/Cargo.toml", "app"),
+            source("workspace/crates/app/src/lib.rs"),
+            manifest("workspace/crates/legacy/Cargo.toml", "legacy"),
+            source("workspace/crates/legacy/src/lib.rs"),
+        ];
+
+        let result = assemble(&mut files);
+
+        let purls_for = |path: &str| -> Vec<String> {
+            let file = files.iter().find(|f| f.path == path).expect("file");
+            file.for_packages
+                .iter()
+                .filter_map(|uid| {
+                    result
+                        .packages
+                        .iter()
+                        .find(|pkg| pkg.package_uid == *uid)
+                        .and_then(|pkg| pkg.purl.clone())
+                })
+                .collect()
+        };
+        assert_eq!(
+            purls_for("workspace/crates/app/src/lib.rs"),
+            vec!["pkg:cargo/app@0.1.0"]
+        );
+        for path in [
+            "workspace/crates/legacy/Cargo.toml",
+            "workspace/crates/legacy/src/lib.rs",
+        ] {
+            assert_eq!(purls_for(path), vec!["pkg:cargo/legacy@0.1.0"], "{path}");
+        }
+    }
+
+    #[test]
     fn test_assemble_cargo_workspace_honours_exclude_paths_and_globs() {
         let mut root = create_test_file_info(
             "workspace/Cargo.toml",
