@@ -2,14 +2,14 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:8fb55d55-e639-4b70-aabc-7c02bffd19c9",
+  "serialNumber": "urn:uuid:1ba49437-cc7c-405f-a9eb-be07eff51e9c",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-08-12T06:10:13Z",
+    "timestamp": "2026-12-06T20:55:29Z",
     "tools": [
       {
         "name": "Provenant",
-        "version": "1.0.5"
+        "version": "1.0.19"
       }
     ]
   },
@@ -957,6 +957,14 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/backtrace",
+      "name": "backtrace",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/backtrace"
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/bytes",
       "name": "bytes",
       "version": "unknown",
@@ -1069,11 +1077,35 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/io-uring",
+      "name": "io-uring",
+      "version": "unknown",
+      "scope": "optional",
+      "purl": "pkg:cargo/io-uring"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/libc",
+      "name": "libc",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/libc"
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/libfuzzer-sys",
       "name": "libfuzzer-sys",
       "version": "unknown",
       "scope": "required",
       "purl": "pkg:cargo/libfuzzer-sys"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/loom",
+      "name": "loom",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/loom"
     },
     {
       "type": "library",
@@ -1085,11 +1117,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/mio-aio",
+      "name": "mio-aio",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/mio-aio"
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/mockall",
       "name": "mockall",
       "version": "unknown",
       "scope": "required",
       "purl": "pkg:cargo/mockall"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/nix",
+      "name": "nix",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/nix"
     },
     {
       "type": "library",
@@ -1122,6 +1170,14 @@
       "version": "unknown",
       "scope": "required",
       "purl": "pkg:cargo/proc-macro2"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/proptest",
+      "name": "proptest",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/proptest"
     },
     {
       "type": "library",
@@ -1173,11 +1229,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/signal-hook-registry",
+      "name": "signal-hook-registry",
+      "version": "unknown",
+      "scope": "optional",
+      "purl": "pkg:cargo/signal-hook-registry"
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/slab",
       "name": "slab",
       "version": "unknown",
       "scope": "optional",
       "purl": "pkg:cargo/slab"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/socket2",
+      "name": "socket2",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/socket2"
     },
     {
       "type": "library",
@@ -1245,6 +1317,14 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/tracing-mock",
+      "name": "tracing-mock",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/tracing-mock"
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/tracing-subscriber",
       "name": "tracing-subscriber",
       "version": "unknown",
@@ -1258,6 +1338,22 @@
       "version": "unknown",
       "scope": "required",
       "purl": "pkg:cargo/trybuild"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/wasm-bindgen-test",
+      "name": "wasm-bindgen-test",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/wasm-bindgen-test"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/windows-sys",
+      "name": "windows-sys",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/windows-sys"
     }
   ],
   "dependencies": [
@@ -1266,9 +1362,14 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/backtrace",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/benches@0.0.0",
       "dependsOn": [
         "pkg:cargo/criterion",
+        "pkg:cargo/libc",
         "pkg:cargo/rand",
         "pkg:cargo/rand_chacha",
         "pkg:cargo/tokio",
@@ -1296,6 +1397,7 @@
         "pkg:cargo/http",
         "pkg:cargo/httparse",
         "pkg:cargo/httpdate",
+        "pkg:cargo/libc",
         "pkg:cargo/once_cell",
         "pkg:cargo/serde",
         "pkg:cargo/serde_derive",
@@ -1304,7 +1406,8 @@
         "pkg:cargo/tokio-stream",
         "pkg:cargo/tokio-util",
         "pkg:cargo/tracing",
-        "pkg:cargo/tracing-subscriber"
+        "pkg:cargo/tracing-subscriber",
+        "pkg:cargo/windows-sys"
       ]
     },
     {
@@ -1352,7 +1455,19 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/io-uring",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/libc",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/libfuzzer-sys",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/loom",
       "dependsOn": []
     },
     {
@@ -1360,7 +1475,15 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/mio-aio",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/mockall",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/nix",
       "dependsOn": []
     },
     {
@@ -1377,6 +1500,10 @@
     },
     {
       "ref": "pkg:cargo/proc-macro2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/proptest",
       "dependsOn": []
     },
     {
@@ -1404,7 +1531,15 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/signal-hook-registry",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/slab",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/socket2",
       "dependsOn": []
     },
     {
@@ -1517,6 +1652,8 @@
         "pkg:cargo/futures-test",
         "pkg:cargo/futures-util",
         "pkg:cargo/hashbrown",
+        "pkg:cargo/libc",
+        "pkg:cargo/loom",
         "pkg:cargo/parking_lot",
         "pkg:cargo/pin-project-lite",
         "pkg:cargo/slab",
@@ -1531,22 +1668,42 @@
       "ref": "pkg:cargo/tokio@1.53.1",
       "dependsOn": [
         "pkg:cargo/async-stream",
+        "pkg:cargo/backtrace",
         "pkg:cargo/bytes",
         "pkg:cargo/futures",
         "pkg:cargo/futures-concurrency",
         "pkg:cargo/futures-test",
+        "pkg:cargo/io-uring",
+        "pkg:cargo/libc",
+        "pkg:cargo/loom",
         "pkg:cargo/mio",
+        "pkg:cargo/mio-aio",
         "pkg:cargo/mockall",
+        "pkg:cargo/nix",
         "pkg:cargo/parking_lot",
         "pkg:cargo/pin-project-lite",
+        "pkg:cargo/proptest",
+        "pkg:cargo/rand",
+        "pkg:cargo/signal-hook-registry",
+        "pkg:cargo/slab",
+        "pkg:cargo/socket2",
+        "pkg:cargo/tempfile",
         "pkg:cargo/tokio-macros",
         "pkg:cargo/tokio-stream",
         "pkg:cargo/tokio-test",
-        "pkg:cargo/tokio-util"
+        "pkg:cargo/tokio-util",
+        "pkg:cargo/tracing",
+        "pkg:cargo/tracing-mock",
+        "pkg:cargo/wasm-bindgen-test",
+        "pkg:cargo/windows-sys"
       ]
     },
     {
       "ref": "pkg:cargo/tracing",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/tracing-mock",
       "dependsOn": []
     },
     {
@@ -1555,6 +1712,14 @@
     },
     {
       "ref": "pkg:cargo/trybuild",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/wasm-bindgen-test",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/windows-sys",
       "dependsOn": []
     }
   ]

@@ -3,7 +3,7 @@ SPDXVersion: SPDX-2.2
 DataLicense: CC0-1.0
 SPDXID: SPDXRef-DOCUMENT
 DocumentName: SPDX Document created by Provenant
-DocumentNamespace: http://spdx.org/spdxdocs/tokio
+DocumentNamespace: http://spdx.org/spdxdocs/tokio-260c6963-196a-511a-932b-5fba3bf7068b
 DocumentComment: <text>Generated with Provenant and provided on an "AS IS" BASIS, WITHOUT WARRANTIES
 OR CONDITIONS OF ANY KIND, either express or implied. No content created from
 Provenant should be considered or used as legal advice. Consult an attorney
@@ -12,8 +12,8 @@ Provenant is a free software code scanning tool.
 Visit https://github.com/getprovenant/provenant/ for support and download.
 SPDX License List: 3.27</text>
 ## Creation Information
-Creator: Tool: Provenant-1.0.5
-Created: 2026-08-12T06:10:12Z
+Creator: Tool: Provenant-1.0.19
+Created: 2026-12-06T20:55:28Z
 ## Package Information
 PackageName: benches
 SPDXID: SPDXRef-Package-1
@@ -28,157 +28,6 @@ PackageLicenseInfoFromFiles: MIT
 PackageLicenseDeclared: MIT
 PackageCopyrightText: Copyright (c) Tokio Contributors
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/benches@0.0.0
-## Package Information
-PackageName: examples
-SPDXID: SPDXRef-Package-2
-PackageVersion: 0.0.0
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 39464e61fe27a50459cd14ae93d09e177b0542b7
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/examples@0.0.0
-## Package Information
-PackageName: stress-test
-SPDXID: SPDXRef-Package-3
-PackageVersion: 0.1.0
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 30fd08be04f99aadba1d69d7a35b492a7645482e
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/stress-test@0.1.0
-## Package Information
-PackageName: tests-build
-SPDXID: SPDXRef-Package-4
-PackageVersion: 0.1.0
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 39464e61fe27a50459cd14ae93d09e177b0542b7
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tests-build@0.1.0
-## Package Information
-PackageName: tests-integration
-SPDXID: SPDXRef-Package-5
-PackageVersion: 0.1.0
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 43e08c01a8b8a3c516f98e6ef7b1083a92536974
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tests-integration@0.1.0
-## Package Information
-PackageName: tokio-fuzz
-SPDXID: SPDXRef-Package-6
-PackageVersion: 0.0.0
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 94e723dc305f28b58ba1aba04e14aade037baa95
-PackageLicenseConcluded: NOASSERTION
-PackageLicenseInfoFromFiles: NONE
-PackageLicenseDeclared: NOASSERTION
-PackageCopyrightText: NONE
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-fuzz@0.0.0
-## Package Information
-PackageName: tokio-macros
-SPDXID: SPDXRef-Package-7
-PackageVersion: 2.7.1
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: f55b97d80aed21c1644c24c49e35cc86aa8c9bb9
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: <text>Copyright (c) 2019 Yoshua Wuyts
-Copyright (c) Tokio Contributors</text>
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-macros@2.7.1
-## Package Information
-PackageName: tokio-stream-fuzz
-SPDXID: SPDXRef-Package-8
-PackageVersion: 0.0.0
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 94e723dc305f28b58ba1aba04e14aade037baa95
-PackageLicenseConcluded: NOASSERTION
-PackageLicenseInfoFromFiles: NONE
-PackageLicenseDeclared: NOASSERTION
-PackageCopyrightText: NONE
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-stream-fuzz@0.0.0
-## Package Information
-PackageName: tokio-stream
-SPDXID: SPDXRef-Package-9
-PackageVersion: 0.1.18
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 8fa7072d1e15a3e9a6c95d428b2b954294d58e5e
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-stream@0.1.18
-## Package Information
-PackageName: tokio-test
-SPDXID: SPDXRef-Package-10
-PackageVersion: 0.4.5
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 1836b8628c3230a8677fcb87ad28bad263e7eb94
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-test@0.4.5
-## Package Information
-PackageName: tokio-util
-SPDXID: SPDXRef-Package-11
-PackageVersion: 0.7.18
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: f852916d00afee02b0e8a70733712d23e8323ebe
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-util@0.7.18
-## Package Information
-PackageName: tokio
-SPDXID: SPDXRef-Package-12
-PackageVersion: 1.53.1
-PackageDownloadLocation: NOASSERTION
-FilesAnalyzed: true
-PackageVerificationCode: 9688db982320e1d79a81501339bc4593b0c3099a
-PackageLicenseConcluded: MIT
-PackageLicenseInfoFromFiles: Apache-2.0
-PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
-PackageLicenseInfoFromFiles: MIT
-PackageLicenseDeclared: MIT
-PackageCopyrightText: Copyright (c) Tokio Contributors
-ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio@1.53.1
 ## File Information
 FileName: ./.github/FUNDING.yml
 SPDXID: SPDXRef-1
@@ -519,6 +368,56 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+FileName: ./netlify.toml
+SPDXID: SPDXRef-71
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./spellcheck.dic
+SPDXID: SPDXRef-72
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./spellcheck.toml
+SPDXID: SPDXRef-73
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./target-specs/README.md
+SPDXID: SPDXRef-76
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./target-specs/i686-unknown-linux-gnu.json
+SPDXID: SPDXRef-77
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+## Package Information
+PackageName: examples
+SPDXID: SPDXRef-Package-2
+PackageVersion: 0.0.0
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 39464e61fe27a50459cd14ae93d09e177b0542b7
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/examples@0.0.0
+## File Information
 FileName: ./examples/Cargo.toml
 SPDXID: SPDXRef-49
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -673,27 +572,21 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
-FileName: ./netlify.toml
-SPDXID: SPDXRef-71
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./spellcheck.dic
-SPDXID: SPDXRef-72
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./spellcheck.toml
-SPDXID: SPDXRef-73
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
+## Package Information
+PackageName: stress-test
+SPDXID: SPDXRef-Package-3
+PackageVersion: 0.1.0
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 30fd08be04f99aadba1d69d7a35b492a7645482e
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/stress-test@0.1.0
+## File Information
 FileName: ./stress-test/Cargo.toml
 SPDXID: SPDXRef-74
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -708,20 +601,21 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
-FileName: ./target-specs/README.md
-SPDXID: SPDXRef-76
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./target-specs/i686-unknown-linux-gnu.json
-SPDXID: SPDXRef-77
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
+## Package Information
+PackageName: tests-build
+SPDXID: SPDXRef-Package-4
+PackageVersion: 0.1.0
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 39464e61fe27a50459cd14ae93d09e177b0542b7
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tests-build@0.1.0
+## File Information
 FileName: ./tests-build/Cargo.toml
 SPDXID: SPDXRef-78
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -876,6 +770,21 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+## Package Information
+PackageName: tests-integration
+SPDXID: SPDXRef-Package-5
+PackageVersion: 0.1.0
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 43e08c01a8b8a3c516f98e6ef7b1083a92536974
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tests-integration@0.1.0
+## File Information
 FileName: ./tests-integration/Cargo.toml
 SPDXID: SPDXRef-100
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -953,6 +862,49 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+## Package Information
+PackageName: tokio-fuzz
+SPDXID: SPDXRef-Package-6
+PackageVersion: 0.0.0
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 94e723dc305f28b58ba1aba04e14aade037baa95
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseInfoFromFiles: NONE
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-fuzz@0.0.0
+## File Information
+FileName: ./tokio/fuzz/Cargo.toml
+SPDXID: SPDXRef-306
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./tokio/fuzz/fuzz_targets/fuzz_linked_list.rs
+SPDXID: SPDXRef-307
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+## Package Information
+PackageName: tokio-macros
+SPDXID: SPDXRef-Package-7
+PackageVersion: 2.7.1
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: f55b97d80aed21c1644c24c49e35cc86aa8c9bb9
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: <text>Copyright (c) 2019 Yoshua Wuyts
+Copyright (c) Tokio Contributors</text>
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-macros@2.7.1
+## File Information
 FileName: ./tokio-macros/CHANGELOG.md
 SPDXID: SPDXRef-111
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -972,7 +924,8 @@ SPDXID: SPDXRef-113
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: MIT
 LicenseInfoInFile: MIT
-FileCopyrightText: Copyright (c) 2019 Yoshua Wuyts\nCopyright (c) Tokio Contributors
+FileCopyrightText: <text>Copyright (c) 2019 Yoshua Wuyts
+Copyright (c) Tokio Contributors</text>
 
 FileName: ./tokio-macros/README.md
 SPDXID: SPDXRef-114
@@ -1004,6 +957,48 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+## Package Information
+PackageName: tokio-stream-fuzz
+SPDXID: SPDXRef-Package-8
+PackageVersion: 0.0.0
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 94e723dc305f28b58ba1aba04e14aade037baa95
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseInfoFromFiles: NONE
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-stream-fuzz@0.0.0
+## File Information
+FileName: ./tokio-stream/fuzz/Cargo.toml
+SPDXID: SPDXRef-122
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+FileName: ./tokio-stream/fuzz/fuzz_targets/fuzz_stream_map.rs
+SPDXID: SPDXRef-123
+FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: NONE
+FileCopyrightText: NONE
+
+## Package Information
+PackageName: tokio-stream
+SPDXID: SPDXRef-Package-9
+PackageVersion: 0.1.18
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 8fa7072d1e15a3e9a6c95d428b2b954294d58e5e
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-stream@0.1.18
+## File Information
 FileName: ./tokio-stream/CHANGELOG.md
 SPDXID: SPDXRef-118
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -1032,20 +1027,6 @@ LicenseConcluded: MIT
 LicenseInfoInFile: Apache-2.0
 LicenseInfoInFile: LicenseRef-scancode-generic-cla
 LicenseInfoInFile: MIT
-FileCopyrightText: NONE
-
-FileName: ./tokio-stream/fuzz/Cargo.toml
-SPDXID: SPDXRef-122
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./tokio-stream/fuzz/fuzz_targets/fuzz_stream_map.rs
-SPDXID: SPDXRef-123
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
 FileName: ./tokio-stream/src/empty.rs
@@ -1538,6 +1519,21 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+## Package Information
+PackageName: tokio-test
+SPDXID: SPDXRef-Package-10
+PackageVersion: 0.4.5
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 1836b8628c3230a8677fcb87ad28bad263e7eb94
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-test@0.4.5
+## File Information
 FileName: ./tokio-test/CHANGELOG.md
 SPDXID: SPDXRef-194
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -1638,6 +1634,21 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+## Package Information
+PackageName: tokio-util
+SPDXID: SPDXRef-Package-11
+PackageVersion: 0.7.18
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: f852916d00afee02b0e8a70733712d23e8323ebe
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-util@0.7.18
+## File Information
 FileName: ./tokio-util/CHANGELOG.md
 SPDXID: SPDXRef-208
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -2291,6 +2302,21 @@ LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
 FileCopyrightText: NONE
 
+## Package Information
+PackageName: tokio
+SPDXID: SPDXRef-Package-12
+PackageVersion: 1.53.1
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: true
+PackageVerificationCode: 9688db982320e1d79a81501339bc4593b0c3099a
+PackageLicenseConcluded: MIT
+PackageLicenseInfoFromFiles: Apache-2.0
+PackageLicenseInfoFromFiles: LicenseRef-scancode-generic-cla
+PackageLicenseInfoFromFiles: MIT
+PackageLicenseDeclared: MIT
+PackageCopyrightText: Copyright (c) Tokio Contributors
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio@1.53.1
+## File Information
 FileName: ./tokio/CHANGELOG.md
 SPDXID: SPDXRef-301
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
@@ -2323,20 +2349,6 @@ FileCopyrightText: NONE
 
 FileName: ./tokio/docs/reactor-refactor.md
 SPDXID: SPDXRef-305
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./tokio/fuzz/Cargo.toml
-SPDXID: SPDXRef-306
-FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
-LicenseConcluded: NOASSERTION
-LicenseInfoInFile: NONE
-FileCopyrightText: NONE
-
-FileName: ./tokio/fuzz/fuzz_targets/fuzz_linked_list.rs
-SPDXID: SPDXRef-307
 FileChecksum: SHA1: da39a3ee5e6b4b0d3255bfef95601890afd80709
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: NONE
@@ -6237,8 +6249,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/async-stream
 ## Package Information
-PackageName: bytes
+PackageName: backtrace
 SPDXID: SPDXRef-Package-Dependency-2
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/backtrace
+## Package Information
+PackageName: bytes
+SPDXID: SPDXRef-Package-Dependency-3
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6247,7 +6268,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/bytes
 ## Package Information
 PackageName: criterion
-SPDXID: SPDXRef-Package-Dependency-3
+SPDXID: SPDXRef-Package-Dependency-4
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6256,7 +6277,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/criterion
 ## Package Information
 PackageName: doc-comment
-SPDXID: SPDXRef-Package-Dependency-4
+SPDXID: SPDXRef-Package-Dependency-5
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6265,7 +6286,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/doc-comment
 ## Package Information
 PackageName: futures
-SPDXID: SPDXRef-Package-Dependency-5
+SPDXID: SPDXRef-Package-Dependency-6
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6274,7 +6295,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures
 ## Package Information
 PackageName: futures-concurrency
-SPDXID: SPDXRef-Package-Dependency-6
+SPDXID: SPDXRef-Package-Dependency-7
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6283,7 +6304,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures-concurrency
 ## Package Information
 PackageName: futures-core
-SPDXID: SPDXRef-Package-Dependency-7
+SPDXID: SPDXRef-Package-Dependency-8
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6292,7 +6313,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures-core
 ## Package Information
 PackageName: futures-io
-SPDXID: SPDXRef-Package-Dependency-8
+SPDXID: SPDXRef-Package-Dependency-9
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6301,7 +6322,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures-io
 ## Package Information
 PackageName: futures-sink
-SPDXID: SPDXRef-Package-Dependency-9
+SPDXID: SPDXRef-Package-Dependency-10
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6310,7 +6331,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures-sink
 ## Package Information
 PackageName: futures-test
-SPDXID: SPDXRef-Package-Dependency-10
+SPDXID: SPDXRef-Package-Dependency-11
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6319,7 +6340,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures-test
 ## Package Information
 PackageName: futures-util
-SPDXID: SPDXRef-Package-Dependency-11
+SPDXID: SPDXRef-Package-Dependency-12
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6328,7 +6349,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/futures-util
 ## Package Information
 PackageName: hashbrown
-SPDXID: SPDXRef-Package-Dependency-12
+SPDXID: SPDXRef-Package-Dependency-13
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6337,7 +6358,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/hashbrown
 ## Package Information
 PackageName: http
-SPDXID: SPDXRef-Package-Dependency-13
+SPDXID: SPDXRef-Package-Dependency-14
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6346,7 +6367,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/http
 ## Package Information
 PackageName: httparse
-SPDXID: SPDXRef-Package-Dependency-14
+SPDXID: SPDXRef-Package-Dependency-15
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6355,7 +6376,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/httparse
 ## Package Information
 PackageName: httpdate
-SPDXID: SPDXRef-Package-Dependency-15
+SPDXID: SPDXRef-Package-Dependency-16
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6363,8 +6384,26 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/httpdate
 ## Package Information
+PackageName: io-uring
+SPDXID: SPDXRef-Package-Dependency-17
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/io-uring
+## Package Information
+PackageName: libc
+SPDXID: SPDXRef-Package-Dependency-18
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/libc
+## Package Information
 PackageName: libfuzzer-sys
-SPDXID: SPDXRef-Package-Dependency-16
+SPDXID: SPDXRef-Package-Dependency-19
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6372,8 +6411,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/libfuzzer-sys
 ## Package Information
+PackageName: loom
+SPDXID: SPDXRef-Package-Dependency-20
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/loom
+## Package Information
 PackageName: mio
-SPDXID: SPDXRef-Package-Dependency-17
+SPDXID: SPDXRef-Package-Dependency-21
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6381,8 +6429,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/mio
 ## Package Information
+PackageName: mio-aio
+SPDXID: SPDXRef-Package-Dependency-22
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/mio-aio
+## Package Information
 PackageName: mockall
-SPDXID: SPDXRef-Package-Dependency-18
+SPDXID: SPDXRef-Package-Dependency-23
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6390,8 +6447,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/mockall
 ## Package Information
+PackageName: nix
+SPDXID: SPDXRef-Package-Dependency-24
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/nix
+## Package Information
 PackageName: once_cell
-SPDXID: SPDXRef-Package-Dependency-19
+SPDXID: SPDXRef-Package-Dependency-25
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6400,7 +6466,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/once_cell
 ## Package Information
 PackageName: parking_lot
-SPDXID: SPDXRef-Package-Dependency-20
+SPDXID: SPDXRef-Package-Dependency-26
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6409,7 +6475,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/parking_lot
 ## Package Information
 PackageName: pin-project-lite
-SPDXID: SPDXRef-Package-Dependency-21
+SPDXID: SPDXRef-Package-Dependency-27
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6418,7 +6484,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/pin-project-lite
 ## Package Information
 PackageName: proc-macro2
-SPDXID: SPDXRef-Package-Dependency-22
+SPDXID: SPDXRef-Package-Dependency-28
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6426,8 +6492,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/proc-macro2
 ## Package Information
+PackageName: proptest
+SPDXID: SPDXRef-Package-Dependency-29
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/proptest
+## Package Information
 PackageName: quote
-SPDXID: SPDXRef-Package-Dependency-23
+SPDXID: SPDXRef-Package-Dependency-30
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6436,7 +6511,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/quote
 ## Package Information
 PackageName: rand
-SPDXID: SPDXRef-Package-Dependency-24
+SPDXID: SPDXRef-Package-Dependency-31
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6445,7 +6520,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/rand
 ## Package Information
 PackageName: rand_chacha
-SPDXID: SPDXRef-Package-Dependency-25
+SPDXID: SPDXRef-Package-Dependency-32
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6454,7 +6529,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/rand_chacha
 ## Package Information
 PackageName: serde
-SPDXID: SPDXRef-Package-Dependency-26
+SPDXID: SPDXRef-Package-Dependency-33
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6463,7 +6538,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde
 ## Package Information
 PackageName: serde_derive
-SPDXID: SPDXRef-Package-Dependency-27
+SPDXID: SPDXRef-Package-Dependency-34
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6472,7 +6547,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_derive
 ## Package Information
 PackageName: serde_json
-SPDXID: SPDXRef-Package-Dependency-28
+SPDXID: SPDXRef-Package-Dependency-35
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6480,8 +6555,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/serde_json
 ## Package Information
+PackageName: signal-hook-registry
+SPDXID: SPDXRef-Package-Dependency-36
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/signal-hook-registry
+## Package Information
 PackageName: slab
-SPDXID: SPDXRef-Package-Dependency-29
+SPDXID: SPDXRef-Package-Dependency-37
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6489,8 +6573,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/slab
 ## Package Information
+PackageName: socket2
+SPDXID: SPDXRef-Package-Dependency-38
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/socket2
+## Package Information
 PackageName: syn
-SPDXID: SPDXRef-Package-Dependency-30
+SPDXID: SPDXRef-Package-Dependency-39
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6499,7 +6592,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/syn
 ## Package Information
 PackageName: tempfile
-SPDXID: SPDXRef-Package-Dependency-31
+SPDXID: SPDXRef-Package-Dependency-40
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6508,7 +6601,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tempfile
 ## Package Information
 PackageName: tokio
-SPDXID: SPDXRef-Package-Dependency-32
+SPDXID: SPDXRef-Package-Dependency-41
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6517,7 +6610,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio
 ## Package Information
 PackageName: tokio-macros
-SPDXID: SPDXRef-Package-Dependency-33
+SPDXID: SPDXRef-Package-Dependency-42
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6526,7 +6619,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-macros
 ## Package Information
 PackageName: tokio-stream
-SPDXID: SPDXRef-Package-Dependency-34
+SPDXID: SPDXRef-Package-Dependency-43
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6535,7 +6628,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-stream
 ## Package Information
 PackageName: tokio-test
-SPDXID: SPDXRef-Package-Dependency-35
+SPDXID: SPDXRef-Package-Dependency-44
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6544,7 +6637,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-test
 ## Package Information
 PackageName: tokio-util
-SPDXID: SPDXRef-Package-Dependency-36
+SPDXID: SPDXRef-Package-Dependency-45
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6553,7 +6646,7 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tokio-util
 ## Package Information
 PackageName: tracing
-SPDXID: SPDXRef-Package-Dependency-37
+SPDXID: SPDXRef-Package-Dependency-46
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6561,8 +6654,17 @@ PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tracing
 ## Package Information
+PackageName: tracing-mock
+SPDXID: SPDXRef-Package-Dependency-47
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tracing-mock
+## Package Information
 PackageName: tracing-subscriber
-SPDXID: SPDXRef-Package-Dependency-38
+SPDXID: SPDXRef-Package-Dependency-48
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
@@ -6571,13 +6673,31 @@ PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/tracing-subscriber
 ## Package Information
 PackageName: trybuild
-SPDXID: SPDXRef-Package-Dependency-39
+SPDXID: SPDXRef-Package-Dependency-49
 PackageDownloadLocation: NOASSERTION
 FilesAnalyzed: false
 PackageLicenseConcluded: NOASSERTION
 PackageLicenseDeclared: NOASSERTION
 PackageCopyrightText: NONE
 ExternalRef: PACKAGE-MANAGER purl pkg:cargo/trybuild
+## Package Information
+PackageName: wasm-bindgen-test
+SPDXID: SPDXRef-Package-Dependency-50
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/wasm-bindgen-test
+## Package Information
+PackageName: windows-sys
+SPDXID: SPDXRef-Package-Dependency-51
+PackageDownloadLocation: NOASSERTION
+FilesAnalyzed: false
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageCopyrightText: NONE
+ExternalRef: PACKAGE-MANAGER purl pkg:cargo/windows-sys
 ## Relationships
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-Package-1
 Relationship: SPDXRef-Package-1 CONTAINS SPDXRef-1
@@ -7772,86 +7892,107 @@ Relationship: SPDXRef-Package-12 CONTAINS SPDXRef-859
 Relationship: SPDXRef-Package-12 CONTAINS SPDXRef-860
 Relationship: SPDXRef-Package-12 CONTAINS SPDXRef-861
 Relationship: SPDXRef-Package-12 CONTAINS SPDXRef-862
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-24
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-25
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-3
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-18
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-31
 Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-34
-Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-36
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-11
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-34
-Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-7
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-4
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-1 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-12
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-10 DEPENDS_ON SPDXRef-Package-Dependency-8
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-1
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-10
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-11
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-12
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-2
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-13
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-18
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-20
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-21
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-29
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-31
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-34
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-35
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-26
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-27
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-3
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-37
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-5
-Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-7
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-40
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-44
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-6
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-8
 Relationship: SPDXRef-Package-11 DEPENDS_ON SPDXRef-Package-Dependency-9
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-1
-Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-10
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-11
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-17
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-18
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-2
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-20
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-21
-Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-33
-Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-34
-Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-35
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-22
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-23
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-24
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-26
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-27
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-29
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-3
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-31
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-36
-Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-5
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-37
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-38
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-40
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-42
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-44
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-47
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-50
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-51
 Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-6
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-13
+Relationship: SPDXRef-Package-12 DEPENDS_ON SPDXRef-Package-Dependency-7
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-14
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-15
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-19
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-2
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-26
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-27
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-28
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-32
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-16
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-18
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-25
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-3
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-33
 Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-34
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-36
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-37
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-38
-Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-5
-Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-24
-Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-39
-Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-2
-Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-35
-Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-4
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-35
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-46
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-48
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-51
+Relationship: SPDXRef-Package-2 DEPENDS_ON SPDXRef-Package-Dependency-6
+Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-31
+Relationship: SPDXRef-Package-3 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-4 DEPENDS_ON SPDXRef-Package-Dependency-49
+Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-3
+Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-44
 Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-5
-Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-16
-Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-22
-Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-23
+Relationship: SPDXRef-Package-5 DEPENDS_ON SPDXRef-Package-Dependency-6
+Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-19
+Relationship: SPDXRef-Package-6 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-28
 Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-30
-Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-16
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-34
-Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-35
+Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-39
+Relationship: SPDXRef-Package-7 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-19
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-43
+Relationship: SPDXRef-Package-8 DEPENDS_ON SPDXRef-Package-Dependency-44
 Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-1
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-20
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-21
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-32
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-35
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-36
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-5
-Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-7
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-26
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-27
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-41
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-44
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-45
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-6
+Relationship: SPDXRef-Package-9 DEPENDS_ON SPDXRef-Package-Dependency-8
 ## License Information
 LicenseID: LicenseRef-scancode-generic-cla
 ExtractedText: <text>See details at https://github.com/aboutcode-org/scancode-toolkit/tree/develop/src/licensedcode/data/rules/apache-2.0_with_llvm-exception_and_generic-cla_1.RULE

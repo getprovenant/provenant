@@ -2,14 +2,14 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:9481a630-7dea-4d71-b89b-199c1a59e4c5",
+  "serialNumber": "urn:uuid:ebbbf5c6-b9e6-4f42-9fcc-9189e2de7dd7",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-08-12T06:10:06Z",
+    "timestamp": "2026-12-06T20:55:22Z",
     "tools": [
       {
         "name": "Provenant",
-        "version": "1.0.5"
+        "version": "1.0.19"
       }
     ],
     "component": {
@@ -142,220 +142,8 @@
             "line": 31
           },
           {
-            "location": "crates/cli/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/cli/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/cli/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/cli/README.md",
-            "line": 11
-          },
-          {
-            "location": "crates/cli/UNLICENSE",
-            "line": 1
-          },
-          {
             "location": "crates/core/flags/complete/rg.zsh",
             "line": 662
-          },
-          {
-            "location": "crates/globset/COPYING",
-            "line": 1
-          },
-          {
-            "location": "crates/globset/Cargo.toml",
-            "line": 15
-          },
-          {
-            "location": "crates/globset/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/globset/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/globset/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/globset/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/grep/COPYING",
-            "line": 1
-          },
-          {
-            "location": "crates/grep/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/grep/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/grep/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/grep/README.md",
-            "line": 8
-          },
-          {
-            "location": "crates/grep/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/COPYING",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/Cargo.toml",
-            "line": 14
-          },
-          {
-            "location": "crates/ignore/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/ignore/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/ignore/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 129
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 143
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 144
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 148
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 152
-          },
-          {
-            "location": "crates/matcher/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/matcher/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/matcher/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/matcher/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/matcher/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/pcre2/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/pcre2/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/pcre2/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/pcre2/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/pcre2/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/printer/Cargo.toml",
-            "line": 14
-          },
-          {
-            "location": "crates/printer/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/printer/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/printer/README.md",
-            "line": 9
-          },
-          {
-            "location": "crates/printer/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/regex/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/regex/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/regex/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/regex/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/regex/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/searcher/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/searcher/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/searcher/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/searcher/README.md",
-            "line": 11
-          },
-          {
-            "location": "crates/searcher/UNLICENSE",
-            "line": 1
           },
           {
             "location": "tests/data/sherlock-nul.txt",
@@ -392,16 +180,7 @@
         ],
         "licenses": [
           {
-            "expression": "BSD-2-Clause"
-          },
-          {
             "expression": "BSD-3-Clause"
-          },
-          {
-            "expression": "CC-BY-4.0 AND LGPL-2.0-or-later"
-          },
-          {
-            "expression": "LGPL-2.0-or-later AND Apache-2.0"
           },
           {
             "expression": "LGPL-2.0-or-later AND LicenseRef-scancode-other-copyleft"
@@ -1287,220 +1066,8 @@
             "line": 31
           },
           {
-            "location": "crates/cli/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/cli/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/cli/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/cli/README.md",
-            "line": 11
-          },
-          {
-            "location": "crates/cli/UNLICENSE",
-            "line": 1
-          },
-          {
             "location": "crates/core/flags/complete/rg.zsh",
             "line": 662
-          },
-          {
-            "location": "crates/globset/COPYING",
-            "line": 1
-          },
-          {
-            "location": "crates/globset/Cargo.toml",
-            "line": 15
-          },
-          {
-            "location": "crates/globset/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/globset/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/globset/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/globset/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/grep/COPYING",
-            "line": 1
-          },
-          {
-            "location": "crates/grep/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/grep/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/grep/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/grep/README.md",
-            "line": 8
-          },
-          {
-            "location": "crates/grep/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/COPYING",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/Cargo.toml",
-            "line": 14
-          },
-          {
-            "location": "crates/ignore/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/ignore/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/ignore/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 129
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 143
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 144
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 148
-          },
-          {
-            "location": "crates/ignore/src/default_types.rs",
-            "line": 152
-          },
-          {
-            "location": "crates/matcher/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/matcher/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/matcher/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/matcher/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/matcher/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/pcre2/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/pcre2/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/pcre2/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/pcre2/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/pcre2/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/printer/Cargo.toml",
-            "line": 14
-          },
-          {
-            "location": "crates/printer/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/printer/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/printer/README.md",
-            "line": 9
-          },
-          {
-            "location": "crates/printer/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/regex/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/regex/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/regex/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/regex/README.md",
-            "line": 10
-          },
-          {
-            "location": "crates/regex/UNLICENSE",
-            "line": 1
-          },
-          {
-            "location": "crates/searcher/Cargo.toml",
-            "line": 13
-          },
-          {
-            "location": "crates/searcher/LICENSE-MIT",
-            "line": 1
-          },
-          {
-            "location": "crates/searcher/LICENSE-MIT",
-            "line": 5
-          },
-          {
-            "location": "crates/searcher/README.md",
-            "line": 11
-          },
-          {
-            "location": "crates/searcher/UNLICENSE",
-            "line": 1
           },
           {
             "location": "tests/data/sherlock-nul.txt",
@@ -1537,16 +1104,7 @@
         ],
         "licenses": [
           {
-            "expression": "BSD-2-Clause"
-          },
-          {
             "expression": "BSD-3-Clause"
-          },
-          {
-            "expression": "CC-BY-4.0 AND LGPL-2.0-or-later"
-          },
-          {
-            "expression": "LGPL-2.0-or-later AND Apache-2.0"
           },
           {
             "expression": "LGPL-2.0-or-later AND LicenseRef-scancode-other-copyleft"
@@ -1886,6 +1444,14 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/libc",
+      "name": "libc",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/libc"
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/libc@0.2.152",
       "name": "libc",
       "version": "0.2.152",
@@ -1953,11 +1519,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/memmap",
-      "name": "memmap",
+      "bom-ref": "pkg:cargo/memmap2",
+      "name": "memmap2",
       "version": "unknown",
       "scope": "required",
-      "purl": "pkg:cargo/memmap"
+      "purl": "pkg:cargo/memmap2"
     },
     {
       "type": "library",
@@ -2229,6 +1795,7 @@
       "bom-ref": "pkg:cargo/tikv-jemallocator@0.7.0",
       "name": "tikv-jemallocator",
       "version": "0.7.0",
+      "scope": "required",
       "purl": "pkg:cargo/tikv-jemallocator@0.7.0"
     },
     {
@@ -2260,6 +1827,14 @@
       "version": "unknown",
       "scope": "required",
       "purl": "pkg:cargo/walkdir"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/winapi-util",
+      "name": "winapi-util",
+      "version": "unknown",
+      "scope": "required",
+      "purl": "pkg:cargo/winapi-util"
     },
     {
       "type": "library",
@@ -2463,8 +2038,10 @@
       "dependsOn": [
         "pkg:cargo/bstr",
         "pkg:cargo/globset",
+        "pkg:cargo/libc",
         "pkg:cargo/log",
-        "pkg:cargo/termcolor"
+        "pkg:cargo/termcolor",
+        "pkg:cargo/winapi-util"
       ]
     },
     {
@@ -2535,7 +2112,7 @@
         "pkg:cargo/grep-regex",
         "pkg:cargo/log",
         "pkg:cargo/memchr",
-        "pkg:cargo/memmap",
+        "pkg:cargo/memmap2",
         "pkg:cargo/regex"
       ]
     },
@@ -2563,7 +2140,8 @@
         "pkg:cargo/memchr",
         "pkg:cargo/regex-automata",
         "pkg:cargo/same-file",
-        "pkg:cargo/walkdir"
+        "pkg:cargo/walkdir",
+        "pkg:cargo/winapi-util"
       ]
     },
     {
@@ -2580,6 +2158,10 @@
     },
     {
       "ref": "pkg:cargo/lexopt@0.3.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/libc",
       "dependsOn": []
     },
     {
@@ -2619,7 +2201,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:cargo/memmap",
+      "ref": "pkg:cargo/memmap2",
       "dependsOn": []
     },
     {
@@ -2847,6 +2429,10 @@
     },
     {
       "ref": "pkg:cargo/walkdir@2.5.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/winapi-util",
       "dependsOn": []
     },
     {
