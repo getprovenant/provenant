@@ -1343,6 +1343,39 @@ requirements:
     }
 
     #[test]
+    fn test_environment_pip_entries_keep_hash_options() {
+        let temp_dir = TempDir::new().unwrap();
+        let env_path = temp_dir.path().join("environment.yml");
+        fs::write(
+            &env_path,
+            r#"
+name: pip-hashes
+dependencies:
+  - pip:
+      - hashed==1.2.3 --hash=sha256:aaaa --hash=sha256:bbbb
+      - plain==2.0
+"#,
+        )
+        .unwrap();
+
+        let package_data = CondaEnvironmentYmlParser::extract_first_package(&env_path);
+        assert_eq!(package_data.dependencies.len(), 2);
+
+        let hashed = &package_data.dependencies[0];
+        assert_eq!(hashed.purl.as_deref(), Some("pkg:pypi/hashed@1.2.3"));
+        assert_eq!(hashed.is_pinned, Some(true));
+        assert_eq!(hashed.extracted_requirement.as_deref(), Some("==1.2.3"));
+        assert_eq!(
+            hashed
+                .extra_data
+                .as_ref()
+                .and_then(|e| e.get("hash_options")),
+            Some(&serde_json::json!(["sha256:aaaa", "sha256:bbbb"]))
+        );
+        assert!(package_data.dependencies[1].extra_data.is_none());
+    }
+
+    #[test]
     fn test_environment_pip_entries_pin_only_one_exact_version() {
         let temp_dir = TempDir::new().unwrap();
         let env_path = temp_dir.path().join("environment.yml");
