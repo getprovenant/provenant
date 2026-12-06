@@ -678,7 +678,7 @@ fn test_spdx_simple_contract_matches_local_python_fixture_after_normalization() 
         )
         .expect("spdx output should be generated");
 
-    let actual = String::from_utf8(bytes).expect("spdx should be utf-8");
+    let actual = spdx_utf8(bytes, "spdx should be utf-8");
     let expected = fs::read_to_string("testdata/output-formats/spdx-simple-expected.tv")
         .expect("fixture should be readable");
 
@@ -714,7 +714,7 @@ fn test_spdx_rdf_contract_contains_python_semantic_markers() {
         )
         .expect("spdx rdf output should be generated");
 
-    let rendered = String::from_utf8(bytes).expect("spdx rdf should be utf-8");
+    let rendered = spdx_utf8(bytes, "spdx rdf should be utf-8");
     let fixture = fs::read_to_string("testdata/output-formats/spdx-simple-expected.rdf")
         .expect("spdx rdf fixture should be readable");
     let expected: Value = serde_json::from_str(&fixture).expect("spdx rdf fixture should be json");
@@ -903,7 +903,7 @@ fn test_spdx_licensed_tv_matches_local_golden_fixture() {
         )
         .expect("spdx output should be generated");
 
-    let actual = String::from_utf8(bytes).expect("spdx output should be utf-8");
+    let actual = spdx_utf8(bytes, "spdx output should be utf-8");
     let expected = fs::read_to_string("testdata/output-formats/spdx-licensed-expected.tv")
         .expect("golden fixture should be readable");
 
@@ -927,7 +927,7 @@ fn test_spdx_licensed_rdf_fills_known_license_fields() {
         )
         .expect("spdx rdf output should be generated");
 
-    let rendered = String::from_utf8(bytes).expect("spdx rdf should be utf-8");
+    let rendered = spdx_utf8(bytes, "spdx rdf should be utf-8");
 
     // widget-mit declares MIT: PackageLicenseDeclared and PackageLicenseConcluded
     // both resolve to the declared expression (the single most authoritative
@@ -967,7 +967,7 @@ fn test_spdx_rdf_semantics_match_fixture_map() {
         )
         .expect("spdx rdf output should be generated");
 
-    let rendered = String::from_utf8(bytes).expect("spdx rdf should be utf-8");
+    let rendered = spdx_utf8(bytes, "spdx rdf should be utf-8");
     let fixture = fs::read_to_string("testdata/output-formats/spdx-simple-expected.rdf")
         .expect("spdx rdf fixture should be readable");
     let expected: Value = serde_json::from_str(&fixture).expect("spdx rdf fixture should be json");
@@ -995,7 +995,7 @@ fn test_spdx_multi_package_tv_matches_local_golden_fixture() {
         )
         .expect("spdx output should be generated");
 
-    let actual = String::from_utf8(bytes).expect("spdx output should be utf-8");
+    let actual = spdx_utf8(bytes, "spdx output should be utf-8");
     let expected = fs::read_to_string("testdata/output-formats/spdx-multi-package-expected.tv")
         .expect("golden fixture should be readable");
 
@@ -1106,7 +1106,7 @@ fn test_spdx_multi_package_rdf_contains_one_package_element_per_plan() {
         )
         .expect("spdx rdf output should be generated");
 
-    let rendered = String::from_utf8(bytes).expect("spdx rdf should be utf-8");
+    let rendered = spdx_utf8(bytes, "spdx rdf should be utf-8");
 
     // One <spdx:Package> per plan: widget-a, widget-b, and the unassigned bucket.
     let package_open_count = rendered.matches("<spdx:Package rdf:about=\"").count();
@@ -1507,6 +1507,17 @@ fn normalize_html(html: &str) -> String {
         )
         .trim()
         .to_string()
+}
+
+/// Decodes a written SPDX document, dropping the per-scan UUID from the document
+/// namespace so the fixtures stay stable.
+fn spdx_utf8(bytes: Vec<u8>, message: &str) -> String {
+    let uuid_suffix = Regex::new(
+        r"(http://spdx\.org/spdxdocs/[^#\x22\s<]*?)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+    )
+    .expect("namespace uuid regex should compile");
+    let text = String::from_utf8(bytes).expect(message);
+    uuid_suffix.replace_all(&text, "$1").into_owned()
 }
 
 fn normalize_spdx_tv(text: &str) -> String {
@@ -2946,7 +2957,7 @@ fn test_spdx_tag_value_emits_promoted_dependency_packages_after_file_section() {
             },
         )
         .expect("spdx tag-value output should be generated");
-    let actual = String::from_utf8(bytes).expect("spdx output should be utf-8");
+    let actual = spdx_utf8(bytes, "spdx output should be utf-8");
 
     let file_info_at = actual
         .find("## File Information")

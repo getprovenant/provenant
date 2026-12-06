@@ -1084,7 +1084,32 @@ fn document_namespace_for(output: &Output, config: &OutputWriteConfig) -> String
     } else {
         primary_package_name(output, config)
     };
-    format!("http://spdx.org/spdxdocs/{base}")
+    format!(
+        "http://spdx.org/spdxdocs/{base}-{}",
+        spdx_document_uuid(output)
+    )
+}
+
+/// A UUID derived from the scan identity (start time, package purls, file paths and
+/// checksums), so each scan gets its own namespace while one output stays reproducible.
+fn spdx_document_uuid(output: &Output) -> uuid::Uuid {
+    let mut hasher = Sha1::new();
+    if let Some(header) = output.headers.first() {
+        hasher.update(header.start_timestamp.as_bytes());
+    }
+    for purl in output.packages.iter().filter_map(|p| p.purl.as_deref()) {
+        hasher.update(b"\0package\0");
+        hasher.update(purl.as_bytes());
+    }
+    for file in spdx_files(output) {
+        hasher.update(b"\0file\0");
+        hasher.update(file.path.as_bytes());
+        hasher.update(file.sha1.as_deref().unwrap_or(EMPTY_SHA1_HEX).as_bytes());
+    }
+    let digest = hasher.finalize();
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    uuid::Builder::from_sha1_bytes(bytes).into_uuid()
 }
 
 #[cfg(test)]
