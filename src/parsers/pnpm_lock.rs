@@ -254,6 +254,7 @@ fn group_snapshots_v9(lock_data: &Value) -> HashMap<&str, Vec<&Value>> {
 pub struct GraphFacts {
     pub is_dev: Option<bool>,
     pub is_optional: Option<bool>,
+    pub is_direct: Option<bool>,
     pub dependencies: Vec<Dependency>,
 }
 
@@ -268,6 +269,7 @@ fn graph_facts_v9(is_dev: Option<bool>, variants: &[&Value]) -> GraphFacts {
         is_dev,
         is_optional,
         dependencies: merge_snapshot_dependencies(variants),
+        ..GraphFacts::default()
     }
 }
 
@@ -386,6 +388,127 @@ fn strip_peer_suffix(key: &str) -> &str {
     &key[..end]
 }
 
+/// The cleaned `packages` keys that importers declare, or `None` when the lock lists no importers.
+fn collect_direct_keys(lock_data: &Value, lockfile_version: &str) -> Option<HashSet<String>> {
+    const SECTIONS: [&str; 3] = ["dependencies", "devDependencies", "optionalDependencies"];
+    let importers = lock_data.get("importers").and_then(Value::as_mapping);
+    let mut scopes: Vec<&Value> = importers
+        .into_iter()
+        .flat_map(|importers| {
+            let limit = capped_iteration_limit(importers.len(), "pnpm lockfile importers");
+            importers.iter().take(limit).map(|(_, importer)| importer)
+        })
+        .collect();
+    // Single-project v5 and v6 locks keep the importer fields at the document root.
+    scopes.push(lock_data);
+
+    let has_importers = importers.is_some_and(|importers| !importers.is_empty())
+        || SECTIONS
+            .iter()
+            .any(|section| lock_data.get(*section).is_some());
+    if !has_importers {
+        return None;
+    }
+
+    let packages = lock_data.get("packages").and_then(Value::as_mapping);
+    let snapshots = lock_data.get("snapshots").and_then(Value::as_mapping);
+    let mut keys = HashSet::new();
+    for scope in scopes {
+        for section in SECTIONS {
+            let Some(deps) = scope.get(section).and_then(Value::as_mapping) else {
+                continue;
+            };
+            let limit = capped_iteration_limit(deps.len(), "pnpm importer dependencies");
+            for (name, entry) in deps.iter().take(limit) {
+                let Some(name) = name.as_str() else {
+                    continue;
+                };
+                let Some(value) = entry
+                    .as_str()
+                    .or_else(|| entry.get("version").and_then(Value::as_str))
+                else {
+                    continue;
+                };
+                if let Some(key) =
+                    importer_target_key(name, value, lockfile_version, packages, snapshots)
+                {
+                    keys.insert(key);
+                }
+            }
+        }
+    }
+    Some(keys)
+}
+
+/// The cleaned `packages` key an importer dependency points at; workspace links have none.
+fn importer_target_key(
+    name: &str,
+    value: &str,
+    lockfile_version: &str,
+    packages: Option<&Mapping>,
+    snapshots: Option<&Mapping>,
+) -> Option<String> {
+    if value.starts_with("link:") {
+        return None;
+    }
+    if lockfile_version.starts_with('9') {
+        let key = snapshot_key_v9(snapshots, name, value);
+        return Some(package_key_v9(packages?, &key).to_string());
+    }
+    let is_key = value.contains('/') || value.starts_with("file:");
+    let key = match (is_key, lockfile_version.starts_with('6')) {
+        (true, _) => value.to_string(),
+        (false, true) => format!("/{name}@{value}"),
+        (false, false) => format!("/{name}/{value}"),
+    };
+    Some(clean_purl_fields(&key, lockfile_version))
+}
+
+/// The identity a pre-v9 `file:` package entry records, keyed by its cleaned `packages` key.
+fn collect_local_targets(
+    packages: &Mapping,
+    lockfile_version: &str,
+) -> HashMap<String, (Option<String>, String, Option<String>)> {
+    let limit = capped_iteration_limit(packages.len(), "pnpm lockfile local packages");
+    packages
+        .iter()
+        .take(limit)
+        .filter_map(|(key, data)| {
+            let key = clean_purl_fields(key.as_str()?, lockfile_version);
+            if !key.starts_with("file:") {
+                return None;
+            }
+            let identity = identify_entry(&key, data, lockfile_version)?;
+            Some((key, (identity.namespace, identity.name, identity.version)))
+        })
+        .collect()
+}
+
+/// Points a pre-v9 `file:` edge at the package its lock entry records instead of its local alias.
+fn resolve_local_edges(
+    dependency: &mut Dependency,
+    local_targets: &HashMap<String, (Option<String>, String, Option<String>)>,
+    lockfile_version: &str,
+) {
+    let Some(resolved) = dependency.resolved_package.as_mut() else {
+        return;
+    };
+    for edge in &mut resolved.dependencies {
+        let Some(requirement) = edge
+            .extracted_requirement
+            .as_deref()
+            .filter(|requirement| requirement.starts_with("file:"))
+        else {
+            continue;
+        };
+        let key = clean_purl_fields(requirement, lockfile_version);
+        if let Some((namespace, name, version)) = local_targets.get(&key) {
+            edge.purl = create_purl(namespace, name, version.as_deref());
+            edge.is_pinned = Some(version.is_some());
+        }
+    }
+}
+
 /// Whether `parse_purl_fields` knows how to decode keys for this lockfile
 /// version. v5, v6, and v9 are the supported shapes; anything else makes every
 /// package key unparseable.
@@ -413,6 +536,8 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
         (HashMap::new(), HashMap::new())
     };
 
+    let direct_keys = collect_direct_keys(lock_data, &lockfile_version);
+
     // Extract packages based on version
     if let Some(packages_map) = lock_data.get("packages").and_then(|v| v.as_mapping()) {
         // An unrecognised lockfile version makes every key unparseable. Warn
@@ -427,6 +552,12 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
             return result;
         }
 
+        let local_targets = if is_v9 {
+            HashMap::new()
+        } else {
+            collect_local_targets(packages_map, &lockfile_version)
+        };
+
         let limit = capped_iteration_limit(packages_map.len(), "pnpm lockfile packages");
         for (purl_fields, data) in packages_map.iter().take(limit) {
             let purl_fields_str = match purl_fields.as_str() {
@@ -437,7 +568,7 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
             // Clean purl_fields based on version
             let clean_purl_fields = clean_purl_fields(purl_fields_str, &lockfile_version);
 
-            let graph = if is_v9 {
+            let mut graph = if is_v9 {
                 graph_facts_v9(
                     dev_status_v9.get(purl_fields_str).copied(),
                     snapshots_v9.get(purl_fields_str).map_or(&[], Vec::as_slice),
@@ -445,11 +576,15 @@ fn parse_pnpm_lockfile(lock_data: &Value) -> PackageData {
             } else {
                 GraphFacts::default()
             };
+            graph.is_direct = direct_keys
+                .as_ref()
+                .map(|keys| keys.contains(&clean_purl_fields));
 
             // Extract package info and create dependency
-            if let Some(dependency) =
+            if let Some(mut dependency) =
                 extract_dependency(&clean_purl_fields, data, &lockfile_version, graph)
             {
+                resolve_local_edges(&mut dependency, &local_targets, &lockfile_version);
                 result.dependencies.push(dependency);
             }
         }
@@ -940,7 +1075,7 @@ pub fn extract_dependency(
         is_runtime,
         is_optional,
         is_pinned: Some(version.is_some()),
-        is_direct: Some(false),
+        is_direct: graph.is_direct,
         resolved_package: Some(Box::new(resolved_package)),
         extra_data: if extra_data.is_empty() {
             None

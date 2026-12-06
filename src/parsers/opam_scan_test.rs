@@ -168,6 +168,50 @@ depends: [
     }
 
     #[test]
+    fn test_opam_scan_names_repository_layout_package_after_its_directory() {
+        let (files, result) = scan_and_assemble(Path::new("testdata/opam/repository-layout"));
+
+        let package = result
+            .packages
+            .iter()
+            .find(|package| package.name.as_deref() == Some("foo"))
+            .expect("repository-layout package should be assembled");
+        assert_eq!(package.purl.as_deref(), Some("pkg:opam/foo@1.2.3"));
+        assert_eq!(
+            package.download_url.as_deref(),
+            Some("https://example.org/foo-1.2.3.tbz")
+        );
+        let parties: Vec<_> = package
+            .parties
+            .iter()
+            .map(|party| {
+                (
+                    party.role.as_deref(),
+                    party.name.as_deref(),
+                    party.email.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            parties,
+            [
+                (Some("author"), Some("Old Author <then at Inria>"), None),
+                (
+                    Some("maintainer"),
+                    Some("Jane Doe"),
+                    Some("jane@example.org")
+                ),
+            ]
+        );
+
+        let opam_file = files
+            .iter()
+            .find(|file| file.path.ends_with("/foo.1.2.3/opam"))
+            .expect("opam manifest should be scanned");
+        assert!(opam_file.for_packages.contains(&package.package_uid));
+    }
+
+    #[test]
     fn test_opam_multi_package_root_promotes_each_named_after_its_filename() {
         // A multi-package opam project ships several `<name>.opam` files that omit
         // the `name:` field; each must promote to its own `pkg:opam/<name>`

@@ -94,17 +94,8 @@ impl PackageParser for ComposerJsonParser {
             .and_then(|value| value.as_str())
             .map(|value| truncate_field(value.trim().to_string()));
 
-        let description = json_content
-            .get(FIELD_DESCRIPTION)
-            .and_then(|value| value.as_str())
-            .map(|value| truncate_field(value.trim().to_string()))
-            .filter(|value| !value.is_empty());
-
-        let homepage_url = json_content
-            .get(FIELD_HOMEPAGE)
-            .and_then(|value| value.as_str())
-            .map(|value| truncate_field(value.trim().to_string()))
-            .filter(|value| !value.is_empty());
+        let description = extract_text_field(&json_content, FIELD_DESCRIPTION);
+        let homepage_url = extract_text_field(&json_content, FIELD_HOMEPAGE);
 
         let keywords = extract_keywords(&json_content);
 
@@ -501,6 +492,9 @@ fn build_lock_dependency(
 
     let resolved_package = ResolvedPackage {
         primary_language: Some("PHP".to_string()),
+        description: extract_text_field(package, FIELD_DESCRIPTION),
+        homepage_url: extract_text_field(package, FIELD_HOMEPAGE),
+        parties: extract_parties(package, &None),
         keywords: extract_keywords(package),
         vcs_url: extract_source_vcs_url(package),
         declared_license_expression,
@@ -662,6 +656,14 @@ fn parse_hash_value(hash: &str) -> (Option<String>, Option<String>, Option<Strin
 
 fn is_hex_hash(value: &str) -> bool {
     value.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn extract_text_field(json_content: &Value, field: &str) -> Option<String> {
+    json_content
+        .get(field)
+        .and_then(|value| value.as_str())
+        .map(|value| truncate_field(value.trim().to_string()))
+        .filter(|value| !value.is_empty())
 }
 
 fn extract_license_statement(json_content: &Value) -> Option<String> {

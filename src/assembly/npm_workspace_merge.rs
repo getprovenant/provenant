@@ -835,24 +835,19 @@ fn resolve_workspace_requirement(
     // Extract operator from workspace: prefix
     let workspace_spec = requirement.strip_prefix("workspace:")?;
 
-    if workspace_spec == "*" || workspace_spec.is_empty() {
-        // workspace:* or workspace: → use exact version
-        Some(version.clone())
-    } else if let Some(op) = workspace_spec.chars().next() {
-        // workspace:^ → ^1.2.3
-        // workspace:~ → ~1.2.3
-        // workspace:>= → >=1.2.3
-        if op == '^' || op == '~' || op == '>' || op == '<' || op == '=' {
-            Some(format!("{}{}", workspace_spec, version))
-        } else if is_explicit_version(workspace_spec) {
-            // workspace:1.2.3 → use as-is
+    match workspace_spec {
+        // Bare `*` and empty pin to the member's exact version.
+        "" | "*" => Some(version.clone()),
+        // Bare `^` and `~` take the member's version as the range base.
+        "^" | "~" => Some(format!("{workspace_spec}{version}")),
+        // A spec that already carries a version or range is the requirement as written.
+        _ if is_explicit_version(workspace_spec)
+            || (workspace_spec.starts_with(['^', '~', '>', '<', '='])) =>
+        {
             Some(workspace_spec.to_string())
-        } else {
-            // Anything else locates a member by path, so it is not a version requirement.
-            None
         }
-    } else {
-        Some(version.clone())
+        // Anything else locates a member by path, so it is not a version requirement.
+        _ => None,
     }
 }
 
@@ -999,6 +994,18 @@ mod tests {
             resolve_workspace_requirement("workspace:", &purl, &versions),
             Some("1.2.3".to_string())
         );
+        for (spec, expected) in [
+            ("workspace:^1.0.0", "^1.0.0"),
+            ("workspace:~1.0.0", "~1.0.0"),
+            ("workspace:>=1.0.0 <2.0.0", ">=1.0.0 <2.0.0"),
+            ("workspace:1.2.3", "1.2.3"),
+        ] {
+            assert_eq!(
+                resolve_workspace_requirement(spec, &purl, &versions),
+                Some(expected.to_string()),
+                "{spec}"
+            );
+        }
 
         let scoped_purl = Some("pkg:npm/%40myorg%2Fcore@1.0.0".to_string());
         assert_eq!(

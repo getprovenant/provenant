@@ -362,31 +362,44 @@ mod tests {
     }
 
     #[test]
-    fn test_requirements_wildcard_exact_versions_are_pinned_in_purl() {
+    fn test_requirements_only_exact_releases_are_pinned() {
         let requirements_path = unique_temp_path("requirements.txt");
-        fs::write(&requirements_path, "jsonschema==4.*\nPyYAML==6.*\n")
-            .expect("Failed to write requirements file");
+        fs::write(
+            &requirements_path,
+            "jsonschema==4.*\nPyYAML==6.0.*\nexact==1.2.3\narbitrary===1.0\nlocal==1.0+cpu\nexcluding==1.0,!=1.0.1\ncompatible~=1.0\n",
+        )
+        .expect("Failed to write requirements file");
 
         let package_data = RequirementsTxtParser::extract_first_package(&requirements_path);
-
-        let jsonschema = package_data
+        let observed: Vec<(&str, bool)> = package_data
             .dependencies
             .iter()
-            .find(|dependency| dependency.purl.as_deref() == Some("pkg:pypi/jsonschema@4.%2A"))
-            .expect("jsonschema dependency should preserve wildcard pin in purl");
+            .map(|dependency| {
+                (
+                    dependency.purl.as_deref().expect("purl"),
+                    dependency.is_pinned.expect("is_pinned"),
+                )
+            })
+            .collect();
+
         assert_eq!(
-            jsonschema.extracted_requirement.as_deref(),
+            observed,
+            vec![
+                ("pkg:pypi/jsonschema", false),
+                ("pkg:pypi/pyyaml", false),
+                ("pkg:pypi/exact@1.2.3", true),
+                ("pkg:pypi/arbitrary@1.0", true),
+                ("pkg:pypi/local@1.0+cpu", true),
+                ("pkg:pypi/excluding", false),
+                ("pkg:pypi/compatible", false),
+            ]
+        );
+        assert_eq!(
+            package_data.dependencies[0]
+                .extracted_requirement
+                .as_deref(),
             Some("jsonschema==4.*")
         );
-        assert_eq!(jsonschema.is_pinned, Some(true));
-
-        let pyyaml = package_data
-            .dependencies
-            .iter()
-            .find(|dependency| dependency.purl.as_deref() == Some("pkg:pypi/pyyaml@6.%2A"))
-            .expect("pyyaml dependency should preserve wildcard pin in purl");
-        assert_eq!(pyyaml.extracted_requirement.as_deref(), Some("PyYAML==6.*"));
-        assert_eq!(pyyaml.is_pinned, Some(true));
 
         fs::remove_file(&requirements_path).expect("Failed to remove requirements file");
         fs::remove_dir_all(

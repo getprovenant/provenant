@@ -302,6 +302,133 @@ mod tests {
         assert!(!is_sbom_format(OutputFormat::Json));
     }
 
+    fn rdf_document_namespace(rdf: &str) -> &str {
+        let marker = "<spdx:SpdxDocument rdf:about=\"";
+        let start = rdf.find(marker).expect("rdf must contain the document") + marker.len();
+        let end = rdf[start..]
+            .find("#SPDXRef-DOCUMENT")
+            .expect("document id must follow the namespace");
+        &rdf[start..start + end]
+    }
+
+    fn render_spdx(format: OutputFormat, output: &Output) -> String {
+        let mut bytes = Vec::new();
+        writer_for_format(format)
+            .write(
+                output,
+                &mut bytes,
+                &OutputWriteConfig {
+                    format,
+                    custom_template: None,
+                    scanned_path: Some("scan".to_string()),
+                },
+            )
+            .expect("spdx write should succeed");
+        String::from_utf8(bytes).expect("spdx should be utf-8")
+    }
+
+    #[test]
+    fn test_spdx_document_namespace_is_unique_per_scan_and_stable_per_output() {
+        let mut first = sample_internal_output();
+        first.headers[0].start_timestamp = "2026-01-01T000000.000001".to_string();
+        let mut second = sample_internal_output();
+        second.headers[0].start_timestamp = "2026-01-01T000000.000002".to_string();
+        let (first, second) = (Output::from(&first), Output::from(&second));
+
+        let tv = render_spdx(OutputFormat::SpdxTv, &first);
+        let rdf = render_spdx(OutputFormat::SpdxRdf, &first);
+        let tv_namespace = tv
+            .lines()
+            .find_map(|line| line.strip_prefix("DocumentNamespace: "))
+            .expect("tag-value must carry a namespace");
+
+        assert_eq!(tv_namespace, rdf_document_namespace(&rdf));
+        assert_eq!(tv, render_spdx(OutputFormat::SpdxTv, &first));
+        assert_ne!(
+            rdf_document_namespace(&rdf),
+            rdf_document_namespace(&render_spdx(OutputFormat::SpdxRdf, &second))
+        );
+    }
+
+    #[test]
+    fn test_spdx_defines_every_license_ref_created_by_distributing_a_group_exception() {
+        let spdx_match = |expression: &str| Match {
+            license_expression: expression.to_string(),
+            license_expression_spdx: expression.to_string(),
+            from_file: Some("src/main.rs".to_string()),
+            start_line: LineNumber::ONE,
+            end_line: LineNumber::ONE,
+            matcher: MatcherKind::Aho,
+            score: MatchScore::MAX,
+            matched_length: Some(4),
+            match_coverage: Some(100.0),
+            rule_relevance: Some(100),
+            rule_identifier: "rule".to_string(),
+            rule_url: None,
+            matched_text: Some(format!("text of {expression}")),
+            referenced_filenames: None,
+            matched_text_diagnostics: None,
+        };
+        let expression = "(MIT OR Apache-2.0) WITH LicenseRef-acme-exception";
+        for matches in [
+            vec![],
+            ["MIT", "Apache-2.0", "LicenseRef-acme-exception"]
+                .map(spdx_match)
+                .to_vec(),
+        ] {
+            let mut internal = sample_internal_output();
+            internal.files[0].license_detections = vec![LicenseDetection {
+                license_expression: String::new(),
+                license_expression_spdx: expression.to_string(),
+                matches,
+                detection_log: vec![],
+                identifier: "group-with-ref".to_string(),
+            }];
+            let tv = render_spdx(OutputFormat::SpdxTv, &Output::from(&internal));
+
+            let pairs = [
+                "LicenseRef-provenant-MIT-WITH-LicenseRef-acme-exception",
+                "LicenseRef-provenant-Apache-2.0-WITH-LicenseRef-acme-exception",
+            ];
+            for id in pairs {
+                assert!(
+                    tv.contains(&format!("LicenseID: {id}")),
+                    "{id} undefined:\n{tv}"
+                );
+            }
+            let license_fields = tv
+                .lines()
+                .filter(|line| {
+                    ["LicenseConcluded:", "LicenseInfoInFile:", "PackageLicense"]
+                        .iter()
+                        .any(|field| line.starts_with(field))
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            for used in license_fields
+                .split(|ch: char| !(ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.' | '_')))
+                .filter(|token| token.starts_with("LicenseRef-"))
+            {
+                assert!(
+                    tv.contains(&format!("LicenseID: {used}")),
+                    "{used} is used but not defined:\n{tv}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_spdx_rdf_download_location_is_a_noassertion_literal() {
+        let rdf = render_spdx(
+            OutputFormat::SpdxRdf,
+            &Output::from(&sample_internal_output()),
+        );
+        assert!(rdf.contains(
+            "<spdx:downloadLocation rdf:datatype=\"http://www.w3.org/2001/XMLSchema#anyURI\">NOASSERTION</spdx:downloadLocation>"
+        ));
+        assert!(!rdf.contains("<spdx:downloadLocation rdf:resource"));
+    }
+
     #[test]
     fn test_yaml_writer_outputs_yaml() {
         let output = Output::from(&sample_internal_output());
@@ -955,12 +1082,14 @@ mod tests {
             )
             .expect("spdx rdf write should succeed");
         let rdf_rendered = String::from_utf8(rdf_bytes).expect("spdx rdf should be utf-8");
-        assert!(rdf_rendered.contains(
-            "<spdx:licenseInfoInFile rdf:resource=\"http://spdx.org/spdxdocs/scan#LicenseRef-scancode-unknown-license-reference\"/>"
-        ));
-        assert!(rdf_rendered.contains(
-            "<spdx:hasExtractedLicensingInfo><spdx:ExtractedLicensingInfo rdf:about=\"http://spdx.org/spdxdocs/scan#LicenseRef-scancode-unknown-license-reference\">"
-        ));
+        let namespace = rdf_document_namespace(&rdf_rendered);
+        assert!(namespace.starts_with("http://spdx.org/spdxdocs/scan-"));
+        assert!(rdf_rendered.contains(&format!(
+            "<spdx:licenseInfoInFile rdf:resource=\"{namespace}#LicenseRef-scancode-unknown-license-reference\"/>"
+        )));
+        assert!(rdf_rendered.contains(&format!(
+            "<spdx:hasExtractedLicensingInfo><spdx:ExtractedLicensingInfo rdf:about=\"{namespace}#LicenseRef-scancode-unknown-license-reference\">"
+        )));
         assert!(
             rdf_rendered.contains("<spdx:extractedText>Custom license text</spdx:extractedText>")
         );
@@ -1613,7 +1742,7 @@ mod tests {
             .expect("spdx tv write should succeed");
         let tv = String::from_utf8(tv_bytes).expect("spdx tv should be utf-8");
         assert!(tv.contains("PackageName: detected-package"));
-        assert!(tv.contains("DocumentNamespace: http://spdx.org/spdxdocs/detected-package"));
+        assert!(tv.contains("DocumentNamespace: http://spdx.org/spdxdocs/detected-package-"));
 
         let mut rdf_bytes = Vec::new();
         writer_for_format(OutputFormat::SpdxRdf)

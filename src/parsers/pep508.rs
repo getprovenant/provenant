@@ -166,6 +166,23 @@ fn parse_name_and_extras(input: &str) -> Option<(String, Vec<String>, &str)> {
     Some((name.to_string(), extras, rest))
 }
 
+/// The release named by a lone `==X` or `===X` clause. A wildcard (`==1.*`) or a
+/// multi-clause set selects a range, so neither counts as an exact pin.
+pub(crate) fn exact_pinned_version(specifiers: &str) -> Option<String> {
+    let trimmed = specifiers.trim();
+    let clause = trimmed
+        .strip_prefix('(')
+        .and_then(|inner| inner.strip_suffix(')'))
+        .unwrap_or(trimmed)
+        .trim();
+    let version = clause
+        .strip_prefix("===")
+        .or_else(|| clause.strip_prefix("=="))?
+        .trim();
+    (!version.is_empty() && !version.contains([',', '*']) && !version.contains(char::is_whitespace))
+        .then(|| version.to_string())
+}
+
 /// True for a PEP 440 specifier set: comma-separated clauses, each an operator
 /// followed by a version. PEP 508 also permits the whole set to be parenthesised
 /// (`foo (>=1.0)`), which `pyproject.toml` dependency strings do use.

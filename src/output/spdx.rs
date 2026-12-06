@@ -348,7 +348,7 @@ pub(crate) fn write_spdx_rdf_xml(
         xml.push_str(if files_analyzed { "true" } else { "false" });
         xml.push_str("</spdx:filesAnalyzed>\n");
         xml.push_str(
-            "    <spdx:downloadLocation rdf:resource=\"http://spdx.org/rdf/terms#noassertion\"/>\n",
+            "    <spdx:downloadLocation rdf:datatype=\"http://www.w3.org/2001/XMLSchema#anyURI\">NOASSERTION</spdx:downloadLocation>\n",
         );
         xml.push_str("    <spdx:licenseConcluded rdf:resource=\"");
         xml.push_str(&xml_escape(&spdx_rdf_license_resource(
@@ -590,18 +590,24 @@ fn spdx_file_license_info(file: &FileInfo, exceptions: &SpdxExceptions) -> Vec<S
                     .flat_map(|package_data| package_data.other_license_detections.iter()),
             ),
     ) {
+        let detection_expression = spdx_detection_expression(detection);
         if detection.matches.is_empty() {
             license_ids.extend(spdx_ids_from_expression(
-                &exceptions.render(&detection.license_expression_spdx),
+                &exceptions.render(&detection_expression),
             ));
             continue;
         }
 
         for detection_match in &detection.matches {
             license_ids.extend(
-                spdx_match_symbols(detection, detection_match, exceptions)
-                    .filter(|symbol| !symbol.follows_with)
-                    .map(|symbol| exceptions.output_id(&symbol).into_owned()),
+                spdx_match_symbols(
+                    detection,
+                    detection_match,
+                    &detection_expression,
+                    exceptions,
+                )
+                .filter(|symbol| !symbol.follows_with)
+                .map(|symbol| exceptions.output_id(&symbol).into_owned()),
             );
         }
     }
@@ -609,10 +615,22 @@ fn spdx_file_license_info(file: &FileInfo, exceptions: &SpdxExceptions) -> Vec<S
     license_ids.into_iter().collect()
 }
 
-/// A match's terms, resolved against the `WITH` attachments of its detection.
+/// A detection's expression as written to the document: `WITH` distributed over groups.
+fn spdx_detection_expression(detection: &OutputLicenseDetection) -> String {
+    spdx_distributed_expression(&detection.license_expression_spdx)
+        .unwrap_or_else(|| detection.license_expression_spdx.clone())
+}
+
+/// `None` when the expression has no SPDX 2.x form (a group used as the exception).
+fn spdx_distributed_expression(expression: &str) -> Option<String> {
+    crate::utils::spdx::distribute_with_over_groups(expression)
+}
+
+/// A match's terms, resolved against the `WITH` attachments of its detection expression.
 fn spdx_match_symbols<'a>(
     detection: &'a OutputLicenseDetection,
     detection_match: &'a Match,
+    detection_expression: &'a str,
     exceptions: &'a SpdxExceptions,
 ) -> impl Iterator<Item = SpdxSymbol<'a>> {
     let expression = if detection_match.license_expression_spdx.is_empty() {
@@ -620,9 +638,8 @@ fn spdx_match_symbols<'a>(
     } else {
         &detection_match.license_expression_spdx
     };
-    spdx_terms(expression).flat_map(move |symbol| {
-        exceptions.resolve_in_detection(symbol, &detection.license_expression_spdx)
-    })
+    spdx_terms(expression)
+        .flat_map(move |symbol| exceptions.resolve_in_detection(symbol, detection_expression))
 }
 
 fn spdx_package_license_info_from_files(
@@ -678,6 +695,7 @@ fn spdx_validated_expression(expression: &str) -> Option<String> {
     crate::utils::spdx::combine_license_expressions_preserving_structure_strict([
         expression.to_string()
     ])
+    .and_then(|expression| spdx_distributed_expression(&expression))
 }
 
 /// The best honest SPDX conclusion for a file: reuses the same three-tier
@@ -685,8 +703,14 @@ fn spdx_validated_expression(expression: &str) -> Option<String> {
 /// (own detections, then owning package-data detections, then the carried
 /// expression). `None` (rendered as NOASSERTION) when nothing was detected.
 fn spdx_file_license_concluded(file: &FileInfo, exceptions: &SpdxExceptions) -> Option<String> {
+    spdx_file_license_expression(file).map(|expression| exceptions.render(&expression))
+}
+
+/// The file's expression before `LicenseRef` rewriting, shared by the written value
+/// and the extracted-license definitions.
+fn spdx_file_license_expression(file: &FileInfo) -> Option<String> {
     file.detected_license_expression_spdx()
-        .map(|expression| exceptions.render(&expression))
+        .and_then(|expression| spdx_distributed_expression(&expression))
 }
 
 /// Renders an already-resolved SPDX expression for a tag-value field, or the
@@ -792,9 +816,15 @@ fn spdx_extracted_license_infos(
         })
     };
     for detection in detections() {
+        let detection_expression = spdx_detection_expression(detection);
         for detection_match in &detection.matches {
             declare(
-                &mut spdx_match_symbols(detection, detection_match, exceptions),
+                &mut spdx_match_symbols(
+                    detection,
+                    detection_match,
+                    &detection_expression,
+                    exceptions,
+                ),
                 Some(detection_match),
             );
         }
@@ -802,10 +832,10 @@ fn spdx_extracted_license_infos(
 
     // References that reach a license field without a match of their own.
     for detection in detections() {
-        declare(&mut spdx_terms(&detection.license_expression_spdx), None);
+        declare(&mut spdx_terms(&spdx_detection_expression(detection)), None);
     }
     for file in files {
-        if let Some(expression) = file.detected_license_expression_spdx() {
+        if let Some(expression) = spdx_file_license_expression(file) {
             declare(&mut spdx_terms(&expression), None);
         }
     }
@@ -1082,7 +1112,32 @@ fn document_namespace_for(output: &Output, config: &OutputWriteConfig) -> String
     } else {
         primary_package_name(output, config)
     };
-    format!("http://spdx.org/spdxdocs/{base}")
+    format!(
+        "http://spdx.org/spdxdocs/{base}-{}",
+        spdx_document_uuid(output)
+    )
+}
+
+/// A UUID derived from the scan identity (start time, package purls, file paths and
+/// checksums), so each scan gets its own namespace while one output stays reproducible.
+fn spdx_document_uuid(output: &Output) -> uuid::Uuid {
+    let mut hasher = Sha1::new();
+    if let Some(header) = output.headers.first() {
+        hasher.update(header.start_timestamp.as_bytes());
+    }
+    for purl in output.packages.iter().filter_map(|p| p.purl.as_deref()) {
+        hasher.update(b"\0package\0");
+        hasher.update(purl.as_bytes());
+    }
+    for file in spdx_files(output) {
+        hasher.update(b"\0file\0");
+        hasher.update(file.path.as_bytes());
+        hasher.update(file.sha1.as_deref().unwrap_or(EMPTY_SHA1_HEX).as_bytes());
+    }
+    let digest = hasher.finalize();
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    uuid::Builder::from_sha1_bytes(bytes).into_uuid()
 }
 
 #[cfg(test)]
@@ -1369,6 +1424,26 @@ mod tests {
     }
 
     #[test]
+    fn spdx_package_license_declared_applies_an_exception_to_each_license_of_a_group() {
+        let package = output_package_with(PackageData {
+            package_type: Some(PackageType::Cargo),
+            declared_license_expression_spdx: Some(
+                "(Apache-2.0 OR MIT) WITH LLVM-exception".to_string(),
+            ),
+            ..Default::default()
+        });
+        let expected = "Apache-2.0 WITH LLVM-exception OR MIT WITH LLVM-exception";
+        assert_eq!(
+            spdx_package_license_declared(Some(&package)).as_deref(),
+            Some(expected)
+        );
+        assert_eq!(
+            spdx_package_license_concluded(Some(&package)).as_deref(),
+            Some(expected)
+        );
+    }
+
+    #[test]
     fn spdx_package_license_helpers_reject_invalid_expressions() {
         let malformed = output_package_with(PackageData {
             package_type: Some(PackageType::Npm),
@@ -1596,7 +1671,12 @@ mod tests {
             .matches
             .iter()
             .flat_map(|detection_match| {
-                spdx_match_symbols(&detection, detection_match, &exceptions)
+                spdx_match_symbols(
+                    &detection,
+                    detection_match,
+                    &detection.license_expression_spdx,
+                    &exceptions,
+                )
             })
             .filter(|symbol| !symbol.follows_with)
             .map(|symbol| exceptions.output_id(&symbol).into_owned())

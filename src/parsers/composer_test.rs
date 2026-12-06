@@ -107,6 +107,60 @@ mod tests {
     }
 
     #[test]
+    fn test_lock_package_keeps_description_homepage_and_authors() {
+        let content = r#"{"packages":[{"name":"acme/lib","version":"1.0.0","description":" A logging library ","homepage":"https://acme.example/lib","authors":[{"name":"Jane Doe","email":"jane@acme.example","homepage":"https://jane.example","role":"Developer"},{"name":"Solo"},{}]}]}"#;
+        let (_temp_dir, path) = create_temp_file("composer.lock", content);
+        let packages = ComposerLockParser::extract_packages(&path);
+
+        let parties = |parties: &[crate::models::Party]| {
+            parties
+                .iter()
+                .map(|party| {
+                    (
+                        party.role.clone(),
+                        party.name.clone(),
+                        party.email.clone(),
+                        party.url.clone(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let expected = vec![
+            (
+                Some("Developer".to_string()),
+                Some("Jane Doe".to_string()),
+                Some("jane@acme.example".to_string()),
+                Some("https://jane.example".to_string()),
+            ),
+            (
+                Some("author".to_string()),
+                Some("Solo".to_string()),
+                None,
+                None,
+            ),
+        ];
+
+        let resolved = packages[0].dependencies[0]
+            .resolved_package
+            .as_deref()
+            .expect("lock dependency should carry a resolved package");
+        assert_eq!(resolved.description.as_deref(), Some("A logging library"));
+        assert_eq!(
+            resolved.homepage_url.as_deref(),
+            Some("https://acme.example/lib")
+        );
+        assert_eq!(parties(&resolved.parties), expected);
+
+        let pkg = &packages[1];
+        assert_eq!(pkg.description.as_deref(), Some("A logging library"));
+        assert_eq!(
+            pkg.homepage_url.as_deref(),
+            Some("https://acme.example/lib")
+        );
+        assert_eq!(parties(&pkg.parties), expected);
+    }
+
+    #[test]
     fn test_composer_json_is_match() {
         let valid_path = PathBuf::from("/some/path/composer.json");
         let alternate_prefix = PathBuf::from("/some/path/symfony.composer.json");

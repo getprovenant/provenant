@@ -645,13 +645,15 @@ fn default_package_data() -> PackageData {
     }
 }
 
-fn parse_alias_adapter(version_str: &str) -> Option<(&str, &str)> {
-    if version_str.contains(':') && version_str.contains('@') {
-        let (aliased_package_part, constraint) = version_str.rsplit_once('@')?;
-        let (_, actual_package_name) = aliased_package_part.rsplit_once(':')?;
-        return Some((actual_package_name, constraint));
-    }
-    None
+/// The real package name behind an `npm:name[@range]` alias specifier.
+fn parse_alias_adapter(version_str: &str) -> Option<&str> {
+    let target = version_str.strip_prefix("npm:")?;
+    // A scoped name starts with `@`, so the range separator is the first later `@`.
+    let name = match target.char_indices().skip(1).find(|&(_, c)| c == '@') {
+        Some((index, _)) => &target[..index],
+        None => target,
+    };
+    (!name.is_empty()).then_some(name)
 }
 
 fn extract_non_empty_string(json: &Value, field: &str) -> Option<String> {
@@ -767,13 +769,7 @@ fn extract_dependency_group(
                         });
                     }
 
-                    let actual_package_name = if let Some((actual_package_name, _constraint)) =
-                        parse_alias_adapter(version_str)
-                    {
-                        actual_package_name
-                    } else {
-                        name.as_str()
-                    };
+                    let actual_package_name = parse_alias_adapter(version_str).unwrap_or(name);
 
                     let package_url = npm_purl(actual_package_name, None)?;
 
@@ -949,12 +945,7 @@ fn override_pin_dependency(
 
     // Unwrap `npm:name@range` aliases to the real package name, matching the
     // behavior of the standard dependency scopes.
-    let package_name =
-        if let Some((actual_package_name, _constraint)) = parse_alias_adapter(requirement) {
-            actual_package_name
-        } else {
-            package_selector
-        };
+    let package_name = parse_alias_adapter(requirement).unwrap_or(package_selector);
 
     let purl = npm_purl(package_name, None)?;
 

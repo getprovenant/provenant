@@ -370,7 +370,8 @@ pub fn extract_lowercase_username_paren_email_copyrights(
                 let year = cap.get(1).map(|m| m.as_str()).unwrap_or("").trim();
                 let user = cap.get(2).map(|m| m.as_str()).unwrap_or("").trim();
                 let email = cap.get(3).map(|m| m.as_str()).unwrap_or("").trim();
-                if user.is_empty() || email.is_empty() {
+                // A digits-only "user" is a year the regex backtracked into.
+                if !user.chars().any(|c| c.is_ascii_alphabetic()) || email.is_empty() {
                     continue;
                 }
 

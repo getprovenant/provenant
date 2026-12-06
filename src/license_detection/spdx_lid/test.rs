@@ -850,6 +850,19 @@ mod tests {
     }
 
     #[test]
+    fn test_spdx_expression_keeps_with_scope_over_a_group() {
+        let engine = crate::license_detection::LicenseDetectionEngine::from_embedded()
+            .expect("required test dependency available");
+
+        let expr = find_matching_rule_for_expression(
+            engine.index(),
+            "(mit OR apache-2.0) WITH llvm-exception",
+        )
+        .expect("recovery should resolve");
+        assert_eq!(expr, "(mit OR apache-2.0) WITH llvm-exception");
+    }
+
+    #[test]
     fn test_recovery_classifies_exceptions_from_license_metadata() {
         let engine = crate::license_detection::LicenseDetectionEngine::from_embedded()
             .expect("required test dependency available");

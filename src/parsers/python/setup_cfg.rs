@@ -246,17 +246,14 @@ fn build_setup_cfg_dependency(req: &str, scope: &str, is_optional: bool) -> Opti
         .map(|(requirement, _marker)| requirement.trim())
         .unwrap_or(trimmed);
     let normalized_requirement = normalize_rfc822_requirement(requirement_part);
-    let is_pinned = normalized_requirement
+    let pinned_version = normalized_requirement
         .as_deref()
-        .is_some_and(|requirement| requirement.starts_with("==") || requirement.starts_with("==="));
-    let purl = if is_pinned {
-        normalized_requirement
-            .as_deref()
-            .map(|requirement| requirement.trim_start_matches('='))
-            .and_then(|version| build_python_dependency_purl(&name, Some(version)))
-            .or_else(|| build_python_dependency_purl(&name, None))
-    } else {
-        build_python_dependency_purl(&name, None)
+        .and_then(crate::parsers::pep508::exact_pinned_version);
+    let is_pinned = pinned_version.is_some();
+    let purl = match pinned_version.as_deref() {
+        Some(version) => build_python_dependency_purl(&name, Some(version))
+            .or_else(|| build_python_dependency_purl(&name, None)),
+        None => build_python_dependency_purl(&name, None),
     };
 
     Some(Dependency {

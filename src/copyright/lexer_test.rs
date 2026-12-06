@@ -187,6 +187,28 @@ fn test_retag_three_letter_mixed_caps_brand_leading_company_name() {
 }
 
 #[test]
+fn test_retag_three_letter_mixed_caps_brand_before_collective_noun() {
+    let tag_of = |line: &str, value: &str| {
+        get_tokens(&[(1, line.to_string())])
+            .into_iter()
+            .find(|t| t.value == value)
+            .unwrap_or_else(|| panic!("{value} token should exist"))
+            .tag
+    };
+
+    assert_eq!(
+        tag_of("Copyright 2019 The AbC Authors.", "AbC"),
+        PosTag::Nnp
+    );
+    assert_eq!(
+        tag_of("Copyright 2019 AbC Contributors", "AbC"),
+        PosTag::Nnp
+    );
+    assert_eq!(tag_of("Copyright 2019 ZoY data", "ZoY"), PosTag::Junk);
+    assert_eq!(tag_of("The AbC Authors", "AbC"), PosTag::Junk);
+}
+
+#[test]
 fn test_does_not_retag_camelcase_junk_outside_copyright_context() {
     let lines = vec![(1, "Use OpenSharedMap Inc. APIs".to_string())];
     let tokens = get_tokens(&lines);

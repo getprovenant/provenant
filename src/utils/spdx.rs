@@ -42,6 +42,70 @@ pub(crate) fn combine_license_expressions_preserving_structure_strict(
     )
 }
 
+/// Rewrites `(A OR B) WITH x` as `A WITH x OR B WITH x`: SPDX 2.x only allows
+/// `WITH` on a single license. Unparseable input and expressions without `WITH`
+/// pass through unchanged; `None` when an exception is itself a group.
+pub(crate) fn distribute_with_over_groups(expression: &str) -> Option<String> {
+    if !is_joined_with(expression) {
+        return Some(expression.to_string());
+    }
+    let Ok(parsed) = parse_expression(expression) else {
+        return Some(expression.to_string());
+    };
+    let mut case_map = HashMap::new();
+    collect_term_case(expression, &mut case_map);
+    let distributed = distribute_with(&parsed)?;
+    Some(render_expression_with_case_map(&distributed, &case_map))
+}
+
+fn is_joined_with(expression: &str) -> bool {
+    expression.to_ascii_uppercase().contains(" WITH ")
+}
+
+fn distribute_with(expression: &LicenseExpression) -> Option<LicenseExpression> {
+    Some(match expression {
+        LicenseExpression::And { left, right } => LicenseExpression::And {
+            left: Box::new(distribute_with(left)?),
+            right: Box::new(distribute_with(right)?),
+        },
+        LicenseExpression::Or { left, right } => LicenseExpression::Or {
+            left: Box::new(distribute_with(left)?),
+            right: Box::new(distribute_with(right)?),
+        },
+        LicenseExpression::With { left, right } => {
+            if matches!(
+                **right,
+                LicenseExpression::And { .. } | LicenseExpression::Or { .. }
+            ) {
+                return None;
+            }
+            attach_exception(distribute_with(left)?, right)?
+        }
+        leaf => leaf.clone(),
+    })
+}
+
+fn attach_exception(
+    license: LicenseExpression,
+    exception: &LicenseExpression,
+) -> Option<LicenseExpression> {
+    Some(match license {
+        LicenseExpression::And { left, right } => LicenseExpression::And {
+            left: Box::new(attach_exception(*left, exception)?),
+            right: Box::new(attach_exception(*right, exception)?),
+        },
+        LicenseExpression::Or { left, right } => LicenseExpression::Or {
+            left: Box::new(attach_exception(*left, exception)?),
+            right: Box::new(attach_exception(*right, exception)?),
+        },
+        LicenseExpression::With { .. } => return None,
+        leaf => LicenseExpression::With {
+            left: Box::new(leaf),
+            right: Box::new(exception.clone()),
+        },
+    })
+}
+
 pub fn select_primary_license_expression(
     expressions: impl IntoIterator<Item = String>,
 ) -> Option<String> {
@@ -245,9 +309,21 @@ fn render_expression_with_case_map(
         }
         LicenseExpression::With { left, right } => format!(
             "{} WITH {}",
-            render_expression_with_case_map(left, case_map),
-            render_expression_with_case_map(right, case_map)
+            render_with_operand(left, case_map),
+            render_with_operand(right, case_map)
         ),
+    }
+}
+
+/// `WITH` binds tighter than `AND`/`OR`, so a boolean operand needs parentheses.
+fn render_with_operand(
+    expression: &LicenseExpression,
+    case_map: &HashMap<String, String>,
+) -> String {
+    let rendered = render_expression_with_case_map(expression, case_map);
+    match expression {
+        LicenseExpression::And { .. } | LicenseExpression::Or { .. } => format!("({rendered})"),
+        _ => rendered,
     }
 }
 
@@ -423,6 +499,66 @@ mod tests {
         ]);
 
         assert_eq!(result.as_deref(), Some("ICU AND MIT AND Unicode-TOU"));
+    }
+
+    #[test]
+    fn combine_license_expressions_keeps_parentheses_around_a_with_operand() {
+        for expression in [
+            "(Apache-2.0 OR MIT) WITH LLVM-exception",
+            "(Apache-2.0 AND MIT) WITH LLVM-exception",
+        ] {
+            assert_eq!(
+                combine_license_expressions_preserving_structure_strict([expression.to_string()])
+                    .as_deref(),
+                Some(expression)
+            );
+        }
+        assert_eq!(
+            combine_license_expressions(vec![
+                "(Apache-2.0 OR MIT) WITH LLVM-exception".to_string(),
+                "BSD-3-Clause".to_string(),
+            ])
+            .as_deref(),
+            Some("(Apache-2.0 OR MIT) WITH LLVM-exception AND BSD-3-Clause")
+        );
+    }
+
+    #[test]
+    fn distribute_with_over_groups_yields_single_license_with_terms() {
+        for (input, expected) in [
+            (
+                "(Apache-2.0 OR MIT) WITH LLVM-exception",
+                "Apache-2.0 WITH LLVM-exception OR MIT WITH LLVM-exception",
+            ),
+            (
+                "(GPL-2.0-only AND (MIT OR BSD-3-Clause)) WITH Classpath-exception-2.0",
+                "GPL-2.0-only WITH Classpath-exception-2.0 AND (MIT WITH Classpath-exception-2.0 OR BSD-3-Clause WITH Classpath-exception-2.0)",
+            ),
+            (
+                "(MIT OR Apache-2.0) WITH LLVM-exception AND BSD-3-Clause",
+                "(MIT WITH LLVM-exception OR Apache-2.0 WITH LLVM-exception) AND BSD-3-Clause",
+            ),
+            (
+                "GPL-2.0-only WITH Classpath-exception-2.0",
+                "GPL-2.0-only WITH Classpath-exception-2.0",
+            ),
+            ("MIT OR Apache-2.0", "MIT OR Apache-2.0"),
+        ] {
+            assert_eq!(
+                distribute_with_over_groups(input).as_deref(),
+                Some(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn distribute_with_over_groups_rejects_group_exceptions() {
+        assert_eq!(
+            distribute_with_over_groups(
+                "GPL-2.0-only WITH (Classpath-exception-2.0 OR GCC-exception-3.1)"
+            ),
+            None
+        );
     }
 
     #[test]

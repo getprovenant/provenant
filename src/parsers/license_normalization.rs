@@ -20,6 +20,7 @@ use crate::license_detection::expression::{
 };
 use crate::license_detection::index::LicenseIndex;
 use crate::license_detection::license_cache::LicenseCacheConfig;
+use crate::license_detection::spdx_lid::get_deprecated_substitution;
 use crate::models::{LicenseDetection, LineNumber, Match, MatchScore, PackageData};
 use crate::utils::spdx::{
     ExpressionRelation, combine_license_expressions, combine_license_expressions_with_relation,
@@ -695,7 +696,12 @@ fn populate_declared_license_fields(package_data: &mut PackageData) {
         let rewritten = rewrite_version_range_or_later_idiom(statement);
         let effective_statement = rewritten.as_deref().unwrap_or(statement);
 
-        let normalized = normalize_spdx_declared_license(Some(effective_statement));
+        let mut normalized = normalize_spdx_declared_license(Some(effective_statement));
+        if normalized.0.is_none()
+            && let Some(named) = strip_see_pointer_parenthetical(effective_statement)
+        {
+            normalized = normalize_spdx_declared_license(Some(named));
+        }
         if normalized.0.is_some() {
             normalized
         } else if rewritten.is_some() || looks_like_multi_license_composite(statement) {
@@ -775,6 +781,20 @@ fn derive_holder_from_copyright(copyright: &str) -> String {
     }
 
     copyright.to_string()
+}
+
+/// The license name in front of a trailing `(see <file or url>)` pointer, as in
+/// `MIT (see LICENSE.txt)`: the parenthetical locates the text, it names no license.
+fn strip_see_pointer_parenthetical(statement: &str) -> Option<&str> {
+    let trimmed = statement.trim();
+    let inner_and_head = trimmed.strip_suffix(')')?.rsplit_once('(')?;
+    let (head, inner) = inner_and_head;
+    let is_pointer = inner
+        .trim_start()
+        .get(..4)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("see "));
+    let head = head.trim();
+    (is_pointer && !head.is_empty()).then_some(head)
 }
 
 /// Returns true when a statement looks like it carries several licenses. Such
@@ -1196,6 +1216,10 @@ fn normalize_license_key(key: &str, index: &LicenseIndex) -> Option<NormalizedDe
         return None;
     }
 
+    if let Some(replacement) = get_deprecated_substitution(normalized_key) {
+        return normalize_deprecated_spdx_replacement(replacement, index);
+    }
+
     if let Some(rid) = index
         .rid_by_spdx_key
         .get(&normalized_key.to_ascii_lowercase())
@@ -1241,6 +1265,21 @@ fn normalize_license_key(key: &str, index: &LicenseIndex) -> Option<NormalizedDe
     ))
 }
 
+/// Normalizes the replacement expression SPDX prescribes for a deprecated license-with-exception id.
+fn normalize_deprecated_spdx_replacement(
+    replacement: &str,
+    index: &LicenseIndex,
+) -> Option<NormalizedDeclaredLicense> {
+    let expression = parse_expression(replacement).ok()?;
+    let (declared_ast, declared_spdx_ast) =
+        normalize_expression_ast(&expression, index, &mut RecursionGuard::depth_only())?;
+
+    Some(NormalizedDeclaredLicense::new(
+        render_canonical_expression(&simplify_expression(&declared_ast)),
+        render_canonical_spdx_expression(&simplify_expression(&declared_spdx_ast)),
+    ))
+}
+
 #[derive(Clone, Copy)]
 enum BooleanOperator {
     And,
@@ -1253,13 +1292,26 @@ fn render_canonical_expression(expression: &LicenseExpression) -> String {
         LicenseExpression::LicenseRef(key) => key.clone(),
         LicenseExpression::With { left, right } => format!(
             "{} WITH {}",
-            render_canonical_expression(left),
-            render_canonical_expression(right)
+            render_with_operand(left, render_canonical_expression),
+            render_with_operand(right, render_canonical_expression)
         ),
         LicenseExpression::And { .. } => {
             render_flat_boolean_chain(expression, BooleanOperator::And)
         }
         LicenseExpression::Or { .. } => render_flat_boolean_chain(expression, BooleanOperator::Or),
+    }
+}
+
+/// `WITH` binds tighter than `AND`/`OR`, so a boolean operand needs parentheses.
+fn render_with_operand(
+    expression: &LicenseExpression,
+    render: fn(&LicenseExpression) -> String,
+) -> String {
+    match expression {
+        LicenseExpression::And { .. } | LicenseExpression::Or { .. } => {
+            format!("({})", render(expression))
+        }
+        _ => render(expression),
     }
 }
 
@@ -1269,8 +1321,8 @@ fn render_canonical_spdx_expression(expression: &LicenseExpression) -> String {
         LicenseExpression::LicenseRef(key) => render_spdx_license_ref(key),
         LicenseExpression::With { left, right } => format!(
             "{} WITH {}",
-            render_canonical_spdx_expression(left),
-            render_canonical_spdx_expression(right)
+            render_with_operand(left, render_canonical_spdx_expression),
+            render_with_operand(right, render_canonical_spdx_expression)
         ),
         LicenseExpression::And { .. } => {
             render_flat_boolean_chain_spdx(expression, BooleanOperator::And)
@@ -1400,6 +1452,78 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_normalize_spdx_declared_license_deprecated_license_with_exception_ids() {
+        for (statement, declared_expected, spdx_expected) in [
+            (
+                "GPL-2.0-with-classpath-exception",
+                "gpl-2.0 WITH classpath-exception-2.0",
+                "GPL-2.0-only WITH Classpath-exception-2.0",
+            ),
+            (
+                "GPL-2.0-with-autoconf-exception",
+                "gpl-2.0 WITH autoconf-exception-2.0",
+                "GPL-2.0-only WITH Autoconf-exception-2.0",
+            ),
+            (
+                "GPL-2.0-with-bison-exception",
+                "gpl-2.0 WITH bison-exception-2.2",
+                "GPL-2.0-only WITH Bison-exception-2.2",
+            ),
+            (
+                "GPL-2.0-with-font-exception",
+                "gpl-2.0 WITH font-exception-gpl",
+                "GPL-2.0-only WITH Font-exception-2.0",
+            ),
+            (
+                "GPL-2.0-with-GCC-exception",
+                "gpl-2.0 WITH gcc-linking-exception-2.0",
+                "GPL-2.0-only WITH GCC-exception-2.0",
+            ),
+            (
+                "GPL-3.0-with-autoconf-exception",
+                "gpl-3.0 WITH autoconf-exception-3.0",
+                "GPL-3.0-only WITH Autoconf-exception-3.0",
+            ),
+            (
+                "GPL-3.0-with-GCC-exception",
+                "gpl-3.0 WITH gcc-exception-3.1",
+                "GPL-3.0-only WITH GCC-exception-3.1",
+            ),
+            (
+                "eCos-2.0",
+                "gpl-2.0-plus WITH ecos-exception-2.0",
+                "GPL-2.0-or-later WITH eCos-exception-2.0",
+            ),
+            (
+                "wxWindows",
+                "lgpl-2.0-plus WITH wxwindows-exception-3.1",
+                "LGPL-2.0-or-later WITH WxWindows-exception-3.1",
+            ),
+        ] {
+            let (declared, declared_spdx, detections) =
+                normalize_spdx_declared_license(Some(statement));
+            assert_eq!(declared.as_deref(), Some(declared_expected), "{statement}");
+            assert_eq!(declared_spdx.as_deref(), Some(spdx_expected), "{statement}");
+            assert_eq!(detections.len(), 1, "{statement}");
+        }
+    }
+
+    #[test]
+    fn test_normalize_spdx_declared_license_deprecated_id_inside_expression() {
+        let (declared, declared_spdx, _) =
+            normalize_spdx_declared_license(Some("GPL-2.0-with-classpath-exception OR MIT"));
+
+        assert_eq!(
+            declared.as_deref(),
+            Some("gpl-2.0 WITH classpath-exception-2.0 OR mit")
+        );
+        assert_eq!(
+            declared_spdx.as_deref(),
+            Some("GPL-2.0-only WITH Classpath-exception-2.0 OR MIT")
+        );
+    }
+
+    #[test]
     fn test_normalize_spdx_declared_license_identifier() {
         let (declared, declared_spdx, detections) = normalize_spdx_declared_license(Some("MIT"));
 
@@ -1409,6 +1533,21 @@ mod tests {
         assert_eq!(
             detections[0].matches[0].matcher,
             crate::license_detection::MatcherKind::Declared
+        );
+    }
+
+    #[test]
+    fn test_normalize_spdx_declared_license_keeps_with_scope_over_a_group() {
+        let (declared, declared_spdx, _) =
+            normalize_spdx_declared_license(Some("(MIT OR Apache-2.0) WITH LLVM-exception"));
+
+        assert_eq!(
+            declared.as_deref(),
+            Some("(apache-2.0 OR mit) WITH llvm-exception")
+        );
+        assert_eq!(
+            declared_spdx.as_deref(),
+            Some("(Apache-2.0 OR MIT) WITH LLVM-exception")
         );
     }
 
@@ -2164,6 +2303,25 @@ mod tests {
         let (declared, declared_spdx) = declared_for("http://www.apache.org/licenses/LICENSE-2.0");
         assert_eq!(declared.as_deref(), Some("apache-2.0"));
         assert_eq!(declared_spdx.as_deref(), Some("Apache-2.0"));
+    }
+
+    #[test]
+    fn test_see_pointer_parenthetical_keeps_the_named_license() {
+        for statement in [
+            "MIT (see LICENSE.txt)",
+            "MIT (See LICENSE)",
+            "MIT (see https://example.com/license)",
+        ] {
+            let (declared, declared_spdx) = declared_for(statement);
+            assert_eq!(declared.as_deref(), Some("mit"), "{statement:?}");
+            assert_eq!(declared_spdx.as_deref(), Some("MIT"), "{statement:?}");
+        }
+        assert_eq!(
+            strip_see_pointer_parenthetical("MIT (see LICENSE.txt)"),
+            Some("MIT")
+        );
+        assert_eq!(strip_see_pointer_parenthetical("(see LICENSE)"), None);
+        assert_eq!(strip_see_pointer_parenthetical("MIT (>= 2)"), None);
     }
 
     #[test]

@@ -202,18 +202,14 @@ pub(super) fn build_python_dependency(
     );
     let purl = build_python_dependency_purl(&name, None);
 
-    let is_pinned = requirement
+    let pinned_version = requirement
         .as_deref()
-        .is_some_and(|req| req.starts_with("==") || req.starts_with("==="));
-    let purl = if is_pinned {
-        requirement
-            .as_deref()
-            .map(|req| req.trim_start_matches('='))
-            .and_then(|version| build_python_dependency_purl(&name, Some(version)))
-            .or(purl)
-    } else {
-        purl
-    };
+        .and_then(crate::parsers::pep508::exact_pinned_version);
+    let is_pinned = pinned_version.is_some();
+    let purl = pinned_version
+        .as_deref()
+        .and_then(|version| build_python_dependency_purl(&name, Some(version)))
+        .or(purl);
 
     let mut extra_data = HashMap::new();
     extra_data.extend(parsed.extra_data);

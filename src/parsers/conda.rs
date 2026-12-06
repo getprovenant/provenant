@@ -987,34 +987,19 @@ fn extract_pip_dependencies(pip_deps: &[Value]) -> Vec<Dependency> {
         .iter()
         .take(limit)
         .filter_map(|pip_dep| {
-            if let Some(pip_req_str) = pip_dep.as_str()
-                && let Some(parsed_req) =
-                    crate::parsers::pep508::parse_pep508_requirement(pip_req_str)
-            {
-                create_pip_dependency(parsed_req, "dependencies", pip_req_str)
-            } else {
-                None
-            }
+            let (pip_req_str, hashes) =
+                crate::parsers::requirements_txt::split_hash_options(pip_dep.as_str()?);
+            let parsed_req = crate::parsers::pep508::parse_pep508_requirement(&pip_req_str)?;
+            create_pip_dependency(parsed_req, "dependencies", &pip_req_str, hashes)
         })
         .collect()
-}
-
-/// The version of a lone `==X` or `===X` clause; wildcards and clause lists select a range.
-fn pip_exact_version(specifiers: &str) -> Option<&str> {
-    let clause = specifiers
-        .strip_prefix('(')
-        .and_then(|inner| inner.strip_suffix(')'))
-        .unwrap_or(specifiers);
-    let version = clause
-        .strip_prefix("===")
-        .or_else(|| clause.strip_prefix("=="))?;
-    (!version.is_empty() && !version.contains([',', '*'])).then_some(version)
 }
 
 fn create_pip_dependency(
     parsed_req: crate::parsers::pep508::Pep508Requirement,
     scope: &str,
     raw_requirement: &str,
+    hashes: Vec<String>,
 ) -> Option<Dependency> {
     let name = truncate_field(parsed_req.name);
 
@@ -1025,8 +1010,11 @@ fn create_pip_dependency(
     let raw = raw_requirement.trim();
     let extracted_requirement = raw.strip_prefix(&name).unwrap_or(raw).trim().to_string();
 
-    let version = parsed_req.specifiers.as_deref().and_then(pip_exact_version);
-    let purl = build_purl("pypi", None, &name, version, None);
+    let version = parsed_req
+        .specifiers
+        .as_deref()
+        .and_then(crate::parsers::pep508::exact_pinned_version);
+    let purl = build_purl("pypi", None, &name, version.as_deref(), None);
 
     Some(Dependency {
         purl,
@@ -1037,6 +1025,11 @@ fn create_pip_dependency(
         is_pinned: Some(version.is_some()),
         is_direct: Some(true),
         resolved_package: None,
-        extra_data: None,
+        extra_data: (!hashes.is_empty()).then(|| {
+            HashMap::from([(
+                "hash_options".to_string(),
+                serde_json::json!(hashes.into_iter().map(truncate_field).collect::<Vec<_>>()),
+            )])
+        }),
     })
 }

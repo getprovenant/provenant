@@ -253,7 +253,8 @@ const DEPRECATED_SPDX_EXPRESSION_SUBS: &[(&str, &str)] = &[
     ),
 ];
 
-fn get_deprecated_substitution(spdx_key: &str) -> Option<&'static str> {
+/// Replacement expression for a deprecated SPDX id that bundled a license with an exception.
+pub(crate) fn get_deprecated_substitution(spdx_key: &str) -> Option<&'static str> {
     let normalized = normalize_spdx_key(spdx_key);
     for (deprecated, replacement) in DEPRECATED_SPDX_EXPRESSION_SUBS {
         if *deprecated == normalized {
@@ -648,8 +649,8 @@ fn render_expression_preserving_malformed_grouping(expr: &LicenseExpression) -> 
         }
         LicenseExpression::With { left, right } => format!(
             "{} WITH {}",
-            render_expression_preserving_malformed_grouping(left),
-            render_expression_preserving_malformed_grouping(right)
+            render_preserved_operand(left),
+            render_preserved_operand(right)
         ),
     }
 }
@@ -677,12 +678,22 @@ fn render_canonical_boolean_expression(expr: &LicenseExpression) -> String {
         LicenseExpression::License(key) => key.clone(),
         LicenseExpression::LicenseRef(key) => key.clone(),
         LicenseExpression::With { left, right } => {
-            let left_str = render_canonical_boolean_expression(left);
-            let right_str = render_canonical_boolean_expression(right);
+            let left_str = render_canonical_with_operand(left);
+            let right_str = render_canonical_with_operand(right);
             format!("{} WITH {}", left_str, right_str)
         }
         LicenseExpression::And { .. } => render_flat_boolean_chain(expr, BooleanOperator::And),
         LicenseExpression::Or { .. } => render_flat_boolean_chain(expr, BooleanOperator::Or),
+    }
+}
+
+/// `WITH` binds tighter than `AND`/`OR`, so a boolean operand needs parentheses.
+fn render_canonical_with_operand(expr: &LicenseExpression) -> String {
+    match expr {
+        LicenseExpression::And { .. } | LicenseExpression::Or { .. } => {
+            format!("({})", render_canonical_boolean_expression(expr))
+        }
+        _ => render_canonical_boolean_expression(expr),
     }
 }
 

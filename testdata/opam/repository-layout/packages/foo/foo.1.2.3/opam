@@ -1,0 +1,13 @@
+opam-version: "2.0"
+synopsis: "Example package without name and version fields"
+maintainer: "Jane Doe <jane@example.org>"
+author: "Old Author <then at Inria>"
+homepage: "https://foo.example.org"
+license: "MIT"
+depends: [
+  "ocaml" {>= "4.08"}
+]
+url {
+  http: "https://example.org/foo-1.2.3.tbz"
+  checksum: "md5=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

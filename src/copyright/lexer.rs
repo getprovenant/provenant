@@ -202,7 +202,7 @@ fn retag_camel_case_junk_before_company_suffix_in_copyright_context(tokens: &mut
         if !is_camel_case_identifier_candidate(&tokens[i].value) {
             continue;
         }
-        if !leads_company_name(&tokens[i..]) {
+        if !leads_company_name(&tokens[i..]) && !leads_collective_name(&tokens[i..]) {
             continue;
         }
 
@@ -247,6 +247,27 @@ fn leads_company_name(tokens: &[Token]) -> bool {
     }
 
     false
+}
+
+/// Whether `tokens[0]` is directly followed by a collective noun such as `Authors`.
+fn leads_collective_name(tokens: &[Token]) -> bool {
+    const COLLECTIVE_NOUNS: &[&str] = &[
+        "authors",
+        "contributors",
+        "developers",
+        "maintainers",
+        "team",
+        "project",
+    ];
+
+    tokens.get(1).is_some_and(|next| {
+        next.start_line == tokens[0].start_line
+            && COLLECTIVE_NOUNS.iter().any(|noun| {
+                next.value
+                    .trim_end_matches(['.', ','])
+                    .eq_ignore_ascii_case(noun)
+            })
+    })
 }
 
 fn is_camel_case_identifier_candidate(value: &str) -> bool {

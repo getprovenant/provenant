@@ -329,6 +329,17 @@ pub fn add_missing_copyrights_for_holder_lines_with_emails(
             }
 
             let refined = refine_copyright(prepared)?;
+            // A copyright already extended with the next line's `All rights reserved` covers it.
+            if copyrights.iter().any(|c| {
+                c.start_line == line_number
+                    && c.copyright.strip_prefix(&refined).is_some_and(|tail| {
+                        tail.trim()
+                            .trim_end_matches('.')
+                            .eq_ignore_ascii_case("all rights reserved")
+                    })
+            }) {
+                return None;
+            }
             Some(CopyrightDetection {
                 copyright: refined,
                 start_line: line_number,

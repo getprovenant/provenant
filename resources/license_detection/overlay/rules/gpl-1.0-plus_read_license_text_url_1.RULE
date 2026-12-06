@@ -1,0 +1,13 @@
+---
+license_expression: gpl-1.0-plus
+is_license_notice: yes
+relevance: 100
+is_continuous: yes
+minimum_coverage: 100
+ignorable_urls:
+    - http://www.gnu.org/licenses/gpl.html
+notes: Versionless GPL notice pointing at the unversioned gnu.org license page.
+---
+
+This script is distributed under the {{GNU General Public License}}.
+Read the entire license text here: http://www.gnu.org/licenses/gpl.html

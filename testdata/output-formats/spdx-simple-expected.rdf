@@ -6,7 +6,8 @@
         "@rdf:datatype": "http://www.w3.org/2001/XMLSchema#boolean"
       },
       "spdx:downloadLocation": {
-        "@rdf:resource": "http://spdx.org/rdf/terms#noassertion"
+        "#text": "NOASSERTION",
+        "@rdf:datatype": "http://www.w3.org/2001/XMLSchema#anyURI"
       },
       "spdx:licenseConcluded": {
         "@rdf:resource": "http://spdx.org/rdf/terms#noassertion"
