@@ -722,7 +722,7 @@ fn build_poetry_group_dependency(
 
     let pinned_version = version_spec
         .as_deref()
-        .and_then(extract_exact_pinned_version);
+        .and_then(crate::parsers::pep508::exact_pinned_version);
     let purl = build_python_dependency_purl(&normalized_name, pinned_version.as_deref());
 
     let mut extra_data = HashMap::new();
@@ -777,7 +777,7 @@ fn build_pyproject_array_dependency(
     let pinned_version = parsed
         .specifiers
         .as_deref()
-        .and_then(extract_exact_pinned_version);
+        .and_then(crate::parsers::pep508::exact_pinned_version);
 
     let purl = build_python_dependency_purl(&name, pinned_version.as_deref());
 
@@ -809,24 +809,4 @@ fn build_pyproject_array_dependency(
             Some(extra_data)
         },
     })
-}
-
-fn extract_exact_pinned_version(specifiers: &str) -> Option<String> {
-    let trimmed = specifiers.trim();
-    if trimmed.contains(',') {
-        return None;
-    }
-
-    let stripped = if let Some(version) = trimmed.strip_prefix("===") {
-        version
-    } else {
-        trimmed.strip_prefix("==")?
-    };
-
-    let version = stripped.trim();
-    if version.is_empty() {
-        None
-    } else {
-        Some(version.to_string())
-    }
 }

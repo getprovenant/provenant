@@ -616,7 +616,7 @@ fn build_dependency(
     let pinned_version = parsed
         .specifiers
         .as_deref()
-        .and_then(extract_pinned_version);
+        .and_then(crate::parsers::pep508::exact_pinned_version);
     let is_pinned = pinned_version.is_some();
 
     let purl = parsed
@@ -725,7 +725,7 @@ fn looks_like_hash_only_requirement(requirement: &str) -> bool {
     trimmed.chars().all(|ch| ch.is_ascii_hexdigit())
 }
 
-fn split_hash_options(input: &str) -> (String, Vec<String>) {
+pub(crate) fn split_hash_options(input: &str) -> (String, Vec<String>) {
     let mut filtered = Vec::new();
     let mut hashes = Vec::new();
 
@@ -906,26 +906,6 @@ fn is_link_like(input: &str) -> bool {
         || trimmed.starts_with("../")
         || trimmed.starts_with('/')
         || trimmed.starts_with('~')
-}
-
-fn extract_pinned_version(specifiers: &str) -> Option<String> {
-    let trimmed = specifiers.trim();
-    if trimmed.contains(',') {
-        return None;
-    }
-
-    let stripped = if let Some(version) = trimmed.strip_prefix("===") {
-        version
-    } else {
-        trimmed.strip_prefix("==")?
-    };
-
-    let version = stripped.trim();
-    if version.is_empty() {
-        None
-    } else {
-        Some(version.to_string())
-    }
 }
 
 fn create_pypi_purl(name: &str, version: Option<&str>) -> Option<String> {

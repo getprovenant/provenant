@@ -1854,6 +1854,38 @@ Test package description.
     }
 
     #[test]
+    fn test_extract_metadata_requires_dist_only_exact_releases_are_pinned() {
+        let (_temp_dir, file_path) = create_temp_dist_info_metadata_file(
+            "Metadata-Version: 2.1\nName: demo\nVersion: 1.0.0\n\
+             Requires-Dist: wild==1.*\n\
+             Requires-Dist: wildpatch (==1.2.*)\n\
+             Requires-Dist: excluding==1.0,!=1.0.1\n\
+             Requires-Dist: exact==1.2.3\n",
+        );
+        let package_data = PythonParser::extract_first_package(&file_path);
+        let observed: Vec<(&str, bool)> = package_data
+            .dependencies
+            .iter()
+            .map(|dep| {
+                (
+                    dep.purl.as_deref().expect("purl"),
+                    dep.is_pinned.expect("pin"),
+                )
+            })
+            .collect();
+
+        assert_eq!(
+            observed,
+            vec![
+                ("pkg:pypi/wild", false),
+                ("pkg:pypi/wildpatch", false),
+                ("pkg:pypi/excluding", false),
+                ("pkg:pypi/exact@1.2.3", true),
+            ]
+        );
+    }
+
+    #[test]
     fn test_extract_metadata_requires_dist_compound_marker_python_version() {
         let (_temp_dir, file_path) = create_temp_dist_info_metadata_file(
             "Metadata-Version: 2.1\nName: demo\nVersion: 1.0.0\n\
@@ -2925,35 +2957,47 @@ dev = ["typing_extensions", "helper[cli]==1.2.3"]
     }
 
     #[test]
-    fn test_pyproject_wildcard_exact_dependencies_preserve_purl_versions() {
+    fn test_pyproject_wildcard_specifiers_are_not_pinned() {
         let content = r#"
 [project]
 name = "wildcard-demo"
 version = "1.0.0"
 dependencies = [
     "jsonschema==4.*",
-    "PyYAML==6.*",
+    "PyYAML==6.0.*",
+    "exact==1.2.3",
+    "arbitrary===1.0",
 ]
 "#;
 
         let (_temp_dir, file_path) = create_temp_file(content, "pyproject.toml");
         let package_data = PythonParser::extract_first_package(&file_path);
-
-        let jsonschema = package_data
+        let observed: Vec<(&str, bool)> = package_data
             .dependencies
             .iter()
-            .find(|dep| dep.purl.as_deref() == Some("pkg:pypi/jsonschema@4.%2A"))
-            .expect("jsonschema dependency");
-        assert_eq!(jsonschema.extracted_requirement.as_deref(), Some("==4.*"));
-        assert_eq!(jsonschema.is_pinned, Some(true));
+            .map(|dep| {
+                (
+                    dep.purl.as_deref().expect("purl"),
+                    dep.is_pinned.expect("pin"),
+                )
+            })
+            .collect();
 
-        let pyyaml = package_data
-            .dependencies
-            .iter()
-            .find(|dep| dep.purl.as_deref() == Some("pkg:pypi/pyyaml@6.%2A"))
-            .expect("pyyaml dependency");
-        assert_eq!(pyyaml.extracted_requirement.as_deref(), Some("==6.*"));
-        assert_eq!(pyyaml.is_pinned, Some(true));
+        assert_eq!(
+            observed,
+            vec![
+                ("pkg:pypi/jsonschema", false),
+                ("pkg:pypi/pyyaml", false),
+                ("pkg:pypi/exact@1.2.3", true),
+                ("pkg:pypi/arbitrary@1.0", true),
+            ]
+        );
+        assert_eq!(
+            package_data.dependencies[0]
+                .extracted_requirement
+                .as_deref(),
+            Some("==4.*")
+        );
     }
 
     #[test]

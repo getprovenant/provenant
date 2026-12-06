@@ -513,7 +513,7 @@ version = "1.0.0"
         );
         assert_dependency_present(
             &result.dependencies,
-            "pkg:pypi/jsonschema@4.%2A",
+            "pkg:pypi/jsonschema",
             "min_requirements.txt",
         );
         assert!(
