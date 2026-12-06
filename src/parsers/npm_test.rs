@@ -596,6 +596,45 @@ mod tests {
     }
 
     #[test]
+    fn test_npm_aliases_name_the_real_package_and_other_specs_keep_their_key() {
+        let content = r#"
+{
+  "name": "aliases",
+  "version": "1.0.0",
+  "dependencies": {
+    "ranged": "npm:real-ranged@^1.0.0",
+    "scoped-ranged": "npm:@scope/real-scoped@^2.0.0",
+    "bare": "npm:real-bare",
+    "scoped-bare": "npm:@scope/real-scoped-bare",
+    "git-ssh": "git+ssh://git@github.com/org/repo.git#v1.0.0",
+    "tarball": "https://user@example.com/pkg.tgz",
+    "plain": "^3.0.0"
+  }
+}
+"#;
+        let (_temp_dir, package_path) = create_temp_package_json(content);
+        let package_data = NpmParser::extract_first_package(&package_path);
+
+        let purls: Vec<_> = package_data
+            .dependencies
+            .iter()
+            .map(|dep| dep.purl.as_deref().unwrap_or_default())
+            .collect();
+        assert_eq!(
+            purls,
+            [
+                "pkg:npm/real-ranged",
+                "pkg:npm/%40scope/real-scoped",
+                "pkg:npm/real-bare",
+                "pkg:npm/%40scope/real-scoped-bare",
+                "pkg:npm/git-ssh",
+                "pkg:npm/tarball",
+                "pkg:npm/plain",
+            ]
+        );
+    }
+
+    #[test]
     fn test_extract_resolutions_glob_and_alias() {
         let content = r#"
 {
