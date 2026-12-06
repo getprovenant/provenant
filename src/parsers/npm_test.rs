@@ -284,6 +284,30 @@ mod tests {
     }
 
     #[test]
+    fn test_extract_deprecated_license_with_exception_id_keeps_the_license() {
+        let content = r#"
+{
+  "name": "classpath-example",
+  "version": "1.0.0",
+  "license": "GPL-2.0-with-classpath-exception"
+}
+"#;
+
+        let (_temp_file, path) = create_temp_package_json(content);
+        let package_data = NpmParser::extract_first_package(&path);
+
+        assert_eq!(
+            package_data.declared_license_expression.as_deref(),
+            Some("gpl-2.0 WITH classpath-exception-2.0")
+        );
+        assert_eq!(
+            package_data.declared_license_expression_spdx.as_deref(),
+            Some("GPL-2.0-only WITH Classpath-exception-2.0")
+        );
+        assert_eq!(package_data.license_detections.len(), 1);
+    }
+
+    #[test]
     fn test_extract_slash_separated_dual_license() {
         // npm's legacy informal slash convention: `MIT/Apache2` means dual
         // licensed (MIT OR Apache-2.0), with `Apache2` an informal Apache-2.0.

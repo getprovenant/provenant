@@ -253,7 +253,8 @@ const DEPRECATED_SPDX_EXPRESSION_SUBS: &[(&str, &str)] = &[
     ),
 ];
 
-fn get_deprecated_substitution(spdx_key: &str) -> Option<&'static str> {
+/// Replacement expression for a deprecated SPDX id that bundled a license with an exception.
+pub(crate) fn get_deprecated_substitution(spdx_key: &str) -> Option<&'static str> {
     let normalized = normalize_spdx_key(spdx_key);
     for (deprecated, replacement) in DEPRECATED_SPDX_EXPRESSION_SUBS {
         if *deprecated == normalized {

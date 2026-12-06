@@ -20,6 +20,7 @@ use crate::license_detection::expression::{
 };
 use crate::license_detection::index::LicenseIndex;
 use crate::license_detection::license_cache::LicenseCacheConfig;
+use crate::license_detection::spdx_lid::get_deprecated_substitution;
 use crate::models::{LicenseDetection, LineNumber, Match, MatchScore, PackageData};
 use crate::utils::spdx::{
     ExpressionRelation, combine_license_expressions, combine_license_expressions_with_relation,
@@ -1215,6 +1216,10 @@ fn normalize_license_key(key: &str, index: &LicenseIndex) -> Option<NormalizedDe
         return None;
     }
 
+    if let Some(replacement) = get_deprecated_substitution(normalized_key) {
+        return normalize_deprecated_spdx_replacement(replacement, index);
+    }
+
     if let Some(rid) = index
         .rid_by_spdx_key
         .get(&normalized_key.to_ascii_lowercase())
@@ -1257,6 +1262,21 @@ fn normalize_license_key(key: &str, index: &LicenseIndex) -> Option<NormalizedDe
     Some(NormalizedDeclaredLicense::new(
         declared_license_expression,
         declared_license_expression_spdx,
+    ))
+}
+
+/// Normalizes the replacement expression SPDX prescribes for a deprecated license-with-exception id.
+fn normalize_deprecated_spdx_replacement(
+    replacement: &str,
+    index: &LicenseIndex,
+) -> Option<NormalizedDeclaredLicense> {
+    let expression = parse_expression(replacement).ok()?;
+    let (declared_ast, declared_spdx_ast) =
+        normalize_expression_ast(&expression, index, &mut RecursionGuard::depth_only())?;
+
+    Some(NormalizedDeclaredLicense::new(
+        render_canonical_expression(&simplify_expression(&declared_ast)),
+        render_canonical_spdx_expression(&simplify_expression(&declared_spdx_ast)),
     ))
 }
 
@@ -1417,6 +1437,78 @@ fn render_boolean_operand_spdx(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_normalize_spdx_declared_license_deprecated_license_with_exception_ids() {
+        for (statement, declared_expected, spdx_expected) in [
+            (
+                "GPL-2.0-with-classpath-exception",
+                "gpl-2.0 WITH classpath-exception-2.0",
+                "GPL-2.0-only WITH Classpath-exception-2.0",
+            ),
+            (
+                "GPL-2.0-with-autoconf-exception",
+                "gpl-2.0 WITH autoconf-exception-2.0",
+                "GPL-2.0-only WITH Autoconf-exception-2.0",
+            ),
+            (
+                "GPL-2.0-with-bison-exception",
+                "gpl-2.0 WITH bison-exception-2.2",
+                "GPL-2.0-only WITH Bison-exception-2.2",
+            ),
+            (
+                "GPL-2.0-with-font-exception",
+                "gpl-2.0 WITH font-exception-gpl",
+                "GPL-2.0-only WITH Font-exception-2.0",
+            ),
+            (
+                "GPL-2.0-with-GCC-exception",
+                "gpl-2.0 WITH gcc-linking-exception-2.0",
+                "GPL-2.0-only WITH GCC-exception-2.0",
+            ),
+            (
+                "GPL-3.0-with-autoconf-exception",
+                "gpl-3.0 WITH autoconf-exception-3.0",
+                "GPL-3.0-only WITH Autoconf-exception-3.0",
+            ),
+            (
+                "GPL-3.0-with-GCC-exception",
+                "gpl-3.0 WITH gcc-exception-3.1",
+                "GPL-3.0-only WITH GCC-exception-3.1",
+            ),
+            (
+                "eCos-2.0",
+                "gpl-2.0-plus WITH ecos-exception-2.0",
+                "GPL-2.0-or-later WITH eCos-exception-2.0",
+            ),
+            (
+                "wxWindows",
+                "lgpl-2.0-plus WITH wxwindows-exception-3.1",
+                "LGPL-2.0-or-later WITH WxWindows-exception-3.1",
+            ),
+        ] {
+            let (declared, declared_spdx, detections) =
+                normalize_spdx_declared_license(Some(statement));
+            assert_eq!(declared.as_deref(), Some(declared_expected), "{statement}");
+            assert_eq!(declared_spdx.as_deref(), Some(spdx_expected), "{statement}");
+            assert_eq!(detections.len(), 1, "{statement}");
+        }
+    }
+
+    #[test]
+    fn test_normalize_spdx_declared_license_deprecated_id_inside_expression() {
+        let (declared, declared_spdx, _) =
+            normalize_spdx_declared_license(Some("GPL-2.0-with-classpath-exception OR MIT"));
+
+        assert_eq!(
+            declared.as_deref(),
+            Some("gpl-2.0 WITH classpath-exception-2.0 OR mit")
+        );
+        assert_eq!(
+            declared_spdx.as_deref(),
+            Some("GPL-2.0-only WITH Classpath-exception-2.0 OR MIT")
+        );
+    }
 
     #[test]
     fn test_normalize_spdx_declared_license_identifier() {
