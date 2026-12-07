@@ -514,11 +514,14 @@ fn render_top_readme(_version: &str) -> String {
          ## Verification\n\
          \n\
          Every target was compared against ScanCode with the `compare-outputs` \
-         xtask before being included here. None carry a medium-or-major \
+         xtask when it was added. None carried a medium-or-major \
          regression (a real missing license or copyright, garbled detections, \
          scan errors, or materially wrong package inventory); the remaining \
-         differences are benign (ScanCode noise, unknown-license-reference \
-         placeholders, or Provenant's cleaner source-faithful rendering).\n\
+         differences were benign (ScanCode noise, unknown-license-reference \
+         placeholders, or Provenant's cleaner source-faithful rendering). The \
+         documents have since been regenerated with the current build without \
+         repeating that comparison; rerun `compare-outputs` on a target before \
+         relying on these verdicts for a new release.\n\
          \n\
          ## Regeneration\n\
          \n\
