@@ -16,7 +16,7 @@ SPDX tag-value ([`sbom.spdx`](sbom.spdx)) and CycloneDX JSON ([`sbom.cdx.json`](
 
 ## How it compares
 
-Verified against ScanCode with the `compare-outputs` xtask; no medium-or-major license, copyright, or package regression. Notable source-faithful differences:
+Compared against ScanCode with the `compare-outputs` xtask when this target was added; the documents have since been regenerated with the current build without repeating that comparison. No medium-or-major license, copyright, or package regression was found then. Source-faithful differences observed in that comparison:
 
 - Complete inventory: every declared dependency is promoted to a component with a purl and the dependency graph is closed, so the SBOM never references materials it does not also list.
 - Source-faithful copyright: express source literally writes `Copyright(c)` (no space) and Provenant preserves it, where ScanCode rewrites it to `Copyright (c)`.
