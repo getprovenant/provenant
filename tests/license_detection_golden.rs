@@ -735,6 +735,24 @@ mod golden_tests {
         .unwrap();
     }
     #[test]
+    fn test_golden_licensed_under_spdx_id_regressions() {
+        let mut failures = Vec::new();
+        for name in [
+            "spdx-id-after-licensed-under-gpl-2.0-or-later.c",
+            "spdx-id-after-licensed-under-gpl-2.0-plus.c",
+            "spdx-id-after-licensed-under-gpl-3.0-or-later.c",
+            "spdx-id-after-licensed-under-lgpl-2.1-or-later.c",
+        ] {
+            let source = PathBuf::from("testdata/license-golden/provenant-regressions").join(name);
+            let yaml = PathBuf::from(format!("{}.yml", source.display()));
+            if let Err(err) = run_explicit_golden(&source, &yaml, false) {
+                failures.push(err);
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    #[test]
     fn test_golden_pulseaudio_default_pa_regression() {
         run_explicit_golden(
             Path::new("testdata/license-golden/provenant-regressions/pulseaudio-default.pa.in"),

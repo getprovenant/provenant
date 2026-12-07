@@ -1,0 +1,5 @@
+license_expressions:
+  - unknown-license-reference
+  - lgpl-2.1-plus
+detected_license_expressions:
+  - lgpl-2.1-plus
