@@ -136,11 +136,15 @@ pub(super) fn summary_holder_from_copyright(copyright: &str) -> Option<String> {
         .trim();
 
     let cleaned = if cleaned.chars().next().is_some_and(|ch| ch.is_ascii_digit()) {
-        cleaned
+        let after_years = cleaned
             .trim_start_matches(|ch: char| {
                 ch.is_ascii_digit() || ch == ' ' || ch == ',' || ch == '-'
             })
-            .trim()
+            .trim();
+        // A year range such as "2008-present" leaves a dangling "present".
+        after_years
+            .strip_prefix("present ")
+            .map_or(after_years, str::trim_start)
     } else {
         cleaned
     };
@@ -330,4 +334,17 @@ pub(super) fn key_file_has_license_text(file: &FileInfo) -> bool {
             license_match.matched_length.unwrap_or_default() > 1
                 || license_match.match_coverage.unwrap_or_default() > 1.0
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::summary_holder_from_copyright;
+
+    #[test]
+    fn holder_from_copyright_drops_open_ended_year_range() {
+        assert_eq!(
+            summary_holder_from_copyright("Copyright (c) 2008-present The pip developers"),
+            Some("The pip developers".to_string())
+        );
+    }
 }

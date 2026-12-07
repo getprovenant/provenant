@@ -32,7 +32,6 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::parser_warn as warn;
-use packageurl::PackageUrl;
 use serde_json::Value as JsonValue;
 
 use crate::models::{DatasourceId, Dependency, PackageData, PackageType};
@@ -41,7 +40,7 @@ use crate::parsers::pep508::{
 };
 use crate::parsers::utils::{
     CappedIterExt, MAX_ITERATION_COUNT, MAX_RECURSION_DEPTH, RecursionGuard,
-    capped_iteration_limit, read_file_to_string, truncate_field,
+    capped_iteration_limit, read_file_to_string, simple_purl, truncate_field,
 };
 
 use super::PackageParser;
@@ -909,28 +908,13 @@ fn is_link_like(input: &str) -> bool {
 }
 
 fn create_pypi_purl(name: &str, version: Option<&str>) -> Option<String> {
-    // `PackageUrl::new` validates the *type* only — it accepts any name whatsoever
-    // — and the string below is assembled by hand rather than through the crate's
-    // encoder, so an unchecked name lands in the PURL verbatim and produces a
-    // string no PURL parser accepts. Names arriving from the `#egg=` fragment path
-    // never went through the PEP 508 grammar, so check here as well.
+    // Names from the `#egg=` fragment path never went through the PEP 508 grammar.
     if !is_valid_distribution_name(name) {
         return None;
     }
 
-    // Safe to assemble by hand: `is_valid_distribution_name` above restricts the
-    // name to the PEP 508 charset, which needs no percent-encoding, and the
-    // version is encoded by `encode_pypi_purl_version`.
-    PackageUrl::new(RequirementsTxtParser::PACKAGE_TYPE.as_str(), name)
-        .ok()
-        .map(|_| match version {
-            Some(version) => format!("pkg:pypi/{name}@{}", encode_pypi_purl_version(version)),
-            None => format!("pkg:pypi/{name}"),
-        })
-}
-
-fn encode_pypi_purl_version(version: &str) -> String {
-    version.replace('*', "%2A")
+    // The crate canonicalizes PyPI names (lowercase, `_` to `-`), as the other Python paths do.
+    simple_purl(RequirementsTxtParser::PACKAGE_TYPE.as_str(), name, version)
 }
 
 fn normalize_pypi_name(name: &str) -> String {

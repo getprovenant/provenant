@@ -291,6 +291,27 @@ static LEADING_JAVADOC_AT_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^\s*@(?:remark|file|brief|details|since|version)\b[:\s]*").unwrap()
 });
 
+/// `user (at) host (dot) tld`: an obfuscated email whose connectors are
+/// parenthesized. Requiring at least one `(dot)` keeps a lone `(at)` in prose
+/// untouched.
+static PAREN_OBFUSCATED_EMAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?P<user>[\w.+-]+)\s*\(at\)\s*(?P<host>[\w+-]+(?:\s*\(dot\)\s*[\w+-]+)+)")
+        .unwrap()
+});
+
+static PAREN_DOT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s*\(dot\)\s*").unwrap());
+
+/// Rewrite `user (at) host (dot) tld` into the `user at host dot tld` form the
+/// lexer already composes and the email repairs already strip from holders.
+fn normalize_paren_obfuscated_email(s: &str) -> String {
+    PAREN_OBFUSCATED_EMAIL_RE
+        .replace_all(s, |caps: &regex::Captures| {
+            let host = PAREN_DOT_RE.replace_all(&caps["host"], " dot ");
+            format!("{} at {host}", &caps["user"])
+        })
+        .into_owned()
+}
+
 static ESCAPED_ANGLE_EMAIL_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)&lt;\s*(?P<email>[^\s&<>]+@[^\s&<>]+)\s*&gt;").unwrap());
 
@@ -789,6 +810,10 @@ pub fn prepare_text_line(line: &str) -> String {
     // HTML entities have already been decoded so # and % are safe to remove.
     s = s.replace(['*', '#', '%'], " ");
     s = s.trim_matches(|c: char| " \\/*#%;".contains(c)).to_string();
+
+    if s.contains('(') && s.to_ascii_lowercase().contains("(at)") {
+        s = normalize_paren_obfuscated_email(&s);
+    }
 
     if (s.contains("<a") || s.contains("href=")) && (s.contains("\\\"") || s.contains("\\'")) {
         s = s.replace("\\\"", "\"").replace("\\'", "'");
@@ -1328,6 +1353,15 @@ mod tests {
 
         let mojibake = prepare_text_line("Ö®¼ä");
         assert!(!mojibake.contains("(r)"), "got: {mojibake:?}");
+    }
+
+    #[test]
+    fn test_prepare_normalizes_parenthesized_connector_obfuscated_email() {
+        let result = prepare_text_line("Foo (jo.e (AT) host (dot) co (dot) uk)");
+        assert_eq!(result, "Foo (jo.e at host dot co dot uk)");
+        // A lone `(at)` without a `(dot)` is prose and stays untouched.
+        let prose = prepare_text_line("meet me (at) noon");
+        assert_eq!(prose, "meet me (at) noon");
     }
 
     #[test]

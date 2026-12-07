@@ -308,7 +308,13 @@ impl TopologyPlan {
         for handler in TOPOLOGY_HANDLERS {
             let planned = (handler.plan)(&inputs);
             if !planned.claimed_dirs.is_empty() {
-                claimed_dirs.insert(handler.family, planned.claimed_dirs);
+                // `dir_files` keys are lexically normalized, so claims must be too.
+                let normalized = planned
+                    .claimed_dirs
+                    .iter()
+                    .map(|dir| super::path_identity::normalize_lexical_path(dir))
+                    .collect();
+                claimed_dirs.insert(handler.family, normalized);
             }
             domains.extend(planned.domains);
         }

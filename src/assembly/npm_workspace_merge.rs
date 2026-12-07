@@ -201,8 +201,11 @@ pub(super) fn plan_npm_workspace_domains(
         domains.push(NpmWorkspaceDomain {
             root_dir: workspace_hint.root_dir.clone(),
             root_package_json_idx: workspace_hint.root_package_json_idx,
+            // `dir_files` keys are lexically normalized; `root_dir` keeps the scan root's `./`.
             root_dir_file_indices: dir_files
-                .get(&workspace_hint.root_dir)
+                .get(&super::path_identity::normalize_lexical_path(
+                    &workspace_hint.root_dir,
+                ))
                 .cloned()
                 .unwrap_or_default(),
             members,

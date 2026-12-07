@@ -33,6 +33,7 @@ mod nuget_cpm_resolve;
 mod path_identity;
 mod pixi_topology;
 mod project_dependency_assign;
+mod pypi_resource_assign;
 mod python_requirements_assign;
 mod resource_assign;
 mod ruby_resource_assign;

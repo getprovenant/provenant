@@ -1,0 +1,1 @@
+license: GPL-2.0-or-later WITH Bison-exception-2.2

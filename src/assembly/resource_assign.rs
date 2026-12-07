@@ -3,7 +3,7 @@
 
 //! Shared driver for containment-based package resource assignment.
 //!
-//! Several ecosystems (Cargo, Composer, RubyGems) attribute a package's
+//! Several ecosystems (Cargo, Composer, PyPI, RubyGems) attribute a package's
 //! source-tree files by the same rule: find each package's root directory, then
 //! give that package ownership of every file under the root, skipping a
 //! per-ecosystem set of build-output / vendor / cache subtrees (and, for
@@ -110,6 +110,20 @@ pub(super) static RESOURCE_ASSIGNERS: &[ContainmentResourceAssigner] = &[
         package_type: PackageType::Gem,
         find_root: super::ruby_resource_assign::ruby_package_root,
         excluded_root_children: &[DEFAULT_CACHE_DIR_NAME],
+        skip_nested_roots: true,
+    },
+    ContainmentResourceAssigner {
+        package_type: PackageType::Pypi,
+        find_root: super::pypi_resource_assign::pypi_package_root,
+        // Virtualenvs and tox/nox environments hold installed third-party code, not the project's.
+        excluded_root_children: &[
+            ".venv",
+            "venv",
+            "__pypackages__",
+            ".tox",
+            ".nox",
+            DEFAULT_CACHE_DIR_NAME,
+        ],
         skip_nested_roots: true,
     },
 ];

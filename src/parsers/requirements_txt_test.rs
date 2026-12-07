@@ -389,7 +389,7 @@ mod tests {
                 ("pkg:pypi/pyyaml", false),
                 ("pkg:pypi/exact@1.2.3", true),
                 ("pkg:pypi/arbitrary@1.0", true),
-                ("pkg:pypi/local@1.0+cpu", true),
+                ("pkg:pypi/local@1.0%2Bcpu", true),
                 ("pkg:pypi/excluding", false),
                 ("pkg:pypi/compatible", false),
             ]
