@@ -45,24 +45,39 @@ pub(super) fn promote_package_metadata_from_key_files(
             continue;
         };
 
+        // The package's own manifest outranks other key files; path order keeps ties deterministic.
+        let mut key_files: Vec<&FileInfo> = key_file_indices
+            .iter()
+            .filter_map(|index| files.get(index.0))
+            .collect();
+        key_files.sort_by_key(|file| (!package.datafile_paths.contains(&file.path), &file.path));
+        let datafile_count = key_files
+            .iter()
+            .take_while(|file| package.datafile_paths.contains(&file.path))
+            .count();
+
         if package.copyright.is_none() {
-            package.copyright = key_file_indices
+            package.copyright = key_files
                 .iter()
-                .filter_map(|index| files.get(index.0))
                 .flat_map(|file| file.copyrights.iter())
                 .map(|copyright| copyright.normalized_text().to_string())
                 .next();
         }
 
         if package.holder.is_none() {
-            let promoted_holders = unique(
-                &key_file_indices
-                    .iter()
-                    .filter_map(|index| files.get(index.0))
-                    .flat_map(|file| file.holders.iter())
-                    .map(|holder| holder.holder.clone())
-                    .collect::<Vec<_>>(),
-            );
+            let holders_of = |key_files: &[&FileInfo]| {
+                unique(
+                    &key_files
+                        .iter()
+                        .flat_map(|file| file.holders.iter())
+                        .map(|holder| holder.holder.clone())
+                        .collect::<Vec<_>>(),
+                )
+            };
+            let mut promoted_holders = holders_of(&key_files[..datafile_count]);
+            if promoted_holders.is_empty() {
+                promoted_holders = holders_of(&key_files[datafile_count..]);
+            }
             if promoted_holders.len() == 1 {
                 package.holder = promoted_holders.into_iter().next();
             }
@@ -743,6 +758,63 @@ mod tests {
             Some("apache-2.0"),
             "a NOTICE-only directory still promotes when no LICENSE family file exists"
         );
+    }
+
+    #[test]
+    fn manifest_copyright_outranks_earlier_sorting_readme() {
+        use crate::models::{Copyright, Holder, PackageUid};
+        use crate::post_processing::classification::apply_file_classification;
+        use crate::post_processing::output_indexes::OutputIndexMode;
+        use crate::post_processing::package_file_index::PackageFileIndex;
+
+        let uid = "pkg:pypi/atheris?uuid=test";
+        let line = LineNumber::ONE;
+        let mut readme = crate::post_processing::test_utils::file("proj/README.txt");
+        readme.copyrights = vec![Copyright {
+            copyright: "Copyright (c) Example Corporation".to_string(),
+            normalized_copyright: None,
+            start_line: line,
+            end_line: line,
+        }];
+        readme.holders = vec![Holder {
+            holder: "Example Corporation".to_string(),
+            start_line: line,
+            end_line: line,
+        }];
+        let mut setup = crate::post_processing::test_utils::file("proj/setup.py");
+        setup.copyrights = vec![Copyright {
+            copyright: "Copyright 2020 Google LLC".to_string(),
+            normalized_copyright: None,
+            start_line: line,
+            end_line: line,
+        }];
+        setup.holders = vec![Holder {
+            holder: "Google LLC".to_string(),
+            start_line: line,
+            end_line: line,
+        }];
+        for file in [&mut readme, &mut setup] {
+            file.for_packages
+                .push(PackageUid::from_raw(uid.to_string()));
+        }
+        let mut files = vec![readme, setup];
+        let mut packages = vec![pkg(uid, "proj/setup.py")];
+
+        let package_file_index = PackageFileIndex::build(&files, &packages);
+        apply_file_classification(&mut files, &package_file_index);
+        let indexes = OutputIndexes::build(
+            &files,
+            Some(&package_file_index),
+            false,
+            OutputIndexMode::Full,
+        );
+        promote_package_metadata_from_key_files(&files, &mut packages, &indexes);
+
+        assert_eq!(
+            packages[0].copyright.as_deref(),
+            Some("Copyright 2020 Google LLC")
+        );
+        assert_eq!(packages[0].holder.as_deref(), Some("Google LLC"));
     }
 
     #[test]
