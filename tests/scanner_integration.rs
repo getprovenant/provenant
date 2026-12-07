@@ -1589,3 +1589,59 @@ fn test_scanner_rejects_unrelated_composite_licenses_in_html_headings() {
         );
     }
 }
+
+#[test]
+fn cargo_workspace_root_package_is_listed_once_for_a_relative_scan_root() {
+    let temp_dir = tempfile::TempDir::new().unwrap();
+    let root = temp_dir.path();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::create_dir_all(root.join("crates/member/src")).unwrap();
+    fs::write(
+        root.join("Cargo.toml"),
+        "[package]\nname = \"rootpkg\"\nversion = \"0.1.0\"\n\n[workspace]\nmembers = [\"crates/member\"]\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("crates/member/Cargo.toml"),
+        "[package]\nname = \"member\"\nversion = \"0.2.0\"\n",
+    )
+    .unwrap();
+    fs::write(root.join("src/main.rs"), "fn main() {}\n").unwrap();
+    fs::write(root.join("crates/member/src/lib.rs"), "\n").unwrap();
+
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_provenant"))
+        .current_dir(root)
+        .args(["--package", "--json-pp", "-", "."])
+        .output()
+        .expect("failed to run provenant");
+    assert!(output.status.success(), "scan failed: {output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+
+    let packages = json["packages"].as_array().unwrap();
+    let purls: Vec<&str> = packages
+        .iter()
+        .map(|package| package["purl"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        purls
+            .iter()
+            .filter(|purl| **purl == "pkg:cargo/rootpkg@0.1.0")
+            .count(),
+        1,
+        "{purls:?}"
+    );
+    assert_eq!(packages.len(), 2, "{purls:?}");
+
+    for file in json["files"].as_array().unwrap() {
+        let owners = file["for_packages"].as_array().unwrap();
+        let unique: std::collections::HashSet<_> = owners.iter().collect();
+        assert_eq!(owners.len(), unique.len(), "{}: {owners:?}", file["path"]);
+    }
+    let main = json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|file| file["path"].as_str().unwrap().ends_with("src/main.rs"))
+        .unwrap();
+    assert_eq!(main["for_packages"].as_array().unwrap().len(), 1);
+}
