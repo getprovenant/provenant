@@ -21,6 +21,22 @@ fn test_holder_keeps_company_with_trailing_cap_brand_after_person() {
 }
 
 #[test]
+fn test_person_comma_company_ab_with_parenthesized_obfuscated_email_is_not_cut() {
+    let input = "/*\n * License (BSD):\n * ==============\n *\n * Copyright (c) 2004, Mikael Grev, MiG InfoCom AB. (miglayout (at) miginfocom (dot) com)\n * All rights reserved.\n *\n * Redistribution and use in source and binary forms, with or without modification,\n * are permitted provided that the following conditions are met:\n */\n";
+    let (c, h, _a) = detect_copyrights_from_text(input);
+    assert!(
+        c.iter()
+            .any(|cr| cr.copyright == "Copyright (c) 2004, Mikael Grev, MiG InfoCom AB."),
+        "copyrights: {c:?}"
+    );
+    assert!(
+        h.iter()
+            .any(|hh| hh.holder == "Mikael Grev, MiG InfoCom AB."),
+        "holders: {h:?}"
+    );
+}
+
+#[test]
 fn test_academy_copyright() {
     let input = "Academy Copyright 2008 by the VideoLAN team";
     let (c, _h, _a) = detect_copyrights_from_text(input);
@@ -655,4 +671,13 @@ fn test_year_then_email_without_name_is_not_a_username_copyright() {
         "{c:?}"
     );
     assert!(h.iter().any(|hh| hh.holder == "foo"), "{h:?}");
+}
+
+#[test]
+fn test_person_with_parenthesized_connector_obfuscated_email_keeps_clean_holder() {
+    let input = "Copyright (c) 2004 Mikael Grev (miglayout (at) miginfocom (dot) com)\nAll rights reserved.\n";
+    let (_c, h, _a) = detect_copyrights_from_text(input);
+    let holders: Vec<&str> = h.iter().map(|hh| hh.holder.as_str()).collect();
+
+    assert_eq!(holders, vec!["Mikael Grev"]);
 }
