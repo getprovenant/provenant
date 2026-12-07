@@ -16,7 +16,7 @@ SPDX tag-value ([`sbom.spdx`](sbom.spdx)) and CycloneDX JSON ([`sbom.cdx.json`](
 
 ## How it compares
 
-Verified against ScanCode with the `compare-outputs` xtask; no medium-or-major license, copyright, or package regression. Notable source-faithful differences:
+Compared against ScanCode with the `compare-outputs` xtask when this target was added; the documents have since been regenerated with the current build without repeating that comparison. No medium-or-major license, copyright, or package regression was found then. Source-faithful differences observed in that comparison:
 
 - Complete inventory: every declared dependency is promoted to a component with a purl and the dependency graph is closed, so the SBOM never references materials it does not also list.
 - Monorepo-aware ownership: each member crate of the Cargo workspace (`tokio`, `tokio-util`, `tokio-stream`, `tokio-test`, ...) is its own package, and files are attributed to the crate that owns them rather than to one flattened project. Files outside every crate (CI config, docs) are linked to all workspace members.

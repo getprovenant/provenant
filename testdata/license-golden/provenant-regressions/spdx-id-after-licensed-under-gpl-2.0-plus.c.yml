@@ -1,0 +1,5 @@
+license_expressions:
+  - unknown-license-reference
+  - gpl-2.0-plus
+detected_license_expressions:
+  - gpl-2.0-plus

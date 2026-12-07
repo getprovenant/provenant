@@ -125,6 +125,25 @@ fn is_low_confidence_seq_match(match_item: &LicenseMatch) -> bool {
     match_item.matcher == MatcherKind::Seq && match_item.coverage() < 10.0
 }
 
+/// A single-license match that ends inside a complete SPDX id match only read the
+/// start of that id (for example `under GPL-2` inside `GPL-2.0-or-later`), so the id wins.
+fn is_compound_expression(expression: &str) -> bool {
+    expression.contains(" AND ") || expression.contains(" OR ") || expression.contains(" WITH ")
+}
+
+fn is_truncated_spdx_id_reading(prefix: &LicenseMatch, spdx_id: &LicenseMatch) -> bool {
+    let (prefix_start, prefix_end) = prefix.qspan_bounds();
+    let (id_start, id_end) = spdx_id.qspan_bounds();
+
+    spdx_id.rule_identifier.starts_with("spdx_license_id_")
+        && !prefix.rule_identifier.starts_with("spdx_license_id_")
+        && prefix.license_expression != spdx_id.license_expression
+        && !is_compound_expression(&prefix.license_expression)
+        && prefix_start < id_start
+        && id_start < prefix_end
+        && prefix_end < id_end
+}
+
 fn licensing_contains_match(current: &LicenseMatch, other: &LicenseMatch) -> bool {
     if current.license_expression.is_empty() || other.license_expression.is_empty() {
         return false;
@@ -176,6 +195,8 @@ pub fn filter_overlapping_matches(
 
     let mut i = 0;
     while i < matches.len().saturating_sub(1) {
+        // Removing `matches[i]` shifts the next match into slot `i`, which must be compared next.
+        let mut revisit_current_index = false;
         let mut j = i + 1;
         while j < matches.len() {
             let (_, current_qend) = matches[i].qspan_bounds();
@@ -204,6 +225,12 @@ pub fn filter_overlapping_matches(
             if next_len == 0 || current_len == 0 {
                 j += 1;
                 continue;
+            }
+
+            if is_truncated_spdx_id_reading(&matches[i], &matches[j]) {
+                discarded.push(matches.remove(i));
+                revisit_current_index = true;
+                break;
             }
 
             let overlap_ratio_to_next = overlap as f64 / next_len as f64;
@@ -240,7 +267,7 @@ pub fn filter_overlapping_matches(
                 && is_strong_exact_match(&matches[j])
             {
                 discarded.push(matches.remove(i));
-                i = i.saturating_sub(1);
+                revisit_current_index = true;
                 break;
             }
 
@@ -259,7 +286,7 @@ pub fn filter_overlapping_matches(
                 }
 
                 discarded.push(matches.remove(i));
-                i = i.saturating_sub(1);
+                revisit_current_index = true;
                 break;
             }
 
@@ -268,7 +295,7 @@ pub fn filter_overlapping_matches(
                 if current_len_val == next_len_val && matches[i].coverage() < matches[j].coverage()
                 {
                     discarded.push(matches.remove(i));
-                    i = i.saturating_sub(1);
+                    revisit_current_index = true;
                     break;
                 }
                 discarded.push(matches.remove(j));
@@ -283,7 +310,7 @@ pub fn filter_overlapping_matches(
                     continue;
                 }
                 discarded.push(matches.remove(i));
-                i = i.saturating_sub(1);
+                revisit_current_index = true;
                 break;
             }
 
@@ -294,7 +321,7 @@ pub fn filter_overlapping_matches(
 
             if large_current && current_len_val <= next_len_val && current_hilen <= next_hilen {
                 discarded.push(matches.remove(i));
-                i = i.saturating_sub(1);
+                revisit_current_index = true;
                 break;
             }
 
@@ -312,7 +339,7 @@ pub fn filter_overlapping_matches(
                     && current_hilen <= next_hilen
                 {
                     discarded.push(matches.remove(i));
-                    i = i.saturating_sub(1);
+                    revisit_current_index = true;
                     break;
                 }
 
@@ -350,7 +377,7 @@ pub fn filter_overlapping_matches(
                     && current_hilen <= next_hilen
                 {
                     discarded.push(matches.remove(i));
-                    i = i.saturating_sub(1);
+                    revisit_current_index = true;
                     break;
                 }
             }
@@ -372,7 +399,7 @@ pub fn filter_overlapping_matches(
                 && current_hilen <= next_hilen
             {
                 discarded.push(matches.remove(i));
-                i = i.saturating_sub(1);
+                revisit_current_index = true;
                 break;
             }
 
@@ -389,7 +416,7 @@ pub fn filter_overlapping_matches(
 
                         if overlap_len as f64 >= clen as f64 * 0.9 {
                             discarded.push(matches.remove(i));
-                            i = i.saturating_sub(1);
+                            revisit_current_index = true;
                             break;
                         }
                     }
@@ -398,7 +425,9 @@ pub fn filter_overlapping_matches(
 
             j += 1;
         }
-        i += 1;
+        if !revisit_current_index {
+            i += 1;
+        }
     }
 
     (matches, discarded)
@@ -1530,5 +1559,74 @@ mod tests {
                 .map(|m| &m.rule_identifier)
                 .collect::<Vec<_>>()
         );
+    }
+
+    fn token_match(identifier: &str, expression: &str, start: usize, end: usize) -> LicenseMatch {
+        let mut m = create_test_match_with_tokens(identifier, start, end, end - start);
+        m.license_expression = expression.to_string();
+        m
+    }
+
+    #[test]
+    fn test_filter_overlapping_matches_discards_truncated_spdx_id_readings() {
+        let index = LicenseIndex::with_legalese_count(10);
+        let (kept, discarded) = filter_overlapping_matches(
+            vec![
+                token_match("gpl_208.RULE", "gpl-1.0-plus", 0, 3),
+                token_match("gpl-2.0_840.RULE", "gpl-2.0", 1, 4),
+                token_match(
+                    "spdx_license_id_gpl-2.0-or-later_for_gpl-2.0-plus.RULE",
+                    "gpl-2.0-plus",
+                    2,
+                    7,
+                ),
+            ],
+            &index,
+        );
+
+        let kept_ids: Vec<_> = kept.iter().map(|m| m.rule_identifier.as_str()).collect();
+        assert_eq!(
+            kept_ids,
+            ["spdx_license_id_gpl-2.0-or-later_for_gpl-2.0-plus.RULE"],
+            "discarded: {discarded:?}"
+        );
+    }
+
+    #[test]
+    fn test_filter_overlapping_matches_keeps_prefix_match_for_same_license() {
+        let index = LicenseIndex::with_legalese_count(10);
+        let (kept, _) = filter_overlapping_matches(
+            vec![
+                token_match("gpl-3.0_187.RULE", "gpl-3.0", 0, 4),
+                token_match(
+                    "spdx_license_id_gpl-3.0-only_for_gpl-3.0.RULE",
+                    "gpl-3.0",
+                    2,
+                    6,
+                ),
+            ],
+            &index,
+        );
+
+        assert!(kept.iter().any(|m| m.rule_identifier == "gpl-3.0_187.RULE"));
+    }
+
+    #[test]
+    fn test_filter_overlapping_matches_keeps_match_extending_past_spdx_id() {
+        let index = LicenseIndex::with_legalese_count(10);
+        let (kept, _) = filter_overlapping_matches(
+            vec![
+                token_match("long_notice.RULE", "gpl-2.0", 0, 8),
+                token_match(
+                    "spdx_license_id_gpl-2.0-or-later_for_gpl-2.0-plus.RULE",
+                    "gpl-2.0-plus",
+                    2,
+                    6,
+                ),
+            ],
+            &index,
+        );
+
+        assert!(kept.iter().any(|m| m.rule_identifier == "long_notice.RULE"));
     }
 }

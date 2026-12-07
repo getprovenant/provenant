@@ -30,9 +30,9 @@ use provenant_xtask::repo_cache::{
 
 /// One verified SBOM example target.
 ///
-/// Each target has been compared against ScanCode with `compare-outputs` and
-/// carries no medium-or-major regression; see the top-level
-/// `examples/sbom/README.md` for the per-target verification verdicts.
+/// Each target was compared against ScanCode with `compare-outputs` when it was
+/// added and carried no medium-or-major regression; see the top-level
+/// `examples/sbom/README.md` for the verification note.
 struct SbomTarget {
     /// Directory name under `examples/sbom/` and SBOM document subject name.
     name: &'static str,
@@ -425,8 +425,11 @@ fn render_example_readme(target: &SbomTarget, stats: &CycloneDxStats) -> String 
     };
 
     let mut compares = String::from(
-        "Verified against ScanCode with the `compare-outputs` xtask; no medium-or-major \
-         license, copyright, or package regression. Notable source-faithful differences:\n\n\
+        "Compared against ScanCode with the `compare-outputs` xtask when this target was \
+         added; the documents have since been regenerated with the current build without \
+         repeating that comparison. No medium-or-major license, copyright, or package \
+         regression was found then. Source-faithful differences observed in that \
+         comparison:\n\n\
          - Complete inventory: every declared dependency is promoted to a component with a purl \
          and the dependency graph is closed, so the SBOM never references materials it does not \
          also list.\n",
@@ -511,11 +514,14 @@ fn render_top_readme(_version: &str) -> String {
          ## Verification\n\
          \n\
          Every target was compared against ScanCode with the `compare-outputs` \
-         xtask before being included here. None carry a medium-or-major \
+         xtask when it was added. None carried a medium-or-major \
          regression (a real missing license or copyright, garbled detections, \
          scan errors, or materially wrong package inventory); the remaining \
-         differences are benign (ScanCode noise, unknown-license-reference \
-         placeholders, or Provenant's cleaner source-faithful rendering).\n\
+         differences were benign (ScanCode noise, unknown-license-reference \
+         placeholders, or Provenant's cleaner source-faithful rendering). The \
+         documents have since been regenerated with the current build without \
+         repeating that comparison; rerun `compare-outputs` on a target before \
+         relying on these verdicts for a new release.\n\
          \n\
          ## Regeneration\n\
          \n\
