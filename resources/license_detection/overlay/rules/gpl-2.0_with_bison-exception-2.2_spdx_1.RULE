@@ -1,0 +1,9 @@
+---
+license_expression: gpl-2.0 WITH bison-exception-2.2
+is_license_tag: yes
+is_continuous: yes
+relevance: 100
+minimum_coverage: 100
+---
+
+GPL-2.0-only WITH Bison-exception-2.2
