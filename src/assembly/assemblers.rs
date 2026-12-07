@@ -209,6 +209,7 @@ pub(super) enum PostAssemblyPassId {
     NugetCpmResolve,
     CargoResourceAssign,
     ComposerResourceAssign,
+    PypiResourceAssign,
     RubyResourceAssign,
     NixFlakeCompatMerge,
     BazelPrune,
@@ -384,6 +385,13 @@ static POST_ASSEMBLY_PASSES: &[PostAssemblyPass] = &[
         should_run: |inputs| inputs.has_package_type(PackageType::Composer),
         run: |files, packages, _dependencies, _plan| {
             resource_assign::assign_resources_for(PackageType::Composer, files, packages)
+        },
+    },
+    PostAssemblyPass {
+        id: PostAssemblyPassId::PypiResourceAssign,
+        should_run: |inputs| inputs.has_package_type(PackageType::Pypi),
+        run: |files, packages, _dependencies, _plan| {
+            resource_assign::assign_resources_for(PackageType::Pypi, files, packages)
         },
     },
     PostAssemblyPass {

@@ -1591,6 +1591,91 @@ fn test_scanner_rejects_unrelated_composite_licenses_in_html_headings() {
 }
 
 #[test]
+fn python_project_owns_its_source_tree_but_not_nested_projects_or_virtualenvs() {
+    let temp_dir = tempfile::TempDir::new().unwrap();
+    let root = temp_dir.path();
+    for dir in [
+        "src/demo",
+        "tests",
+        "docs",
+        "examples/app/src",
+        ".venv/lib/site-packages/dep",
+    ] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    fs::write(
+        root.join("pyproject.toml"),
+        "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("examples/app/pyproject.toml"),
+        "[project]\nname = \"demo-app\"\nversion = \"0.1.0\"\n",
+    )
+    .unwrap();
+    for file in [
+        "src/demo/__init__.py",
+        "tests/test_demo.py",
+        "docs/index.md",
+        "examples/app/src/main.py",
+        ".venv/lib/site-packages/dep/__init__.py",
+    ] {
+        fs::write(root.join(file), "x = 1\n").unwrap();
+    }
+
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_provenant"))
+        .current_dir(root)
+        .args(["--package", "--json-pp", "-", "--strip-root", "."])
+        .output()
+        .expect("failed to run provenant");
+    assert!(output.status.success(), "scan failed: {output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+
+    let names: std::collections::HashMap<&str, &str> = json["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|package| {
+            (
+                package["package_uid"].as_str().unwrap(),
+                package["name"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    let owners = |path: &str| -> Vec<&str> {
+        let file = json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|file| file["path"].as_str() == Some(path))
+            .unwrap_or_else(|| panic!("{path} not scanned"));
+        file["for_packages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|uid| names[uid.as_str().unwrap()])
+            .collect()
+    };
+
+    for path in [
+        "pyproject.toml",
+        "src",
+        "src/demo/__init__.py",
+        "tests/test_demo.py",
+        "docs/index.md",
+    ] {
+        assert_eq!(owners(path), vec!["demo"], "{path}");
+    }
+    for path in ["examples/app/pyproject.toml", "examples/app/src/main.py"] {
+        assert_eq!(owners(path), vec!["demo-app"], "{path}");
+    }
+    assert!(
+        owners(".venv/lib/site-packages/dep/__init__.py").is_empty(),
+        "virtualenv contents are installed third-party code, not the project's"
+    );
+}
+
+#[test]
 fn cargo_workspace_root_package_is_listed_once_for_a_relative_scan_root() {
     let temp_dir = tempfile::TempDir::new().unwrap();
     let root = temp_dir.path();

@@ -836,13 +836,19 @@ mod tests {
                 .for_packages
                 .contains(&core.package_uid)
         );
-        assert!(
+        // The excluded project is not a workspace member; only its own package owns its tree.
+        let ignored = result
+            .packages
+            .iter()
+            .find(|package| package.purl.as_deref() == Some("pkg:pypi/ignored@0.1.0"))
+            .expect("excluded project package");
+        assert_eq!(
             files
                 .iter()
                 .find(|file| file.path == "repo/packages/ignored/src/ignored.py")
                 .expect("excluded source")
-                .for_packages
-                .is_empty()
+                .for_packages,
+            vec![ignored.package_uid.clone()]
         );
         assert!(
             files
@@ -1183,14 +1189,19 @@ mod tests {
                 .contains(&core.package_uid)
         );
         // The package under the excluded subtree is not adopted as a workspace
-        // member, so the topology never attributes its nested sources.
-        assert!(
+        // member, so only its own package owns its nested sources.
+        let nested_package = result
+            .packages
+            .iter()
+            .find(|package| package.purl.as_deref() == Some("pkg:pypi/nested@0.1.0"))
+            .expect("excluded nested package");
+        assert_eq!(
             files
                 .iter()
                 .find(|file| file.path == "repo/packages/ignored/sub/src/nested.py")
                 .expect("excluded nested source")
-                .for_packages
-                .is_empty()
+                .for_packages,
+            vec![nested_package.package_uid.clone()]
         );
     }
 
