@@ -125,8 +125,12 @@ fn is_low_confidence_seq_match(match_item: &LicenseMatch) -> bool {
     match_item.matcher == MatcherKind::Seq && match_item.coverage() < 10.0
 }
 
-/// A match for a different license that ends inside a complete SPDX id match only read the
+/// A single-license match that ends inside a complete SPDX id match only read the
 /// start of that id (for example `under GPL-2` inside `GPL-2.0-or-later`), so the id wins.
+fn is_compound_expression(expression: &str) -> bool {
+    expression.contains(" AND ") || expression.contains(" OR ") || expression.contains(" WITH ")
+}
+
 fn is_truncated_spdx_id_reading(prefix: &LicenseMatch, spdx_id: &LicenseMatch) -> bool {
     let (prefix_start, prefix_end) = prefix.qspan_bounds();
     let (id_start, id_end) = spdx_id.qspan_bounds();
@@ -134,6 +138,7 @@ fn is_truncated_spdx_id_reading(prefix: &LicenseMatch, spdx_id: &LicenseMatch) -
     spdx_id.rule_identifier.starts_with("spdx_license_id_")
         && !prefix.rule_identifier.starts_with("spdx_license_id_")
         && prefix.license_expression != spdx_id.license_expression
+        && !is_compound_expression(&prefix.license_expression)
         && prefix_start < id_start
         && id_start < prefix_end
         && prefix_end < id_end
