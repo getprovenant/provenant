@@ -58,8 +58,15 @@ pub(super) fn scanned_path(path: &str) -> PathBuf {
 /// A scan whose CLI input is `.` emits paths like `./module-a/pom.xml`; without
 /// normalization those parents stay as `./module-a` and fail to match lexically
 /// resolved member candidates such as `module-a`.
+///
+/// The scan root entry itself (`.`) has no containing directory, matching an
+/// absolute or named root whose own entry sits outside every package scope.
 pub(super) fn scanned_file_dir(path: &str) -> Option<PathBuf> {
-    Path::new(path).parent().map(normalize_lexical_path)
+    let path = Path::new(path);
+    if normalize_lexical_path(path).as_os_str().is_empty() {
+        return None;
+    }
+    path.parent().map(normalize_lexical_path)
 }
 
 /// Trim whitespace and strip one leading `./` from a declared workspace/member
@@ -119,6 +126,12 @@ mod tests {
             scanned_file_dir("./module-a/src/Foo.java").as_deref(),
             Some(Path::new("module-a/src"))
         );
+    }
+
+    #[test]
+    fn scanned_file_dir_is_none_for_the_dot_scan_root_entry() {
+        assert_eq!(scanned_file_dir("."), None);
+        assert_eq!(scanned_file_dir("./"), None);
     }
 
     #[test]

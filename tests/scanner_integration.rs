@@ -1730,3 +1730,113 @@ fn cargo_workspace_root_package_is_listed_once_for_a_relative_scan_root() {
         .unwrap();
     assert_eq!(main["for_packages"].as_array().unwrap().len(), 1);
 }
+
+fn scan_package_purls_from(cwd: &Path, scan_root: &str) -> Vec<String> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_provenant"))
+        .current_dir(cwd)
+        .args(["--package", "--json-pp", "-", scan_root])
+        .output()
+        .expect("failed to run provenant");
+    assert!(output.status.success(), "scan failed: {output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let mut purls: Vec<String> = json["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|package| package["purl"].as_str().unwrap().to_string())
+        .collect();
+    purls.sort();
+    purls
+}
+
+#[test]
+fn pnpm_workspace_with_public_root_package_assembles_members_for_relative_scan_roots() {
+    let temp_dir = tempfile::TempDir::new().unwrap();
+    let workspace = temp_dir.path().join("ws");
+    fs::create_dir_all(workspace.join("packages/a")).unwrap();
+    fs::create_dir_all(workspace.join("packages/b")).unwrap();
+    fs::write(
+        workspace.join("package.json"),
+        r#"{"name":"rootpkg","version":"1.0.0"}"#,
+    )
+    .unwrap();
+    fs::write(
+        workspace.join("pnpm-workspace.yaml"),
+        "packages:\n  - \"packages/*\"\n",
+    )
+    .unwrap();
+    fs::write(
+        workspace.join("packages/a/package.json"),
+        r#"{"name":"a","version":"1.0.0"}"#,
+    )
+    .unwrap();
+    fs::write(
+        workspace.join("packages/b/package.json"),
+        r#"{"name":"b","version":"2.0.0"}"#,
+    )
+    .unwrap();
+
+    let expected = vec![
+        "pkg:npm/a@1.0.0".to_string(),
+        "pkg:npm/b@2.0.0".to_string(),
+        "pkg:npm/rootpkg@1.0.0".to_string(),
+    ];
+    assert_eq!(
+        scan_package_purls_from(&workspace, "."),
+        expected,
+        "relative root `.`"
+    );
+    assert_eq!(
+        scan_package_purls_from(temp_dir.path(), "./ws"),
+        expected,
+        "relative root `./ws`"
+    );
+    assert_eq!(
+        scan_package_purls_from(temp_dir.path(), workspace.to_str().unwrap()),
+        expected,
+        "absolute root"
+    );
+}
+
+#[test]
+fn maven_reactor_does_not_own_the_scan_root_entry_for_a_dot_scan_root() {
+    let temp_dir = tempfile::TempDir::new().unwrap();
+    let root = temp_dir.path();
+    fs::create_dir_all(root.join("module-a/src")).unwrap();
+    let pom = |artifact: &str, extra: &str| {
+        format!(
+            "<project><modelVersion>4.0.0</modelVersion><groupId>com.example</groupId><artifactId>{artifact}</artifactId><version>1.0.0</version>{extra}</project>"
+        )
+    };
+    fs::write(
+        root.join("pom.xml"),
+        pom(
+            "parent",
+            "<packaging>pom</packaging><modules><module>module-a</module></modules>",
+        ),
+    )
+    .unwrap();
+    fs::write(root.join("module-a/pom.xml"), pom("module-a", "")).unwrap();
+    fs::write(root.join("module-a/src/Foo.java"), "class Foo {}\n").unwrap();
+
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_provenant"))
+        .current_dir(root)
+        .args(["--package", "--json-pp", "-", "."])
+        .output()
+        .expect("failed to run provenant");
+    assert!(output.status.success(), "scan failed: {output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let files = json["files"].as_array().unwrap();
+    let owners_of = |path: &str| {
+        files
+            .iter()
+            .find(|file| file["path"].as_str() == Some(path))
+            .unwrap_or_else(|| panic!("missing {path}"))["for_packages"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+
+    assert_eq!(owners_of("."), 0, "the scan root has no containing package");
+    assert_eq!(owners_of("./module-a/src/Foo.java"), 1);
+}
