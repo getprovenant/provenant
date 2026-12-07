@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:ebbbf5c6-b9e6-4f42-9fcc-9189e2de7dd7",
+  "serialNumber": "urn:uuid:aef93503-697c-4b82-88b6-13ca5a47a753",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T20:55:22Z",
+    "timestamp": "2026-12-07T09:59:42Z",
     "tools": [
       {
         "name": "Provenant",
