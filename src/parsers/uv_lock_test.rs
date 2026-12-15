@@ -245,6 +245,70 @@ docs = [{ name = "sphinx", specifier = ">=7.4.0" }]
     }
 
     #[test]
+    fn test_extract_from_uv_lock_keeps_environment_marker_out_of_requirement() {
+        let temp_dir = tempdir().expect("failed to create temp dir");
+        let file_path = temp_dir.path().join("uv.lock");
+        let content = r#"
+version = 1
+
+[[package]]
+name = "demo"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "tomli", marker = "python_full_version < '3.11'" },
+    { name = "requests", marker = "python_full_version >= '3.9'" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "tomli", marker = "python_full_version < '3.11'" },
+    { name = "requests", specifier = ">=2.30", marker = "python_full_version >= '3.9'" },
+]
+
+[[package]]
+name = "tomli"
+version = "2.0.1"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "requests"
+version = "2.31.0"
+source = { registry = "https://pypi.org/simple" }
+"#;
+        fs::write(&file_path, content).expect("failed to write uv.lock");
+
+        let package_data = UvLockParser::extract_first_package(&file_path);
+        let find = |purl: &str| {
+            package_data
+                .dependencies
+                .iter()
+                .find(|dep| dep.purl.as_deref() == Some(purl))
+                .unwrap_or_else(|| panic!("{purl} dependency should be present"))
+        };
+
+        let tomli = find("pkg:pypi/tomli@2.0.1");
+        assert_eq!(tomli.extracted_requirement, None);
+        assert_eq!(
+            tomli
+                .extra_data
+                .as_ref()
+                .and_then(|data| data.get("marker")),
+            Some(&serde_json::json!("python_full_version < '3.11'"))
+        );
+
+        let requests = find("pkg:pypi/requests@2.31.0");
+        assert_eq!(requests.extracted_requirement.as_deref(), Some(">=2.30"));
+        assert_eq!(
+            requests
+                .extra_data
+                .as_ref()
+                .and_then(|data| data.get("marker")),
+            Some(&serde_json::json!("python_full_version >= '3.9'"))
+        );
+    }
+
+    #[test]
     fn test_extract_from_uv_lock_invalid_toml() {
         let temp_dir = tempdir().expect("failed to create temp dir");
         let file_path = temp_dir.path().join("uv.lock");
