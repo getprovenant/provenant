@@ -12,6 +12,7 @@
 //! Based on the Python ScanCode Toolkit implementation at:
 //! reference/scancode-toolkit/src/licensedcode/match.py
 
+mod disabled_option;
 mod false_positive;
 pub(crate) mod filter_low_quality;
 mod handle_overlaps;
@@ -24,6 +25,7 @@ use crate::license_detection::query::Query;
 use std::collections::HashMap;
 
 // Internal use only
+use disabled_option::is_disabled_build_option;
 use filter_low_quality::{
     filter_below_rule_minimum_coverage, filter_filename_like_single_word_reference_matches,
     filter_invalid_matches_to_single_word_gibberish, filter_matches_missing_required_phrases,
@@ -288,7 +290,7 @@ fn refine_matches_internal(
     let result = if filter_false_positive {
         let non_fp: Vec<_> = non_contained_final
             .into_iter()
-            .filter(|m| !index.is_false_positive(m.rid))
+            .filter(|m| !index.is_false_positive(m.rid) && !is_disabled_build_option(m, query))
             .collect();
         filter_false_positive_license_lists_matches(non_fp)
     } else {

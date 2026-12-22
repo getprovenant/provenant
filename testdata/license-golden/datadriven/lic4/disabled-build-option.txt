@@ -1,0 +1,14 @@
+#define CONFIG_GPLV3 0
+#define CONFIG_LGPLV3 0
+%define CONFIG_GPLV3 0
+%define CONFIG_LGPLV3 0
+!CONFIG_GPLV3=yes
+!CONFIG_LGPLV3=yes
+@c @set config-gplv3 no
+@c @set config-lgplv3 no
+/* #undef HAVE_GPLV3 */
+ENABLE_GPL:BOOL=OFF
+export WITH_AGPL=no
+  "enable_gpl": false,
+use_lgpl = false
+set(WITH_GPL OFF)

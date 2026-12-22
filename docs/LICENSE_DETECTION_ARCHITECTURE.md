@@ -311,6 +311,7 @@ INPUT: File text content
 │ 4. REFINEMENT                                                       │
 │     • Merge overlapping matches                                     │
 │     • Filter false positives                                        │
+│     • Drop matches on disabled build options (CONFIG_GPLV3 0)       │
 │     • Filter too-short matches                                      │
 │     • Validate required phrases                                     │
 └─────────────────────────────────────────────────────────────────────┘
