@@ -4561,7 +4561,7 @@ dependencies = [
 
 [[package]]
 name = "provenant-cli"
-version = "1.0.19"
+version = "1.0.20"
 dependencies = [
  "allsorts",
  "anyhow",
