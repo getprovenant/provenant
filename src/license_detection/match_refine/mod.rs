@@ -16,6 +16,7 @@ mod disabled_option;
 mod false_positive;
 pub(crate) mod filter_low_quality;
 mod handle_overlaps;
+mod heading_identifier;
 mod merge;
 
 use crate::license_detection::index::LicenseIndex;
@@ -32,6 +33,7 @@ use filter_low_quality::{
     filter_matches_to_spurious_single_token, filter_short_matches_scattered_on_too_many_lines,
     filter_spurious_matches, filter_too_short_matches,
 };
+use heading_identifier::is_heading_with_identifier_prefix;
 use merge::{filter_license_references_with_text_match, update_match_scores};
 
 // Re-export for crate-internal use (debug_pipeline feature)
@@ -290,7 +292,11 @@ fn refine_matches_internal(
     let result = if filter_false_positive {
         let non_fp: Vec<_> = non_contained_final
             .into_iter()
-            .filter(|m| !index.is_false_positive(m.rid) && !is_disabled_build_option(m, query))
+            .filter(|m| {
+                !index.is_false_positive(m.rid)
+                    && !is_disabled_build_option(m, query)
+                    && !is_heading_with_identifier_prefix(m, query)
+            })
             .collect();
         filter_false_positive_license_lists_matches(non_fp)
     } else {

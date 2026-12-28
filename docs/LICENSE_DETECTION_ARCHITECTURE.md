@@ -312,6 +312,7 @@ INPUT: File text content
 │     • Merge overlapping matches                                     │
 │     • Filter false positives                                        │
 │     • Drop matches on disabled build options (CONFIG_GPLV3 0)       │
+│     • Drop license headings joined to a project name                │
 │     • Filter too-short matches                                      │
 │     • Validate required phrases                                     │
 └─────────────────────────────────────────────────────────────────────┘
